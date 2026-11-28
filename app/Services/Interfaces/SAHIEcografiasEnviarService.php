@@ -134,7 +134,7 @@ class SAHIEcografiasEnviarService extends BaseService
         $txResult = $this->transaction(function () use ($ecografiaProductoId) {
             $row = EcografiaProducto::where('id', $ecografiaProductoId)
                 ->lockForUpdate()
-                ->with(['ecografia.medico'])
+                ->with(['ecografia.medico', 'configProducto'])
                 ->first();
 
             if (! $row) {
@@ -143,6 +143,7 @@ class SAHIEcografiasEnviarService extends BaseService
 
             $all = EcografiaProducto::where('ecografia_id', $row->ecografia_id)
                 ->lockForUpdate()
+                ->with('configProducto')
                 ->get();
 
             return [$row, $all];
@@ -161,6 +162,7 @@ class SAHIEcografiasEnviarService extends BaseService
 
         $ecoProdIds = $validated['eco_prod_ids'];
         $productoIds = $validated['producto_ids'];
+        $cupsList = $validated['cups_list'] ?? [];
         $ecoProd = $validated['eco_prod'];
         $ecografia = $validated['ecografia'];
         $medico = $validated['medico'];
@@ -173,7 +175,7 @@ class SAHIEcografiasEnviarService extends BaseService
             SahiConnectionHelper::configureForSede($sedeEco);
 
             $result = DB::connection('sqlsrv')->transaction(
-                fn () => $this->executeSahiInsert($medico, $atencionId, (int) $ecografia->id, $productoIds, $fecRegistro, $memo)
+                fn () => $this->executeSahiInsert($medico, $atencionId, (int) $ecografia->id, $productoIds, $cupsList, $fecRegistro, $memo)
             );
 
             if (! ($result['ok'] ?? false)) {
@@ -213,9 +215,12 @@ class SAHIEcografiasEnviarService extends BaseService
         }
 
         $ecoProdIds = $ecoProds->pluck('id')->filter()->values()->all();
+
+        // Extraer códigos CUPS e IDs de productos para resolver en SAHI
+        $cupsList = $ecoProds->map(fn ($p) => $p->configProducto?->cod_cups)->filter()->unique()->values()->all();
         $productoIds = $ecoProds->pluck('producto_id')->filter()->unique()->values()->all();
 
-        if (empty($ecoProdIds) || empty($productoIds)) {
+        if (empty($ecoProdIds) || (empty($cupsList) && empty($productoIds))) {
             $this->markEnvioErrorMany($ecoProdIds ?: [$ecoProd->id], 'La ecografía no tiene productos válidos para enviar a SAHI.');
 
             return ['ok' => false, 'status' => 422, 'message' => 'La ecografía no tiene productos válidos para enviar a SAHI.'];
@@ -284,6 +289,7 @@ class SAHIEcografiasEnviarService extends BaseService
             'ok' => true,
             'eco_prod_ids' => $ecoProdIds,
             'producto_ids' => $productoIds,
+            'cups_list' => $cupsList,
             'eco_prod' => $ecoProd,
             'ecografia' => $ecografia,
             'medico' => $medico,
@@ -307,7 +313,7 @@ class SAHIEcografiasEnviarService extends BaseService
      *
      * @date 2026-10-13
      */
-    private function executeSahiInsert($medico, int $atencionId, int $ecografiaId, array $productoIds, string $fecRegistro, string $memo): array
+    private function executeSahiInsert($medico, int $atencionId, int $ecografiaId, array $productoIds, array $cupsList, string $fecRegistro, string $memo): array
     {
         $lockKey = "LIDiag:SAHI:Atencion:{$atencionId}:Ecografia:{$ecografiaId}";
         $lockRow = DB::connection('sqlsrv')->selectOne(
@@ -324,14 +330,50 @@ class SAHIEcografiasEnviarService extends BaseService
             return ['ok' => false, 'status' => 409, 'message' => 'No fue posible obtener lock para el envío a SAHI (posible envío concurrente). Reintente.'];
         }
 
-        $existingMap = [];
+        // 1. Resolver productos correspondientes en SAHI por CUPS o IdProducto
+        $querySAHI = ProProducto::select('IdProducto', 'NomProducto', 'CodLegal', 'CodProducto');
+        if (! empty($cupsList)) {
+            $querySAHI->where(function ($q) use ($cupsList, $productoIds) {
+                $q->whereIn('CodProducto', $cupsList)
+                    ->orWhereIn('CodLegal', $cupsList)
+                    ->orWhereIn('IdProducto', $productoIds);
+            });
+        } else {
+            $querySAHI->whereIn('IdProducto', $productoIds);
+        }
+        $productosEncontrados = $querySAHI->get();
+
+        // Mapear cada elemento garantizando prioridad por CUPS coincidente
+        $productosSAHI = collect();
+        foreach ($cupsList as $cup) {
+            $match = $productosEncontrados->first(fn ($p) => (string) $p->CodProducto === (string) $cup || (string) $p->CodLegal === (string) $cup);
+            if ($match) {
+                $productosSAHI->put($match->IdProducto, $match);
+            }
+        }
         foreach ($productoIds as $pid) {
+            if (! $productosSAHI->has($pid)) {
+                $match = $productosEncontrados->first(fn ($p) => (int) $p->IdProducto === (int) $pid);
+                if ($match) {
+                    $productosSAHI->put($match->IdProducto, $match);
+                }
+            }
+        }
+
+        if ($productosSAHI->isEmpty()) {
+            return ['ok' => false, 'status' => 422, 'message' => 'No se encontraron productos correspondientes en SAHI (proProducto).'];
+        }
+
+        $sahiProductoIds = $productosSAHI->keys()->all();
+
+        $existingMap = [];
+        foreach ($sahiProductoIds as $pid) {
             $ex = $this->findExistingEsquema150ForAtencionProducto((int) $atencionId, (int) $pid);
             if ($ex) {
                 $existingMap[(int) $pid] = $ex;
             }
         }
-        if (count($existingMap) === count($productoIds) && count($productoIds) > 0) {
+        if (count($existingMap) === count($sahiProductoIds) && count($sahiProductoIds) > 0) {
             $first = array_values($existingMap)[0];
 
             return [
@@ -342,7 +384,7 @@ class SAHIEcografiasEnviarService extends BaseService
                     'IdEsquemaEncabezado149' => $first['IdEsquemaEncabezado149'],
                     'IdEsquemaEncabezado150' => $first['IdEsquemaEncabezado150'],
                     'IdAtencion' => $atencionId,
-                    'IdProductos' => $productoIds,
+                    'IdProductos' => $sahiProductoIds,
                     'already_exists' => true,
                     'existing_map' => $existingMap,
                 ],
@@ -417,25 +459,9 @@ class SAHIEcografiasEnviarService extends BaseService
             'FecRegistro' => $fecRegistro,
         ]);
 
-        $productosSAHI = ProProducto::select('IdProducto', 'NomProducto', 'CodLegal')
-            ->whereIn('IdProducto', $productoIds)
-            ->get()
-            ->keyBy('IdProducto');
-
-        $missing = [];
-        foreach ($productoIds as $pid) {
-            if (! $productosSAHI->has($pid)) {
-                $missing[] = (int) $pid;
-            }
-        }
-        if (! empty($missing)) {
-            return ['ok' => false, 'status' => 422, 'message' => 'Algunos productos no se encontraron en SAHI (proProducto): '.implode(', ', $missing)];
-        }
-
         $i = 0;
-        foreach ($productoIds as $pid) {
+        foreach ($productosSAHI as $p) {
             $i++;
-            $p = $productosSAHI->get($pid);
             $this->insertDetalleProducto([
                 'IdDetalleValor' => $i,
                 'IdEsquemaEncabezado' => $consec2,

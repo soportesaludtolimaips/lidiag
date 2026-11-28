@@ -115,6 +115,15 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * Se integró un estado visual inicial con `<empty-state-component>` orientando al usuario a configurar sus filtros y presionar Buscar, diferenciado del estado de "sin resultados encontrados".
     * En `limpiarFiltros()`, se restablecen los filtros y se vacía la tabla sin disparar consultas automáticas.
   - **Verificaciones:** `npx eslint` con 0 errores y compilación con Vite (`npm run build`) completada exitosamente en 1.73s.
+- [x] **2026-11-28 — Corrección de DataTables y Homologación CUPS en Envío SAHI de Ecografías:**
+  - **Diagnóstico:**
+    * *Frontend:* En [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue), al consultar la lectura de la paciente `1105690838` (ecografía ID 15, atención 7041847), no se listaba el registro en pantalla porque `safeDestroyDataTable()` ejecutaba `$t.DataTable().clear().destroy()`, vaciando las filas `<tr>` del DOM de Vue 3, e inicializaba DataTables sin el helper global ni `nextTick()`.
+    * *SAHI:* En [`SAHIEcografiasEnviarService.php`](file:///c:/laragon/www/lidiag/app/Services/Interfaces/SAHIEcografiasEnviarService.php), el servicio usaba el ID local de LIDiag (`producto_id = 236`) para buscar en la tabla `proProducto` de SAHI por `IdProducto`. En SAHI, el ID `236` correspondía a `INCUBADORA MARCA SELECTA` (equipo médico no asistencial) en vez de la `ECOGRAFIA OBSTETRICA TRANSVAGINAL` (CUPS `881432`, `IdProducto = 27656`), generando error en el visor de historia clínica de SAHI.
+  - **Solución Implementada:**
+    * **Frontend:** Migración al helper canónico `@/helpers/datatables.js`, eliminación de `.clear()` destructivo, sincronización con `nextTick` (`safeInitDataTableCustom`) y clave única `:key` en `v-for`.
+    * **Backend:** En `SAHIEcografiasEnviarService.php`, se cargó la relación `configProducto` y se implementó homologación en SAHI priorizando el código CUPS (`CodProducto` / `CodLegal`) o `IdProducto`.
+    * **SQL Server SAHI:** Se actualizó el esquema 150 (`IdEsquemaEncabezado = 2688388`) en `hceEsquemaDetProc` con `IdProducto = 27656`, `NomProducto = ECOGRAFIA OBSTETRICA TRANSVAGINAL` y `CodLegal = 881432`.
+  - **Verificaciones:** `vendor\bin\pint.bat --test` passed; `npx eslint` 0 errores; `npm run build` completado exitosamente en 1.55s.
 - [x] **2026-11-28 — Normalización de Formato ISO 8601 (T) en Envíos hacia SAHI (SQL Server):**
   - **Diagnóstico:** Al insertar en `hceEsquemaEncabeza`, SQL Server fallaba con: `SQLSTATE[22007]: La conversión del tipo de datos nvarchar en datetime produjo un valor fuera de intervalo`. La causa raíz fue que el servidor SQL Server en la sede tiene `dateformat dmy` (Español), por lo que strings en formato con espacio `'2026-11-28 08:39:44'` fallan al interpretarse como día 2026.
   - **Solución Implementada:**

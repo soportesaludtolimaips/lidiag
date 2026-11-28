@@ -219,7 +219,15 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="(item, index) in registros" :key="item.id || index">
+                                    <tr
+                                        v-for="(item, index) in registros"
+                                        :key="
+                                            item.id ||
+                                            (item.atencion_id
+                                                ? `${item.atencion_id}-${item.ecografia_producto_id || index}`
+                                                : index)
+                                        "
+                                    >
                                         <!-- 1. Fecha / Hora -->
                                         <td class="align-middle">
                                             <div
@@ -838,6 +846,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, getCurrentInstance
 
 import usePermissions from "@/helpers/permissions.js";
 import { alertError, alertSuccess, confirmAction, toastMessage } from "@/helpers/alerts.js";
+import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";
 import { useSahiInterface } from "@/composables/useSahiInterface.js";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts.js";
@@ -1054,29 +1063,9 @@ async function initSede() {
     await establecerSedeComposable();
 }
 /**
- * Destruye de forma segura un DataTable previamente inicializado en el selector indicado.
- *
- * @param {string} selector Selector jQuery del DataTable a destruir.
- *
- * @returns {void}
- *
- * @author Jhon Javer Lozano Arce
- *
- * @date 2025-11-18
- */
-function safeDestroyDataTable(selector = "#tablaEcografiasAdmisionadas") {
-    if (typeof window === "undefined" || !window.$ || !window.$.fn || !window.$.fn.DataTable)
-        return;
-    const $t = window.$(selector);
-    if (!$t.length) return;
-    if (window.$.fn.DataTable.isDataTable($t)) {
-        $t.DataTable().clear().destroy();
-    }
-}
-/**
  * Inicializa de forma segura un DataTable con botones de exportación en el selector indicado.
  *
- * @param {string} selector Selector jQuery del DataTable a inicializar.
+ * @param {string|HTMLElement} selector Selector jQuery del DataTable a inicializar.
  *
  * @returns {void}
  *
@@ -1084,14 +1073,9 @@ function safeDestroyDataTable(selector = "#tablaEcografiasAdmisionadas") {
  *
  * @date 2025-11-18
  */
-function safeInitDataTable(selector = "#tablaEcografiasAdmisionadas") {
-    if (typeof window === "undefined" || !window.$ || !window.$.fn || !window.$.fn.DataTable)
-        return;
+function safeInitDataTableCustom(selector = "#tablaEcografiasAdmisionadas") {
     nextTick(() => {
-        const $t = window.$(selector);
-        if (!$t.length) return;
-        if (window.$.fn.DataTable.isDataTable($t)) return;
-        $t.DataTable({
+        safeInitDataTable(selector, {
             dom: "Bfrtip",
             buttons: ["copy", "csv", "excel", "pdf", "print"],
             language: {
@@ -1142,7 +1126,7 @@ async function listarAtenciones() {
 
             registros.value = res.data.data;
 
-            safeInitDataTable(dt.value || "#tablaEcografiasAdmisionadas");
+            safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
         }
     } catch (error) {
         erroresBusqueda.value = error?.response?.data?.errors || {};
@@ -1319,7 +1303,7 @@ async function consultarEstadoSahi(item) {
         item.sahi_esquema_150 = estado.sahi_esquema_150 ?? item.sahi_esquema_150;
 
         safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
-        safeInitDataTable(dt.value || "#tablaEcografiasAdmisionadas");
+        safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
     } catch (error) {
         toastMessage({
             heading: "SAHI",
@@ -1356,7 +1340,7 @@ async function reenviarASahi(item) {
         toastMessage({ heading: "SAHI", text: "Envío a SAHI encolado.", icon: "info" });
 
         safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
-        safeInitDataTable(dt.value || "#tablaEcografiasAdmisionadas");
+        safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
     } catch (error) {
         item.estado_envio_sahi = "ERROR";
         item.error_envio_sahi = error.response?.data?.message || "No se pudo reenviar a SAHI.";
