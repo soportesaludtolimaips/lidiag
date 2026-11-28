@@ -273,7 +273,8 @@ class SAHIEcografiasEnviarService extends BaseService
             return ['ok' => false, 'status' => 422, 'message' => 'El médico no tiene interface_id (SAHI) configurado. Verifique el usuario.'];
         }
 
-        $fecRegistro = Carbon::now()->format('Y-m-d H:i:s');
+        // Formato ISO 8601 con 'T' para evitar errores de conversión en SQL Server con dateformat dmy / Español
+        $fecRegistro = Carbon::now()->format('Y-m-d\TH:i:s');
 
         $lecturaPlano = $this->normalizeHtmlToText($ecoProd->lectura ?? '');
         $opinionPlano = $this->normalizeHtmlToText($ecoProd->opinion ?? '');

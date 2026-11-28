@@ -563,7 +563,7 @@ class SAHITranscibirService extends BaseService
                 ->where('d.ValVarChar3', $codCups);
 
             if ($fecHorLectura) {
-                $fec = Carbon::parse($fecHorLectura)->format('Y-m-d H:i:s');
+                $fec = Carbon::parse($fecHorLectura)->format('Y-m-d\TH:i:s');
                 $query->whereRaw('ABS(DATEDIFF(hour, d.FecRegistro, ?)) <= 24', [$fec]);
                 $query->orderByRaw('ABS(DATEDIFF(hour, d.FecRegistro, ?)) ASC', [$fec]);
             } else {
