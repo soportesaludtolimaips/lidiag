@@ -68,7 +68,7 @@ class SAHIEcografiasEnviarService extends BaseService
      *
      * @date 2026-01-29
      */
-    public function enviarPorEcografiaProducto(int $ecografiaProductoId): array
+    public function enviarPorEcografiaProducto(int $ecografiaProductoId, bool $force = false): array
     {
         $ecoProd = EcografiaProducto::with('ecografia.tipoRecaudo')->where('id', $ecografiaProductoId)->first();
 
@@ -86,7 +86,7 @@ class SAHIEcografiasEnviarService extends BaseService
             ], "Procedimiento con recaudo '{$tipoRecaudo->nombre}' configurado para envío exclusivo al portal paciente (no transmite a SAHI).");
         }
 
-        if ($ecoProd->estado_envio_sahi === 'ENVIADO') {
+        if (! $force && $ecoProd->estado_envio_sahi === 'ENVIADO') {
             return $this->success([
                 'ecografia_producto_id' => $ecoProd->id,
                 'sahi_esquema_149' => $ecoProd->sahi_esquema_149,
@@ -102,7 +102,7 @@ class SAHIEcografiasEnviarService extends BaseService
             ]);
         }
 
-        $result = $this->sendToSahiByEcografiaProductoId((int) $ecoProd->id);
+        $result = $this->sendToSahiByEcografiaProductoId((int) $ecoProd->id, $force);
 
         if (! ($result['ok'] ?? false)) {
             $status = (int) ($result['status'] ?? 500);
@@ -126,7 +126,7 @@ class SAHIEcografiasEnviarService extends BaseService
      *
      * @date 2026-10-13
      */
-    private function sendToSahiByEcografiaProductoId(int $ecografiaProductoId): array
+    private function sendToSahiByEcografiaProductoId(int $ecografiaProductoId, bool $force = false): array
     {
         $ecoProd = null;
         $ecoProds = collect();
@@ -155,8 +155,8 @@ class SAHIEcografiasEnviarService extends BaseService
 
         [$ecoProd, $ecoProds] = $txResult;
 
-        $validated = $this->validateSendPrerequisites($ecoProd, $ecoProds);
-        if (! $validated['ok'] || ! empty($validated['already_sent'])) {
+        $validated = $this->validateSendPrerequisites($ecoProd, $ecoProds, $force);
+        if (! $validated['ok'] || (! empty($validated['already_sent']) && ! $force)) {
             return $validated;
         }
 
@@ -208,7 +208,7 @@ class SAHIEcografiasEnviarService extends BaseService
      *
      * @date 2026-10-13
      */
-    private function validateSendPrerequisites($ecoProd, $ecoProds): array
+    private function validateSendPrerequisites($ecoProd, $ecoProds, bool $force = false): array
     {
         if (! $ecoProd) {
             return ['ok' => false, 'status' => 404, 'message' => 'No se encontró el producto de ecografía en LIDiag.'];
@@ -230,7 +230,7 @@ class SAHIEcografiasEnviarService extends BaseService
             return (string) ($p->estado_envio_sahi ?? '') === 'ENVIADO';
         });
 
-        if ($allSent) {
+        if ($allSent && ! $force) {
             return [
                 'ok' => true,
                 'already_sent' => true,
@@ -244,17 +244,19 @@ class SAHIEcografiasEnviarService extends BaseService
             ];
         }
 
-        $this->transaction(function () use ($ecoProdIds) {
-            EcografiaProducto::whereIn('id', $ecoProdIds)
-                ->where(function ($q) {
+        $this->transaction(function () use ($ecoProdIds, $force) {
+            $query = EcografiaProducto::whereIn('id', $ecoProdIds);
+            if (! $force) {
+                $query->where(function ($q) {
                     $q->whereNull('estado_envio_sahi')
                         ->orWhere('estado_envio_sahi', '!=', 'ENVIADO');
-                })
-                ->update([
-                    'estado_envio_sahi' => 'ENVIANDO',
-                    'fechor_envio_sahi' => now(),
-                    'error_envio_sahi' => null,
-                ]);
+                });
+            }
+            $query->update([
+                'estado_envio_sahi' => 'ENVIANDO',
+                'fechor_envio_sahi' => now(),
+                'error_envio_sahi' => null,
+            ]);
         });
 
         $ecografia = $ecoProd->ecografia;
@@ -704,8 +706,9 @@ class SAHIEcografiasEnviarService extends BaseService
         $row->IdDetalleValor = 1;
         $row->IdEsquemaEncabezado = $data['IdEsquemaEncabezado'];
         $row->ValNroRegistro = 1;
-        $row->ValVarChar1 = $data['FecRegistro'];
-        $row->ValVarChar2 = $data['FecRegistro'];
+        $fecTexto = str_replace('T', ' ', (string) $data['FecRegistro']);
+        $row->ValVarChar1 = $fecTexto;
+        $row->ValVarChar2 = $fecTexto;
         $row->ValVarChar3 = '';
         $row->ValVarChar4 = 'MEMO1';
         $row->ValVarChar5 = '';

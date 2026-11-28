@@ -476,9 +476,18 @@
                                                     </button>
 
                                                     <button
-                                                        v-if="item.estado_envio_sahi === 'ERROR'"
+                                                        v-if="
+                                                            item.estado_envio_sahi === 'ERROR' ||
+                                                            item.estado_envio_sahi === 'ENVIADO' ||
+                                                            !item.estado_envio_sahi
+                                                        "
                                                         type="button"
-                                                        class="btn btn-warning btn-xs"
+                                                        class="btn btn-xs"
+                                                        :class="
+                                                            item.estado_envio_sahi === 'ENVIADO'
+                                                                ? 'btn-outline-success'
+                                                                : 'btn-warning'
+                                                        "
                                                         @click="reenviarASahi(item)"
                                                         :disabled="
                                                             isEnviandoSahi[
@@ -486,8 +495,16 @@
                                                             ] ||
                                                             item.estado_envio_sahi === 'ENVIANDO'
                                                         "
-                                                        title="Reenviar a SAHI"
-                                                        aria-label="Reenviar a SAHI"
+                                                        :title="
+                                                            item.estado_envio_sahi === 'ENVIADO'
+                                                                ? 'Forzar reenvío a SAHI'
+                                                                : 'Enviar / Reenviar a SAHI'
+                                                        "
+                                                        :aria-label="
+                                                            item.estado_envio_sahi === 'ENVIADO'
+                                                                ? 'Forzar reenvío a SAHI'
+                                                                : 'Enviar / Reenviar a SAHI'
+                                                        "
                                                     >
                                                         <i
                                                             class="fa"
@@ -496,7 +513,10 @@
                                                                     item.ecografia_producto_id
                                                                 ]
                                                                     ? 'fa-spinner fa-spin'
-                                                                    : 'fa-repeat'
+                                                                    : item.estado_envio_sahi ===
+                                                                        'ENVIADO'
+                                                                      ? 'fa-paper-plane'
+                                                                      : 'fa-repeat'
                                                             "
                                                         ></i>
                                                     </button>
@@ -1330,12 +1350,13 @@ async function reenviarASahi(item) {
     if (!item?.ecografia_producto_id) return;
 
     const id = item.ecografia_producto_id;
+    const force = item.estado_envio_sahi === "ENVIADO";
     try {
         isEnviandoSahi.value[id] = true;
         item.estado_envio_sahi = "ENVIANDO";
         item.error_envio_sahi = null;
 
-        await enviarEcografiaProducto(id);
+        await enviarEcografiaProducto(id, force);
 
         toastMessage({ heading: "SAHI", text: "Envío a SAHI encolado.", icon: "info" });
 

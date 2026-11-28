@@ -47,7 +47,11 @@ class SAHIEcografiasEnviarController extends Controller
      */
     public function enviarPorEcografiaProducto(EnviarEcografiaRequest $request): JsonResponse
     {
-        $result = $this->sahiEcografiasEnviarService->enviarPorEcografiaProducto($request->validated('ecografia_producto_id'));
+        $force = (bool) $request->input('force', false);
+        $result = $this->sahiEcografiasEnviarService->enviarPorEcografiaProducto(
+            (int) $request->validated('ecografia_producto_id'),
+            $force
+        );
 
         return response()->json($result, $result['status']);
     }

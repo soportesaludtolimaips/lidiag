@@ -21,12 +21,16 @@ export function useSahiInterface() {
         stopPolling();
     });
 
-    const enviarEcografiaProducto = async (ecografiaProductoId) => {
+    const enviarEcografiaProducto = async (ecografiaProductoId, force = false) => {
         isEnviando.value = true;
         try {
+            const payload = { ecografia_producto_id: ecografiaProductoId };
+            if (force) {
+                payload.force = true;
+            }
             const res = await axios.post(
                 "/api/interface-sahi-ecografias/enviar/ecografia-producto",
-                { ecografia_producto_id: ecografiaProductoId }
+                payload
             );
             return res;
         } finally {

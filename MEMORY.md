@@ -37,6 +37,33 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-28 — Corrección de Error "No coinciden los tipos" en SAHI y Habilitación de Reenvío en Ecografías Admisionadas:**
+  - **Diagnóstico y Causa Raíz:**
+    * **Error en SAHI (`Fcv_Hce: Error al Consultar verifique los datos No coinciden los tipos`):**
+      - Al consultar el estudio radiológico/ecografía de la atención `7041847` en el visor SAHI (VB6 / .NET), se disparaba un error 13 (Type Mismatch).
+      - En `hceEsquemaDetProc` (esquema 149), `ValVarChar1` y `ValVarChar2` son columnas `varchar(50)`. En el nuevo servicio de envío se estaba guardando la fecha con formato ISO 8601 (`Y-m-d\TH:i:s`, ej. `2026-11-28T08:55:44`) con la letra `'T'`. Visual Basic al hacer `CDate()` falla si la fecha contiene la `'T'`, requiriendo obligatoriamente el formato `"YYYY-MM-DD HH:mm:ss"` con espacio (tal como lo hacía el script legado `enviar_a_sahi.php`).
+    * **Botón de Enviar a SAHI en `ecografias.admisionadas` y `ecografias.admisiones`:**
+      - En el frontend, el botón de reenvío a SAHI estaba condicionado exclusivamente a `item.estado_envio_sahi === 'ERROR'`. Cuando un registro ya estaba marcado como `ENVIADO` o sin estado, no se permitía reintentar ni forzar el reenvío.
+      - En el backend (`SAHIEcografiasEnviarService.php`), si los productos ya tenían `estado_envio_sahi === 'ENVIADO'`, la petición cortocircuitaba retornando `already_sent` y no reinsertaba ni forzaba la actualización.
+    * **Homologación de Productos SAHI vs LIDiag en `SAHIEcografiasService.php`:**
+      - En `listarProductosAtencion`, la clave de cruce local se armaba con `{$item->atencion_id}_{$item->producto_id}` esperando que el ID del producto de SAHI coincidiera con el `id` local de MySQL (`config_productos`). Sin embargo, en SAHI el `IdProducto` es `27656` y en LIDiag es `236`. Al no cruzar por `CodProducto`/`cod_cups`, los registros de SAHI no vinculaban `ecografia_producto_id` ni el `estado_envio_sahi` local, impidiendo que se reconociera el estudio admisionado en la vista de admisiones.
+  - **Solución Implementada:**
+    * **Base de datos SAHI (`sqlsrv`):** Se actualizaron los registros existentes de `hceEsquemaDetProc` para los esquemas 2688387, 2688388 y 2688389 corrigiendo `ValVarChar1` y `ValVarChar2` a formato `"YYYY-MM-DD HH:mm:ss"` con espacio.
+    * **Backend (`SAHIEcografiasEnviarService.php`):**
+      - En `insertDetalleMedico`, se asegura que `ValVarChar1` y `ValVarChar2` siempre se guarden con espacio (`str_replace('T', ' ', $data['FecRegistro'])`).
+      - Se implementó el parámetro opcional `$force = false` en `enviarPorEcografiaProducto`, `sendToSahiByEcografiaProductoId` y `validateSendPrerequisites` para permitir forzar el reenvío cuando el usuario lo solicite desde la interfaz.
+    * **Controller y Request (`SAHIEcografiasEnviarController.php`, `EnviarEcografiaRequest.php`):**
+      - Se agregó la regla `'force' => ['sometimes', 'boolean']` y se reenvió el flag al servicio.
+    * **Homologación (`SAHIEcografiasService.php`):**
+      - Se enriqueció la consulta local uniendo con `config_productos` y cruzando tanto por ID como por código CUPS (`CodProducto` / `cod_cups`), garantizando que la atención en SAHI identifique inmediatamente el registro local con su estado y acciones.
+    * **Frontend (`useSahiInterface.js`, `ecografiasAdmisionadasComponent.vue`, `admisionarComponent.vue`):**
+      - Se adaptó `enviarEcografiaProducto(id, force)` para enviar el parámetro `force: true` cuando el registro ya esté en `ENVIADO`.
+      - Se actualizó el botón de envío/reenvío a SAHI en las tablas para que esté disponible cuando el estado sea `ERROR`, `ENVIADO` o no tenga estado, mostrando el icono y tooltip apropiados ("Forzar reenvío a SAHI").
+  - **Verificaciones:**
+    * Pint (`vendor\bin\pint.bat --test`) verificado con éxito (0 fallos) ✅.
+    * ESLint (`npx eslint`) verificado con éxito (0 errores) ✅.
+    * Vite Build (`npm run build`) compilado con éxito en 1.92s ✅.
+
 - [x] **2026-11-27 — Visibilidad de Estudios de Tele-Radiología en Búsquedas de Estudios Asignados (`EstudioQueryService.php`, `estudioAsignadosComponent.vue`):**
   - **Diagnóstico y Causa Raíz:**
     * El usuario reportó que el paciente `1105687051` (estudio `215238`, `RADIOGRAFIA DE COLUMNA TORACICA`) enviado a Tele-Radiología hoy a las 10:12 AM no aparecía en `tele-radiologia-transcribir` ni al buscarlo por número de documento en `estudios.asignados.listar`.

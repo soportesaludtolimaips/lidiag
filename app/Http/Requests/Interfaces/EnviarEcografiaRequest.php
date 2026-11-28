@@ -33,6 +33,7 @@ class EnviarEcografiaRequest extends FormRequest
     {
         return [
             'ecografia_producto_id' => ['required', 'integer'],
+            'force' => ['sometimes', 'boolean'],
         ];
     }
 

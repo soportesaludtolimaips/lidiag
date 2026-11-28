@@ -203,6 +203,7 @@ class SAHIEcografiasService extends BaseService
                 'ep.error_envio_sahi',
                 'ep.sahi_esquema_149',
                 'ep.sahi_esquema_150',
+                'cp.cod_cups',
             ];
 
             if ($tieneUbicacion) {
@@ -214,18 +215,22 @@ class SAHIEcografiasService extends BaseService
 
             $localQuery = DB::table('ecografias')
                 ->join('ecografias_productos as ep', 'ep.ecografia_id', '=', 'ecografias.id')
+                ->leftJoin('config_productos as cp', 'cp.id', '=', 'ep.producto_id')
                 ->whereIn('ecografias.atencion_id', $atencionIds);
 
             if ($sedeId && $sedeId > 0 && Schema::hasColumn('ecografias', 'sede_id')) {
                 $localQuery->where('ecografias.sede_id', $sedeId);
             }
 
-            $local = $localQuery->select($selectLocal)
+            $localCollection = $localQuery->select($selectLocal)
                 ->orderBy('ecografias.id')
-                ->get()
-                ->keyBy(fn ($item) => "{$item->atencion_id}_{$item->producto_id}");
+                ->get();
 
-            $ecografiaProductoIds = $local->pluck('ecografia_producto_id')->filter()->values();
+            $localByAtencionProd = $localCollection->keyBy(fn ($item) => "{$item->atencion_id}_{$item->producto_id}");
+            $localByAtencionCups = $localCollection->filter(fn ($item) => ! empty($item->cod_cups))
+                ->keyBy(fn ($item) => "{$item->atencion_id}_".trim((string) $item->cod_cups));
+
+            $ecografiaProductoIds = $localCollection->pluck('ecografia_producto_id')->filter()->values();
             $consentimientos = EcografiaConsentimiento::query()
                 ->select(['id', 'ecografia_producto_id', 'estado'])
                 ->where('vigente', true)
@@ -242,10 +247,15 @@ class SAHIEcografiasService extends BaseService
                     ->keyBy('ecografia_producto_id');
             }
 
-            $atencionesSahi = $atencionesSahi->map(function ($row) use ($local, $configProductos, $plantillasVigentes, $consentimientos, $ordenesWorklist) {
+            $atencionesSahi = $atencionesSahi->map(function ($row) use ($localByAtencionProd, $localByAtencionCups, $configProductos, $plantillasVigentes, $consentimientos, $ordenesWorklist) {
                 $productoId = (int) ($row->IdProducto ?? 0);
-                $claveLocal = "{$row->IdAtencion}_{$productoId}";
-                $match = $productoId && isset($local[$claveLocal]) ? $local[$claveLocal] : null;
+                $codProducto = trim((string) ($row->CodProducto ?? $row->CodLegal ?? ''));
+                $claveLocalProd = "{$row->IdAtencion}_{$productoId}";
+                $claveLocalCups = "{$row->IdAtencion}_{$codProducto}";
+
+                $match = ($productoId && isset($localByAtencionProd[$claveLocalProd]))
+                    ? $localByAtencionProd[$claveLocalProd]
+                    : (($codProducto !== '' && isset($localByAtencionCups[$claveLocalCups])) ? $localByAtencionCups[$claveLocalCups] : null);
 
                 $row->id = $match?->ecografia_id ?? null;
                 $row->estado_ecografia = $match?->estado_ecografia ?? null;
