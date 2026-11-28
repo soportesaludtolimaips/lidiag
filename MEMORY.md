@@ -115,6 +115,10 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * Se integró un estado visual inicial con `<empty-state-component>` orientando al usuario a configurar sus filtros y presionar Buscar, diferenciado del estado de "sin resultados encontrados".
     * En `limpiarFiltros()`, se restablecen los filtros y se vacía la tabla sin disparar consultas automáticas.
   - **Verificaciones:** `npx eslint` con 0 errores y compilación con Vite (`npm run build`) completada exitosamente en 1.73s.
+- [x] **2026-11-28 — Corrección de Bloqueo Concurrente `sp_getapplock` en Envío de Ecografías a SAHI:**
+  - **Diagnóstico:** Al enviar una ecografía a SAHI (SQL Server), fallaba con `SQLSTATE[IMSSP]: The active result for the query contains no fields. (Connection: sqlsrv, Host: 172.16.5.6, Database: ESP_PRI, SQL: EXEC sp_getapplock ...)`. Esto ocurría porque `DB::connection('sqlsrv')->selectOne("EXEC sp_getapplock ...")` espera un resultset tabular de columnas/filas, mientras que el procedimiento almacenado del sistema `sp_getapplock` retorna su código de estado como `RETURN VALUE` (entero escalar), no como conjunto de campos.
+  - **Solución Implementada ([`SAHIEcografiasEnviarService.php`](file:///c:/laragon/www/lidiag/app/Services/Interfaces/SAHIEcografiasEnviarService.php#L310-L325)):** Se adaptó la sentencia con `SET NOCOUNT ON; DECLARE @res INT; EXEC @res = sp_getapplock ...; SELECT @res AS lock_result;` garantizando que el driver PDO `sqlsrv` reciba un resultset limpio con el campo `lock_result`, verificando exitosamente `$lockRow->lock_result >= 0`.
+  - **Verificaciones:** `vendor\bin\pint.bat --test` passed; sintaxis canónica de T-SQL para PDO SQL Server.
 - [x] **2026-11-27 — Implementación de Reversión de Anulación con Auditoría en Estudios Asignados:**
   - **Diagnóstico y Requerimiento:** Al anular un producto de estudio (`activo = 0`), quedaba excluido del listado de asignados y no existía mecanismo en la interfaz ni en el backend para reactivarlo ni auditar quién revierte la anulación.
   - **Solución Implementada:**

@@ -310,14 +310,13 @@ class SAHIEcografiasEnviarService extends BaseService
     {
         $lockKey = "LIDiag:SAHI:Atencion:{$atencionId}:Ecografia:{$ecografiaId}";
         $lockRow = DB::connection('sqlsrv')->selectOne(
-            "EXEC sp_getapplock @Resource = ?, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;",
+            "SET NOCOUNT ON; DECLARE @res INT; EXEC @res = sp_getapplock @Resource = ?, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000; SELECT @res AS lock_result;",
             [$lockKey]
         );
 
         $lockResult = null;
         if (is_object($lockRow)) {
-            $vals = array_values(get_object_vars($lockRow));
-            $lockResult = $vals[0] ?? null;
+            $lockResult = $lockRow->lock_result ?? null;
         }
 
         if ($lockResult === null || (int) $lockResult < 0) {
