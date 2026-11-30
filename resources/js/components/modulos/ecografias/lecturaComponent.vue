@@ -151,10 +151,7 @@
                                         <!-- 2. Paciente + Documento -->
                                         <td class="align-middle">
                                             <div class="paciente-nombre font-weight-bold text-dark">
-                                                {{ item.paciente?.nombres }}
-                                                {{ item.paciente?.seg_nom }}
-                                                {{ item.paciente?.pri_ape }}
-                                                {{ item.paciente?.seg_ape }}
+                                                {{ formatearNombrePaciente(item.paciente) }}
                                             </div>
                                             <div
                                                 class="text-primary mt-1"
@@ -886,6 +883,7 @@ function toggleZenMode() {
 }
 
 import usePermissions from "@/helpers/permissions.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import { toastMessage } from "@/helpers/alerts";
 import VoiceModal from "@/components/comunes/VoiceModal.vue";
 import { createVoiceSession } from "@/helpers/voice/voiceSession";

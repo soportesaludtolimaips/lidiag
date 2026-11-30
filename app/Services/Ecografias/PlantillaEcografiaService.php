@@ -129,7 +129,13 @@ class PlantillaEcografiaService extends BaseService
             $ecografiaBd = $ecografiaBd ?? Ecografia::find($data['ecografia_id']);
             if ($ecografiaBd && $ecografiaBd->paciente) {
                 $p = $ecografiaBd->paciente;
-                $nombrePaciente = trim("{$p->nombres} {$p->seg_nom} {$p->pri_ape} {$p->seg_ape}");
+                $nom = trim((string) $p->nombres);
+                $ap1 = trim((string) $p->pri_ape);
+                if ($nom !== '' && $ap1 !== '' && str_contains($nom, ' ') && preg_match('/(?:^|\s)'.preg_quote($ap1, '/').'(?:\s|$)/iu', $nom)) {
+                    $nombrePaciente = $nom;
+                } else {
+                    $nombrePaciente = trim("{$p->nombres} {$p->seg_nom} {$p->pri_ape} {$p->seg_ape}");
+                }
             }
         }
         $nombrePaciente = preg_replace('/\s+/', ' ', trim($nombrePaciente));

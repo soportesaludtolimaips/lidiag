@@ -37,6 +37,23 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Corrección de Duplicación de Nombres y Apellidos de Pacientes en Ecografías:**
+  - **Diagnóstico y Causa Raíz:**
+    * En `https://lidiag.test/ecografias.admisionadas`, el paciente con documento `1118368939` (Atención `7042193`) se visualizaba como `CABRERA NAVARRO MADELEN CRISTAL CRISTAL CABRERA NAVARRO`.
+    * La causa se originó en la tabla `pacientes` (id `102422`), donde el campo `nombres` contenía el nombre completo compuesto con apellidos `CABRERA NAVARRO MADELEN CRISTAL`, mientras que `seg_nom` (`CRISTAL`), `pri_ape` (`CABRERA`) y `seg_ape` (`NAVARRO`) también tenían valores individuales.
+    * En la plantilla Vue de `ecografiasAdmisionadasComponent.vue` y `lecturaComponent.vue`, la columna renderizaba la concatenación de los cuatro campos (`{{ item.paciente?.nombres }} {{ item.paciente?.seg_nom }} {{ item.paciente?.pri_ape }} {{ item.paciente?.seg_ape }}`), provocando la repetición del nombre completo junto con los apellidos.
+  - **Solución Implementada:**
+    * **Base de Datos:** Se normalizó el registro `102422` en `pacientes` dejando `nombres = 'MADELEN'`, `seg_nom = 'CRISTAL'`, `pri_ape = 'CABRERA'`, `seg_ape = 'NAVARRO'`.
+    * **`resources/js/helpers/funciones.js`:** Se implementó `formatearNombrePaciente(pac, fallback = "—")`, función universal que detecta si `nombres` ya contiene los apellidos para evitar duplicaciones, limpia caracteres de escape `^` de DICOM y formatea de forma consistente.
+    * **Frontend:**
+      - `ecografiasAdmisionadasComponent.vue`: Se reemplazó la concatenación manual en la tabla, modal de worklist, modal de recaudo y payload de impresión por `formatearNombrePaciente()`.
+      - `lecturaComponent.vue`: Se homologó la visualización de la tabla de lectura con `formatearNombrePaciente()`.
+    * **Backend (`PlantillaEcografiaService.php`):** Se añadió verificación para que si `p.nombres` ya incluye los apellidos, no se dupliquen al generar el reporte DOCX/PDF.
+  - **Verificaciones:**
+    * Pint test passed en `PlantillaEcografiaService.php`.
+    * ESLint verificado con 0 errores y 0 advertencias (`npx eslint`).
+    * Compilación Vite (`npm run build`) ejecutada exitosamente en 1.53s.
+
 - [x] **2026-11-30 — Restricción de Impresión de Reportes de Ecografía Solo para Estado LEIDO:**
   - **Diagnóstico y Contexto:**
     * En `https://lidiag.test/ecografias.admisionadas`, el botón de imprimir reporte estaba disponible para todos los registros en la tabla sin importar su estado (`EN PROCESO`, `ANULADO` o `LEIDO`), lo que permitía intentar generar reportes preliminares vacíos o sin firma médica.

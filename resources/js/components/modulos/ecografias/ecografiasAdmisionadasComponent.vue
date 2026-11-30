@@ -262,10 +262,7 @@
                                         <!-- 2. Paciente + Documento -->
                                         <td class="align-middle">
                                             <div class="paciente-nombre font-weight-bold text-dark">
-                                                {{ item.paciente?.nombres }}
-                                                {{ item.paciente?.seg_nom }}
-                                                {{ item.paciente?.pri_ape }}
-                                                {{ item.paciente?.seg_ape }}
+                                                {{ formatearNombrePaciente(item.paciente) }}
                                             </div>
                                             <div
                                                 class="text-primary mt-1"
@@ -1067,7 +1064,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, getCurrentInstance } from "vue";
 
 import usePermissions from "@/helpers/permissions.js";
-import { formatoMoneda } from "@/helpers/funciones.js";
+import { formatearNombrePaciente, formatoMoneda } from "@/helpers/funciones.js";
 import { alertError, alertSuccess, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";
@@ -1403,8 +1400,15 @@ async function imprimirReporte(item) {
     }
     try {
         isImprimiendoReporte.value[item.id] = true;
-        const nombrePaciente =
-            `${item.paciente?.nombres || item.PrimerNombre || ""} ${item.paciente?.seg_nom || item.SegundoNombre || ""} ${item.paciente?.pri_ape || item.PrimerApellido || ""} ${item.paciente?.seg_ape || item.SegundoApellido || ""}`.trim();
+        const nombrePaciente = formatearNombrePaciente(
+            item.paciente || {
+                nombres: item.PrimerNombre,
+                seg_nom: item.SegundoNombre,
+                pri_ape: item.PrimerApellido,
+                seg_ape: item.SegundoApellido,
+            },
+            "Paciente"
+        );
 
         const payload = {
             sede_id:
@@ -1697,8 +1701,7 @@ async function abrirModalWorklist(item) {
         localStorage.getItem("ST-sede");
 
     const pac = item.paciente || {};
-    const nombreCompleto =
-        `${pac.nombres || ""} ${pac.seg_nom || ""} ${pac.pri_ape || ""} ${pac.seg_ape || ""}`.trim();
+    const nombreCompleto = formatearNombrePaciente(pac, "Paciente");
 
     worklistData.value = {
         pacienteId: pac.id || item.paciente_id || null,
@@ -1904,8 +1907,15 @@ async function listarTiposRecaudo() {
  */
 function abrirModalCambiarRecaudo(item) {
     if (!item?.id) return;
-    const nombrePac =
-        `${item.paciente?.nombres || item.PrimerNombre || ""} ${item.paciente?.seg_nom || item.SegundoNombre || ""} ${item.paciente?.pri_ape || item.PrimerApellido || ""} ${item.paciente?.seg_ape || item.SegundoApellido || ""}`.trim();
+    const nombrePac = formatearNombrePaciente(
+        item.paciente || {
+            nombres: item.PrimerNombre,
+            seg_nom: item.SegundoNombre,
+            pri_ape: item.PrimerApellido,
+            seg_ape: item.SegundoApellido,
+        },
+        "Paciente"
+    );
     recaudoData.value = {
         id: item.id,
         pacienteNombre: nombrePac || "Paciente",
