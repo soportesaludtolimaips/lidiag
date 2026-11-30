@@ -37,6 +37,27 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Corrección de Columna en Eliminación de Esquemas de Ecografía en SAHI (Error 42S22):**
+  - **Diagnóstico y Causa Raíz:**
+    * Al intentar eliminar una ecografía enviada a SAHI desde el módulo de Ecografías Admisionadas, SQL Server arrojaba el error:
+      `SQLSTATE[42S22]: [Microsoft][ODBC Driver 18 for SQL Server][SQL Server]El nombre de columna 'IdEsquemaEncabezado' no es válido. (Connection: sqlsrv, SQL: delete from [hceEsquemasdeAte] where [IdEsquemaEncabezado] in (2688387, 2688388))`
+    * En SQL Server (`ESP_PRI`), la tabla `hceEsquemasdeAte` no posee una columna llamada `IdEsquemaEncabezado`. Su columna de clave/relación se denomina **`IdEsquemadeAtencion`** (donde se guarda el consecutivo de encabezado del esquema 149).
+  - **Solución Implementada:**
+    * En [`SAHIEcografiasEnviarService.php`](file:///c:/laragon/www/lidiag/app/Services/Interfaces/SAHIEcografiasEnviarService.php) (método `eliminarDeSahiPorEcografiaProducto`), se corrigió el query a `DB::connection("sqlsrv")->table("hceEsquemasdeAte")->whereIn("IdEsquemadeAtencion", $ids)->delete();`.
+  - **Verificaciones:**
+    * Pint pasó exitosamente (`{"tool":"pint","result":"passed"}`).
+    * Verificación directa con script de prueba en PHP 8.4 contra SQL Server ejecutando las 4 consultas DELETE dentro de una transacción con `rollBack()`, confirmando 0 errores de sintaxis o columnas.
+- [x] **2026-11-30 — Corrección de Envío a SAHI por Recaudo Particular Indebido en Atenciones SAHI:**
+  - **Diagnóstico y Causa Raíz:**
+    * Al intentar enviar a SAHI la ecografía de la atención `7042972` (ecografía ID 39, paciente Luz Marina Perdomo), el envío no se realizaba.
+    * La ecografía fue registrada en MySQL con `tipo_recaudo_id = 2` ("Particular"). El servicio `SAHIEcografiasEnviarService.php` omite deliberadamente el envío a SQL Server para estudios con recaudo `Particular` o `Cortesía` (`envia_sahi = false`), asumiendo que son exclusivos del portal paciente.
+    * En `admisionarComponent.vue`, si el usuario pulsaba previamente el botón `+ Particular`, la variable `registro.tipo_recaudo_id` quedaba en `2` y al abrir una atención regular de SAHI (`mostrarRegistro`) o limpiar el formulario no se reseteaba a `1` ("Por Atención").
+    * Adicionalmente, en la base de datos local la ecografía 39 aún se encuentra con `estado = 'EN PROCESO'` y sin texto de lectura guardado.
+  - **Solución Implementada:**
+    * **`SAHIEcografiasEnviarService.php`:** Se mejoró la comprobación de recaudo para que, si el estudio cuenta con un `atencion_id` numérico válido de SAHI (`is_numeric($atencionId)`), nunca se omita el envío a SQL Server.
+    * **`admisionarComponent.vue`:** En `mostrarRegistro(data)` y `limpiarFormulario()` se fuerza explícitamente `registro.value.tipo_recaudo_id = 1;`.
+    * **Base de datos:** Se actualizó la ecografía 39 a `tipo_recaudo_id = 1` en MySQL.
+  - **Verificaciones:** Pint en PHP passed, ESLint 0 errores y Vite build (`npm run build`) compilado en 1.51s.
 - [x] **2026-11-30 — Corrección de Visibilidad del Botón de Imprimir Reporte en Admisiones de Ecografía:**
   - **Diagnóstico y Causa Raíz:**
     * El botón de imprimir reporte en `https://lidiag.test/ecografias.admisiones` tenía una condición `v-if="item.id && (item.estado_ecografia === 'LEIDO' || item.estado_envio_sahi === 'ENVIADO')"`. La mayoría de ecografías agendadas y en proceso de lectura tienen `estado = 'EN PROCESO'`, lo que ocultaba completamente el botón en la interfaz. Además, si el cruce de SAHI no lograba mapear por producto o CUPS, no existía fallback por `atencion_id`.

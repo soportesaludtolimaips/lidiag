@@ -2816,6 +2816,7 @@ async function abrirModal() {
 function mostrarRegistro(data = {}) {
     tituloModal.value = `Admisionar al paciente: ${data.PrimerNombre} ${data.SegundoNombre}`;
 
+    registro.value.tipo_recaudo_id = 1;
     registro.value.paciente_id = data.paciente_id;
     registro.value.num_docu = data.NumDocumento;
     registro.value.nombres = data.PrimerNombre;
@@ -3012,6 +3013,7 @@ function limpiarFormulario() {
     registro.value.tel = "";
     registro.value.cel = "";
     registro.value.atencion_id = "";
+    registro.value.tipo_recaudo_id = 1;
     registro.value.contrato = "";
     registro.value.plan = "";
     registro.value.admin_salud = "";

@@ -76,9 +76,12 @@ class SAHIEcografiasEnviarService extends BaseService
             return $this->notFound('No se encontró el producto de ecografía en LIDiag.');
         }
 
-        // Si el tipo de recaudo no envía a SAHI (Particular, Cortesía), se omite el envío a SQL Server
+        // Si el tipo de recaudo no envía a SAHI (Particular, Cortesía) y NO tiene una atención SAHI numérica real
         $tipoRecaudo = $ecoProd->ecografia?->tipoRecaudo;
-        if ($tipoRecaudo && ! $tipoRecaudo->envia_sahi) {
+        $atencionId = $ecoProd->ecografia?->atencion_id;
+        $tieneAtencionSahi = ! empty($atencionId) && is_numeric($atencionId) && (int) $atencionId > 0;
+
+        if ($tipoRecaudo && ! $tipoRecaudo->envia_sahi && ! $tieneAtencionSahi) {
             return $this->success([
                 'ecografia_producto_id' => $ecoProd->id,
                 'omitido_sahi' => true,
@@ -172,7 +175,7 @@ class SAHIEcografiasEnviarService extends BaseService
 
                 DB::connection("sqlsrv")
                     ->table("hceEsquemasdeAte")
-                    ->whereIn("IdEsquemaEncabezado", $ids)
+                    ->whereIn("IdEsquemadeAtencion", $ids)
                     ->delete();
 
                 DB::connection("sqlsrv")
