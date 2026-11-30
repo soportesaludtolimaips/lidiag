@@ -132,6 +132,17 @@ class ReporteProduccionService extends BaseService
                 new ReportesEstudioPAC($fechaInicio, $fechaFin, $sedeId, "", ""),
                 'estudios tomados en PAC.xlsx'
             );
+        } catch (\RuntimeException $e) {
+            Log::warning('ReporteProduccionService.generateReporteEstudiosPAC unavailable', [
+                'sede_id' => $sedeId,
+                'fechaInicio' => $fechaInicio,
+                'fechaFin' => $fechaFin,
+                'error' => $e->getMessage(),
+            ]);
+
+            $status = in_array((int) $e->getCode(), [404, 422, 502, 503], true) ? (int) $e->getCode() : 500;
+
+            return ['message' => $e->getMessage(), 'status' => $status];
         } catch (\Throwable $e) {
             Log::error('ReporteProduccionService.generateReporteEstudiosPAC failed', [
                 'sede_id' => $sedeId,
@@ -140,7 +151,7 @@ class ReporteProduccionService extends BaseService
                 'error' => $e->getMessage(),
             ]);
 
-            return ['message' => 'Error al generar el reporte PAC: '.$e->getMessage(), 'status' => 500];
+            return ['message' => 'Ocurrió un error inesperado al generar el reporte PAC. Intente nuevamente o contacte a soporte.', 'status' => 500];
         }
     }
 

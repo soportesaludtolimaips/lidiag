@@ -219,6 +219,7 @@
 <script setup>
 import { onMounted, onBeforeUnmount, ref, getCurrentInstance } from "vue";
 import { toastMessage, getUserSafeError } from "@/helpers/alerts.js";
+import { descargarArchivoBlob } from "@/helpers/funciones.js";
 import axios from "axios";
 
 const { proxy } = getCurrentInstance();
@@ -333,7 +334,7 @@ function onSedeSeleccionada(event) {
  * @author Jhon Javer Lozano Arce
  * @date 2026-11-04
  */
-function descargarReporte() {
+async function descargarReporte() {
     if (loadingDescargar.value) return;
 
     if (!datosReporte.value.sedeId || Number(datosReporte.value.sedeId) === 0) {
@@ -366,42 +367,30 @@ function descargarReporte() {
     loadingDescargar.value = true;
 
     try {
-        const params = new URLSearchParams({
-            sedeId: String(datosReporte.value.sedeId),
-            fechaIni: String(datosReporte.value.fechaIni),
-            fechaFin: String(datosReporte.value.fechaFin),
-        });
-
-        const win = window.open(
-            `/descarga-reportes-estudios-pac?${params.toString()}`,
-            "_blank",
-            "noopener,noreferrer"
+        await descargarArchivoBlob(
+            "/descarga-reportes-estudios-pac",
+            {
+                sedeId: String(datosReporte.value.sedeId),
+                fechaIni: String(datosReporte.value.fechaIni),
+                fechaFin: String(datosReporte.value.fechaFin),
+            },
+            "estudios_tomados_en_PAC.xlsx",
+            "No fue posible generar el reporte de estudios PACS."
         );
 
-        if (!win) {
-            toastMessage({
-                heading: "Ventana Emergente Bloqueada",
-                text: "Por favor permite las ventanas emergentes en tu navegador para descargar el reporte.",
-                icon: "warning",
-            });
-            return;
-        }
-
         toastMessage({
-            heading: "Generando Reporte",
-            text: "Se ha iniciado la descarga del reporte de estudios PACS.",
-            icon: "info",
+            heading: "Descarga completada",
+            text: "El reporte de estudios PACS se ha generado correctamente.",
+            icon: "success",
         });
     } catch (error) {
         toastMessage({
-            heading: "Error",
-            text: getUserSafeError(error, "Ocurrió un error al solicitar la descarga."),
+            heading: "No fue posible generar el reporte",
+            text: error?.message || "Ocurrió un error al consultar el PACS de la sede.",
             icon: "error",
         });
     } finally {
-        setTimeout(() => {
-            loadingDescargar.value = false;
-        }, 1200);
+        loadingDescargar.value = false;
     }
 }
 

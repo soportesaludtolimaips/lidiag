@@ -1,3 +1,5 @@
+import axios from "axios";
+
 /**
  * Parsea un valor (numérico o texto con posibles separadores regionales) a un número flotante puro.
  *
@@ -146,4 +148,114 @@ export function formatearNombrePaciente(pac, fallback = "—") {
 
     const partes = [nom, seg, ap1, ap2].filter(Boolean);
     return partes.length > 0 ? partes.join(" ") : fallback;
+}
+
+/**
+ * Extrae el mensaje legible desde una respuesta de error Axios con responseType "blob".
+ *
+ * @param {unknown} error Error capturado por Axios.
+ * @param {string} fallbackMensaje Mensaje por defecto si no se logra extraer texto.
+ * @returns {Promise<string>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+async function extraerMensajeErrorBlob(error, fallbackMensaje) {
+    const data = error?.response?.data;
+    if (data instanceof Blob) {
+        try {
+            const rawText = (await data.text()).trim();
+            if (rawText) {
+                try {
+                    const parsed = JSON.parse(rawText);
+                    if (typeof parsed === "string" && parsed.trim()) {
+                        return parsed.trim();
+                    }
+                    if (parsed?.message && typeof parsed.message === "string") {
+                        return parsed.message;
+                    }
+                } catch (_jsonErr) {
+                    if (!rawText.startsWith("<")) {
+                        return rawText;
+                    }
+                }
+            }
+        } catch (_readErr) {
+            // Ignorar errores leyendo el blob y caer al fallback
+        }
+    }
+
+    if (typeof data === "string" && data.trim() && !data.trim().startsWith("<")) {
+        return data.trim();
+    }
+
+    if (typeof data?.message === "string" && data.message.trim()) {
+        return data.message.trim();
+    }
+
+    return fallbackMensaje;
+}
+
+/**
+ * Descarga un archivo binario vía Axios (responseType: "blob") evitando pestañas en blanco
+ * ante errores del servidor y lanzando un Error con el mensaje JSON legible del backend.
+ *
+ * @param {string} url Endpoint de descarga.
+ * @param {Object} params Parámetros query a enviar.
+ * @param {string} [defaultFilename] Nombre sugerido si no llega Content-Disposition.
+ * @param {string} [fallbackError] Mensaje por defecto en caso de fallo.
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+export async function descargarArchivoBlob(
+    url,
+    params = {},
+    defaultFilename = "reporte.xlsx",
+    fallbackError = "No fue posible generar el reporte."
+) {
+    try {
+        const response = await axios.get(url, {
+            params,
+            responseType: "blob",
+            headers: {
+                Accept: "application/json, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*",
+            },
+        });
+
+        const contentType = String(response?.headers?.["content-type"] || "").toLowerCase();
+        if (contentType.includes("application/json") || contentType.includes("text/html")) {
+            const msg = await extraerMensajeErrorBlob(
+                { response: { data: response.data } },
+                fallbackError
+            );
+            throw new Error(msg);
+        }
+
+        let filename = defaultFilename;
+        const disposition = response?.headers?.["content-disposition"] || "";
+        const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+        const asciiMatch = disposition.match(/filename="?([^";]+)"?/i);
+        if (utf8Match?.[1]) {
+            filename = decodeURIComponent(utf8Match[1].trim());
+        } else if (asciiMatch?.[1]) {
+            filename = asciiMatch[1].trim();
+        }
+
+        const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.setAttribute("download", filename);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+    } catch (error) {
+        if (error?.response) {
+            const msg = await extraerMensajeErrorBlob(error, fallbackError);
+            throw new Error(msg);
+        }
+        throw error instanceof Error ? error : new Error(fallbackError);
+    }
 }

@@ -2983,6 +2983,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 
 import { listarUsuariosYSedes } from "../../../helpers/usuarios";
 import { toastMessage } from "@/helpers/alerts.js";
+import { descargarArchivoBlob } from "@/helpers/funciones.js";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts.js";
 import usePermissions from "@/helpers/permissions.js";
 import axios from "axios";
@@ -3334,32 +3335,30 @@ async function descargarReporteEstudiosPAC() {
             return;
         }
 
-        const params = new URLSearchParams({
-            sedeId: String(datosPAC.value.sedeId),
-            fechaIni: String(datosPAC.value.fechaIni),
-            fechaFin: String(datosPAC.value.fechaFin),
-        });
+        await descargarArchivoBlob(
+            "/descarga-reportes-estudios-pac",
+            {
+                sedeId: String(datosPAC.value.sedeId),
+                fechaIni: String(datosPAC.value.fechaIni),
+                fechaFin: String(datosPAC.value.fechaFin),
+            },
+            "estudios_tomados_en_PAC.xlsx",
+            "No fue posible generar el reporte de estudios PAC."
+        );
 
-        const url = `/descarga-reportes-estudios-pac?${params.toString()}`;
-        const newWindow = window.open(url, "_blank", "noopener,noreferrer");
-
-        if (!newWindow) {
-            toastMessage({
-                heading: "Atención",
-                text: "El navegador bloqueó la apertura de la ventana. Permita pop-ups para este sitio.",
-                icon: "warning",
-            });
-        }
-    } catch (_error) {
         toastMessage({
-            heading: "Error",
-            text: "No fue posible generar el reporte de estudios PAC.",
+            heading: "Descarga completada",
+            text: "El reporte de estudios PAC se ha generado correctamente.",
+            icon: "success",
+        });
+    } catch (error) {
+        toastMessage({
+            heading: "No fue posible generar el reporte",
+            text: error?.message || "No fue posible generar el reporte de estudios PAC.",
             icon: "error",
         });
     } finally {
-        setTimeout(() => {
-            loadingDescargarPAC.value = false;
-        }, 700);
+        loadingDescargarPAC.value = false;
     }
 }
 

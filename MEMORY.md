@@ -37,6 +37,15 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Manejo Seguro de Errores PACS y Descarga Blob en Reporte de Estudios PAC:**
+  - **Diagnóstico:** Al caer el PACS remoto de una sede (p. ej. Chaparral `10.35.47.34:3306`, timeout `errno 10060`), [`ReportesEstudioPAC.php`](file:///c:/laragon/www/lidiag/app/Exports/ReportesEstudioPAC.php) y [`ReporteProduccionService.php`](file:///c:/laragon/www/lidiag/app/Services/Reportes/ReporteProduccionService.php) exponían el mensaje crudo de PDO (host, puerto, BD y SQL) al navegador; además, `window.open(...)` en [`reporteEstudiosPACComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/reportes/reporteEstudiosPACComponent.vue) y [`reporteProduccionComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/reportes/reporteProduccionComponent.vue) abría una pestaña en blanco con JSON crudo en caso de fallo HTTP 500.
+  - **Solución Implementada:**
+    * **Backend:** Añadido pre-chequeo TCP rápido (`fsockopen`, 3 s) y mensajes amigables sin exponer IP/BD/SQL en [`ReportesEstudioPAC.php`](file:///c:/laragon/www/lidiag/app/Exports/ReportesEstudioPAC.php) (códigos `404`/`422`/`502`/`503`), capturados ordenadamente en [`ReporteProduccionService::generateReporteEstudiosPAC()`](file:///c:/laragon/www/lidiag/app/Services/Reportes/ReporteProduccionService.php#L120-L156) y devueltos como `{ message }` en [`ReporteProduccion::reporteEstudiosPAC()`](file:///c:/laragon/www/lidiag/app/Http/Controllers/Reportes/ReporteProduccion.php#L110-L119).
+    * **Frontend:** Añadido helper compartido `descargarArchivoBlob()` en [`funciones.js`](file:///c:/laragon/www/lidiag/resources/js/helpers/funciones.js#L151-L265) e integrado en [`reporteEstudiosPACComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/reportes/reporteEstudiosPACComponent.vue) y [`reporteProduccionComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/reportes/reporteProduccionComponent.vue) para descargar el `.xlsx` vía `axios` (`responseType: "blob"`) y mostrar toasts limpios ante errores del servidor.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test` `passed` en los 3 archivos PHP.
+    * Prueba real: Sede 3 (Chaparral, caída) devolvió `status 503` con mensaje seguro en `3.03 s`; Sede 1 (Espinal, activa) generó `BinaryFileResponse` (`19,223 bytes`) en `0.77 s`.
+    * `npx eslint` (0 errores) y `npm run build` exitoso (`1.38 s`).
 - [x] **2026-11-30 — Corrección de Duplicación de Nombres y Apellidos de Pacientes en Ecografías:**
   - **Diagnóstico y Causa Raíz:**
     * En `https://lidiag.test/ecografias.admisionadas`, el paciente con documento `1118368939` (Atención `7042193`) se visualizaba como `CABRERA NAVARRO MADELEN CRISTAL CRISTAL CABRERA NAVARRO`.

@@ -115,7 +115,7 @@ class ReporteProduccion extends Controller
             return $result;
         }
 
-        return response()->json($result['message'], $result['status']);
+        return response()->json(['message' => $result['message']], $result['status']);
     }
 
     /**

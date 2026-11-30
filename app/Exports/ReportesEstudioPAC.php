@@ -85,7 +85,7 @@ class ReportesEstudioPAC implements WithMultipleSheets
         if (! $sedeActual) {
             Log::warning("ReportesEstudioPAC: Sede ID {$this->sedeId} no encontrada en la base de datos.");
 
-            return collect();
+            throw new \RuntimeException("La sede seleccionada no existe en el sistema.", 404);
         }
 
         if ($this->sedeNombre === "") {
@@ -101,8 +101,27 @@ class ReportesEstudioPAC implements WithMultipleSheets
         if (empty($host) || empty($database)) {
             Log::warning("ReportesEstudioPAC: La sede {$this->sedeNombre} (ID {$this->sedeId}) no tiene host o base de datos PACS configurada.");
 
-            return collect();
+            throw new \RuntimeException("La sede {$this->sedeNombre} no tiene configurada la conexión al servidor PACS.", 422);
         }
+
+        // Pre-chequeo rápido TCP para no bloquear ni esperar el timeout completo de PDO si la sede no responde
+        $socketCheck = @fsockopen($host, $port, $errno, $errstr, 3.0);
+        if (! $socketCheck) {
+            Log::warning("ReportesEstudioPAC: Servidor PACS inalcanzable en red", [
+                "sede_id" => $this->sedeId,
+                "sede" => $this->sedeNombre,
+                "host" => $host,
+                "port" => $port,
+                "errno" => $errno,
+                "error" => $errstr,
+            ]);
+
+            throw new \RuntimeException(
+                "El servidor PACS de {$this->sedeNombre} no responde en la red en este momento. Verifique el enlace VPN o la conectividad del hospital e intente nuevamente.",
+                503
+            );
+        }
+        fclose($socketCheck);
 
         $connName = "pacs_reporte_".$this->sedeId."_".uniqid();
 
@@ -168,8 +187,28 @@ class ReportesEstudioPAC implements WithMultipleSheets
                 ]
             );
 
-            // Relanzar excepción para que el controlador informe al usuario en lugar de entregar un Excel vacío engañoso
-            throw new \RuntimeException("No fue posible conectar con el PACS de la sede (Host: {$host}): ".$e->getMessage(), 0, $e);
+            $rawMsg = $e->getMessage();
+            if (str_contains($rawMsg, "Access denied")) {
+                throw new \RuntimeException(
+                    "Error de autenticación con el servidor PACS de {$this->sedeNombre}. Verifique las credenciales configuradas para la sede.",
+                    502,
+                    $e
+                );
+            }
+
+            if (str_contains($rawMsg, "timed out") || str_contains($rawMsg, "2002") || str_contains($rawMsg, "Connection refused")) {
+                throw new \RuntimeException(
+                    "El servidor PACS de {$this->sedeNombre} no responde en la red en este momento. Verifique el enlace VPN o la conectividad del hospital e intente nuevamente.",
+                    503,
+                    $e
+                );
+            }
+
+            throw new \RuntimeException(
+                "No fue posible consultar los estudios en el servidor PACS de {$this->sedeNombre}. Intente nuevamente o contacte a soporte.",
+                502,
+                $e
+            );
         } finally {
             DB::purge($connName);
         }
