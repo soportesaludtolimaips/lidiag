@@ -117,6 +117,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                 ->select(
                     "ep.id",
                     "e.sede_id",
+                    "e.tipo_recaudo_id",
                     "ep.producto_id",
                     $hasEpValProduc ? "ep.val_produc" : DB::raw("0 as val_produc"),
                     "e.fec_cita_sahi",
@@ -194,11 +195,18 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                 }
 
                 $valDirecto = (float) ($row->val_produc ?? 0);
+                $valSahi = ($atencionStr !== "" && ctype_digit($atencionStr) && $codCups !== "")
+                    ? (float) ($facturasSahi["valores_por_cups"]["{$atencionStr}|{$codCups}"] ?? 0)
+                    : 0.0;
                 $valPorProd = (float) ($tarifas["por_producto"]["{$sedeId}|{$productoId}"] ?? 0);
                 $valPorCups = $codCups !== "" ? (float) ($tarifas["por_cups"]["{$sedeId}|{$codCups}"] ?? 0) : 0.0;
 
-                if ($valDirecto > 0) {
+                if ((int) ($row->tipo_recaudo_id ?? 0) === 3 && $valDirecto <= 0) {
+                    $row->valor_producto = 0.0;
+                } elseif ($valDirecto > 0) {
                     $row->valor_producto = $valDirecto;
+                } elseif ($valSahi > 0) {
+                    $row->valor_producto = $valSahi;
                 } elseif ($valPorProd > 0) {
                     $row->valor_producto = $valPorProd;
                 } elseif ($valPorCups > 0) {
@@ -395,13 +403,14 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
     }
 
     /**
-     * Consulta en lote los números de factura habilitados en SAHI (`facFactura.NumFactura`)
-     * para las atenciones numéricas de ecografía, priorizando cruce por CUPS y con respaldo por atención.
+     * Consulta en lote los números de factura habilitados y valores reales en SAHI
+     * (`facFacturaDet.ValTotal` y respaldo `facMovimientoDet.ValVenta`) para las atenciones
+     * numéricas de ecografía, priorizando cruce por CUPS y con respaldo por atención.
      * Si el enlace SQL Server no está disponible, registra advertencia y devuelve mapas vacíos sin fallar.
      *
      * @param  array<int, int>  $atencionIds  IDs numéricos de atención (admAtencion.IdAtencion).
      *
-     * @returns array{por_cups: array<string, string>, por_atencion: array<string, string>}
+     * @returns array{por_cups: array<string, string>, por_atencion: array<string, string>, valores_por_cups: array<string, float>}
      *
      * @author Jhon Javer Lozano Arce
      *
@@ -411,9 +420,14 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
     {
         $porCups = [];
         $porAtencion = [];
+        $valoresPorCups = [];
 
         if (empty($atencionIds)) {
-            return ["por_cups" => $porCups, "por_atencion" => $porAtencion];
+            return [
+                "por_cups" => $porCups,
+                "por_atencion" => $porAtencion,
+                "valores_por_cups" => $valoresPorCups,
+            ];
         }
 
         try {
@@ -447,23 +461,61 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                         $q->where("p.CodLegal", "like", "88%")
                             ->orWhere("p.CodProducto", "like", "88%");
                     })
-                    ->select("f.IdDestino", "f.NumFactura", "p.CodLegal", "p.CodProducto")
+                    ->select("f.IdDestino", "f.NumFactura", "p.CodLegal", "p.CodProducto", "fd.ValTotal")
                     ->orderByDesc("f.IdFactura")
                     ->get();
 
                 foreach ($facturasDetalle as $d) {
                     $atencionKey = trim((string) $d->IdDestino);
                     $numFactura = trim((string) ($d->NumFactura ?? ""));
-                    if ($atencionKey === "" || $numFactura === "") {
+                    $valTotal = (float) ($d->ValTotal ?? 0);
+                    if ($atencionKey === "") {
                         continue;
                     }
 
                     foreach ([$d->CodLegal ?? "", $d->CodProducto ?? ""] as $codigoRaw) {
                         $cod = trim((string) $codigoRaw);
+                        if ($cod === "") {
+                            continue;
+                        }
+                        $keyCups = "{$atencionKey}|{$cod}";
+                        if ($numFactura !== "" && ! isset($porCups[$keyCups])) {
+                            $porCups[$keyCups] = $numFactura;
+                        }
+                        if ($valTotal > 0 && ! isset($valoresPorCups[$keyCups])) {
+                            $valoresPorCups[$keyCups] = $valTotal;
+                        }
+                    }
+                }
+
+                // Respaldo de valores reales desde facMovimientoDet para atenciones aún sin factura
+                $movimientosDetalle = DB::connection("sqlsrv")
+                    ->table("facMovimiento as m")
+                    ->join("facMovimientoDet as md", "md.IdMovimiento", "=", "m.IdMovimiento")
+                    ->join("proProducto as p", "p.IdProducto", "=", "md.IdProducto")
+                    ->whereIn("m.IdDestino", $chunk)
+                    ->where("md.Cantidad", ">", 0)
+                    ->where(function ($q) {
+                        $q->where("p.CodLegal", "like", "88%")
+                            ->orWhere("p.CodProducto", "like", "88%");
+                    })
+                    ->select("m.IdDestino", "p.CodLegal", "p.CodProducto", "md.ValVenta")
+                    ->orderByDesc("m.IdMovimiento")
+                    ->get();
+
+                foreach ($movimientosDetalle as $mv) {
+                    $atencionKey = trim((string) $mv->IdDestino);
+                    $valVenta = (float) ($mv->ValVenta ?? 0);
+                    if ($atencionKey === "" || $valVenta <= 0) {
+                        continue;
+                    }
+
+                    foreach ([$mv->CodLegal ?? "", $mv->CodProducto ?? ""] as $codigoRaw) {
+                        $cod = trim((string) $codigoRaw);
                         if ($cod !== "") {
                             $keyCups = "{$atencionKey}|{$cod}";
-                            if (! isset($porCups[$keyCups])) {
-                                $porCups[$keyCups] = $numFactura;
+                            if (! isset($valoresPorCups[$keyCups])) {
+                                $valoresPorCups[$keyCups] = $valVenta;
                             }
                         }
                     }
@@ -475,16 +527,21 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
             ]);
         }
 
-        return ["por_cups" => $porCups, "por_atencion" => $porAtencion];
+        return [
+            "por_cups" => $porCups,
+            "por_atencion" => $porAtencion,
+            "valores_por_cups" => $valoresPorCups,
+        ];
     }
 
     /**
      * Consulta y mapea en lote la Fecha Cita y Fecha Registro asociadas a cada atención desde SAHI (SQL Server).
      *
      * Flujo del proceso:
-     * 1. Consulta la tabla de citas (`citCita`) filtrando por `Idatencion` para obtener `FecCita` y `Feccita_reg`.
-     * 2. Como fallback para atenciones sin cita agendada en `citCita`, consulta `admAtencion` para rescatar `FecIngreso`.
-     * 3. Retorna un mapa indexado por `atencion_id` con formato consistente de fechas.
+     * 1. Consulta la tabla de citas (`citCita`) filtrando por `Idatencion` para obtener `FecCita` y `Feccita_reg` (fecha de registro de la cita).
+     * 2. Como fallback asistencial para atenciones sin cita agendada en `citCita`, consulta `admAtencion` para rescatar `FecIngreso`.
+     * 3. Para la fecha en que se registró la atención en SAHI (`fec_reg`), si no proviene de `citCita`, consulta el primer movimiento contable/admisión en `facMovimiento.FecRegistro`. Si aún no registra movimiento, utiliza como fallback la fecha de ingreso (`FecIngreso`).
+     * 4. Retorna un mapa indexado por `atencion_id` con formato consistente de fechas.
      *
      * @param  array<int, int>  $atencionIds  Lista de identificadores de atención numéricos.
      * @return array<string, array{fec_cita: ?string, fec_reg: ?string}> Mapa indexado por `atencion_id`.
@@ -503,7 +560,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
 
         try {
             foreach (array_chunk($atencionIds, 500) as $chunk) {
-                // 1. Priorizar tabla citCita (cita agendada con fecha de asignación y fecha de registro)
+                // 1. Priorizar tabla citCita (cita agendada con fecha de asignación y fecha en que se registró en SAHI)
                 $citas = DB::connection("sqlsrv")
                     ->table("citCita")
                     ->whereIn("Idatencion", $chunk)
@@ -547,6 +604,30 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                             "fec_cita" => $fecIngresoStr,
                             "fec_reg" => null,
                         ];
+                    }
+
+                    // 3. Rescatar la fecha de registro en SAHI desde facMovimiento para atenciones sin citCita
+                    $movimientos = DB::connection("sqlsrv")
+                        ->table("facMovimiento")
+                        ->whereIn("IdDestino", $faltantes)
+                        ->whereNotNull("FecRegistro")
+                        ->select("IdDestino", "FecRegistro")
+                        ->orderBy("IdMovimiento")
+                        ->get();
+
+                    foreach ($movimientos as $m) {
+                        $atencionKey = trim((string) $m->IdDestino);
+                        if (isset($mapaCitas[$atencionKey]) && empty($mapaCitas[$atencionKey]["fec_reg"]) && ! empty($m->FecRegistro)) {
+                            $mapaCitas[$atencionKey]["fec_reg"] = Carbon::parse($m->FecRegistro)->format("Y-m-d H:i:s");
+                        }
+                    }
+
+                    // 4. Si aún no cuenta con fecha de registro específica, usar la fecha de ingreso asistencial
+                    foreach ($faltantes as $faltanteId) {
+                        $atencionKey = (string) $faltanteId;
+                        if (isset($mapaCitas[$atencionKey]) && empty($mapaCitas[$atencionKey]["fec_reg"]) && ! empty($mapaCitas[$atencionKey]["fec_cita"])) {
+                            $mapaCitas[$atencionKey]["fec_reg"] = $mapaCitas[$atencionKey]["fec_cita"];
+                        }
                     }
                 }
             }
