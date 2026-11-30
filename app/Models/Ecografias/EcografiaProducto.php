@@ -32,6 +32,7 @@ class EcografiaProducto extends Model
         "usua_regis_id",
         "medico_id",
         "producto_id",
+        "val_produc",
         "lectura",
         "opinion",
         "fechor_lectura",
@@ -41,6 +42,10 @@ class EcografiaProducto extends Model
         "sahi_esquema_149",
         "sahi_esquema_150",
         "error_envio_sahi",
+    ];
+
+    protected $casts = [
+        "val_produc" => "decimal:2",
     ];
 
     /**

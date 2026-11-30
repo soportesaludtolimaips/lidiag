@@ -86,12 +86,16 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
             "Fecha Registro",
             "Fecha Lectura",
             "Atención",
+            "Número Factura SAHI",
             "Quien Registró",
             "Médico",
             "Documento Paciente",
             "Nombre Paciente",
+            "Sexo",
+            "Edad",
             "Código CUPS",
             "Nombre Producto",
+            "Valor Producto",
             "EPS",
             "Contrato",
             "Plan",
@@ -121,12 +125,16 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
             $ecografia->fec_regis_cita_sahi ?? "N/A",
             $ecografia->fechor_lectura ?? "N/A",
             $ecografia->atencion_id ?? "N/A",
+            $ecografia->num_factura_sahi ?? "N/A",
             $ecografia->quien_registro ?? "N/A",
             $ecografia->medico ?? "N/A",
             $ecografia->documento_paciente ?? "N/A",
             $ecografia->nombre_paciente ?? "N/A",
+            $ecografia->sexo_paciente ?? "N/A",
+            $ecografia->edad_paciente ?? "N/A",
             $ecografia->cod_cups ?? "N/A",
             $ecografia->nom_produc ?? "N/A",
+            (float) ($ecografia->valor_producto ?? 0),
             $ecografia->eps ?? "N/A",
             $ecografia->contrato ?? "N/A",
             $ecografia->plan ?? "N/A",
@@ -156,19 +164,23 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
             "D" => 18,
             "E" => 12,
             "F" => 20,
-            "G" => 25,
-            "H" => 20,
-            "I" => 35,
-            "J" => 12,
-            "K" => 30,
-            "L" => 25,
-            "M" => 20,
-            "N" => 20,
-            "O" => 25,
+            "G" => 20,
+            "H" => 25,
+            "I" => 20,
+            "J" => 35,
+            "K" => 13,
+            "L" => 10,
+            "M" => 12,
+            "N" => 30,
+            "O" => 18,
             "P" => 25,
-            "Q" => 15,
-            "R" => 40,
-            "S" => 40,
+            "Q" => 20,
+            "R" => 20,
+            "S" => 25,
+            "T" => 25,
+            "U" => 15,
+            "V" => 40,
+            "W" => 40,
         ];
     }
 
@@ -183,7 +195,7 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
     {
         // Encabezado personalizado
         $sheet->setCellValue("A1", "Salud Tolima - Reporte de Producción Ecografías");
-        $sheet->mergeCells("A1:S1");
+        $sheet->mergeCells("A1:W1");
         $sheet->getStyle("A1")->applyFromArray([
             "font" => [
                 "bold" => true,
@@ -200,7 +212,7 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
         ]);
 
         // Estilo para el encabezado de los datos (Fila 3)
-        $sheet->getStyle("A3:S3")->applyFromArray([
+        $sheet->getStyle("A3:W3")->applyFromArray([
             "font" => [
                 "bold" => true,
                 "color" => ["rgb" => "FFFFFF"],
@@ -214,10 +226,10 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
             ],
         ]);
 
-        // Bordes
+        // Bordes, alineación demográfica y formato financiero
         $highestRow = $sheet->getHighestRow();
         if ($highestRow >= 4) {
-            $sheet->getStyle("A4:S{$highestRow}")->applyFromArray([
+            $sheet->getStyle("A4:W{$highestRow}")->applyFromArray([
                 "borders" => [
                     "allBorders" => [
                         "borderStyle" => Border::BORDER_THIN,
@@ -225,6 +237,20 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
                     ],
                 ],
             ]);
+
+            $sheet->getStyle("F4:F{$highestRow}")
+                ->getAlignment()
+                ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("K4:L{$highestRow}")
+                ->getAlignment()
+                ->setHorizontal(Alignment::HORIZONTAL_CENTER);
+
+            $sheet->getStyle("O4:O{$highestRow}")
+                ->getNumberFormat()
+                ->setFormatCode("$#,##0.00");
+            $sheet->getStyle("O4:O{$highestRow}")
+                ->getAlignment()
+                ->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         }
 
         return [

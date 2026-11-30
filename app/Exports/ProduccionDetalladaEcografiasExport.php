@@ -4,9 +4,11 @@ namespace App\Exports;
 
 use App\Exports\Sheets\ProduccionDetalladaEcografiasDetalleSheet;
 use App\Exports\Sheets\ProduccionDetalladaEcografiasEstadisticasSheet;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 /**
@@ -98,7 +100,9 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
         }
 
         try {
-            $ecografias = DB::table("ecografias_productos as ep")
+            $hasEpValProduc = Schema::hasColumn("ecografias_productos", "val_produc");
+
+            $rawRows = DB::table("ecografias_productos as ep")
                 ->join("ecografias as e", "ep.ecografia_id", "=", "e.id")
                 ->join("pacientes as p", "e.paciente_id", "=", "p.id")
                 ->join("users as u_reg", "e.usua_regis_id", "=", "u_reg.id")
@@ -112,6 +116,9 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                 ->when($this->medicoId, fn ($q) => $q->where("e.medico_id", $this->medicoId))
                 ->select(
                     "ep.id",
+                    "e.sede_id",
+                    "ep.producto_id",
+                    $hasEpValProduc ? "ep.val_produc" : DB::raw("0 as val_produc"),
                     "e.fec_cita_sahi",
                     "e.fec_regis_cita_sahi",
                     "ep.fechor_lectura",
@@ -123,6 +130,8 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     "p.seg_nom as paciente_seg_nom",
                     "p.pri_ape as paciente_pri_ape",
                     "p.seg_ape as paciente_seg_ape",
+                    "p.sexo as paciente_sexo",
+                    "p.fec_naci as paciente_fec_naci",
                     "cp.cod_cups",
                     "cp.nom_produc",
                     "cas.nom_admin_salud as eps",
@@ -135,17 +144,62 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     "ep.opinion"
                 )
                 ->orderByDesc("ep.fechor_lectura")
-                ->get()
-                ->map(function ($row) {
-                    $row->nombre_paciente = $this->formatearNombrePaciente(
-                        $row->paciente_nombres ?? null,
-                        $row->paciente_seg_nom ?? null,
-                        $row->paciente_pri_ape ?? null,
-                        $row->paciente_seg_ape ?? null
-                    );
+                ->get();
 
-                    return $row;
-                });
+            $sedeIds = $rawRows->pluck("sede_id")->filter()->unique()->values()->all();
+            $tarifas = $this->obtenerMapaTarifasEcografias($sedeIds);
+
+            $atencionIds = $rawRows->pluck("atencion_id")
+                ->map(static fn ($id): string => trim((string) $id))
+                ->filter(static fn (string $id): bool => $id !== "" && ctype_digit($id))
+                ->unique()
+                ->map(static fn (string $id): int => (int) $id)
+                ->values()
+                ->all();
+            $facturasSahi = $this->obtenerMapaFacturasSahi($atencionIds);
+
+            $ecografias = $rawRows->map(function ($row) use ($tarifas, $facturasSahi) {
+                $row->nombre_paciente = $this->formatearNombrePaciente(
+                    $row->paciente_nombres ?? null,
+                    $row->paciente_seg_nom ?? null,
+                    $row->paciente_pri_ape ?? null,
+                    $row->paciente_seg_ape ?? null
+                );
+                $row->sexo_paciente = $this->formatearSexoPaciente($row->paciente_sexo ?? null);
+                $row->edad_paciente = $this->calcularEdadPaciente(
+                    $row->paciente_fec_naci ?? null,
+                    $row->fechor_lectura ?? null
+                );
+
+                $sedeId = (int) ($row->sede_id ?? 0);
+                $productoId = (int) ($row->producto_id ?? 0);
+                $codCups = trim((string) ($row->cod_cups ?? ""));
+                $atencionStr = trim((string) ($row->atencion_id ?? ""));
+
+                if ($atencionStr !== "" && ctype_digit($atencionStr)) {
+                    $keyCupsFact = $codCups !== "" ? "{$atencionStr}|{$codCups}" : "";
+                    $row->num_factura_sahi = ($keyCupsFact !== "" ? ($facturasSahi["por_cups"][$keyCupsFact] ?? null) : null)
+                        ?? ($facturasSahi["por_atencion"][$atencionStr] ?? null);
+                } else {
+                    $row->num_factura_sahi = null;
+                }
+
+                $valDirecto = (float) ($row->val_produc ?? 0);
+                $valPorProd = (float) ($tarifas["por_producto"]["{$sedeId}|{$productoId}"] ?? 0);
+                $valPorCups = $codCups !== "" ? (float) ($tarifas["por_cups"]["{$sedeId}|{$codCups}"] ?? 0) : 0.0;
+
+                if ($valDirecto > 0) {
+                    $row->valor_producto = $valDirecto;
+                } elseif ($valPorProd > 0) {
+                    $row->valor_producto = $valPorProd;
+                } elseif ($valPorCups > 0) {
+                    $row->valor_producto = $valPorCups;
+                } else {
+                    $row->valor_producto = 0.0;
+                }
+
+                return $row;
+            });
         } catch (\Throwable $e) {
             Log::error("ProduccionDetalladaEcografiasExport.getData failed", [
                 "error" => $e->getMessage(),
@@ -216,5 +270,202 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
         $partes = array_values(array_filter([$nom, $seg, $ap1, $ap2], static fn (string $p): bool => $p !== ""));
 
         return ! empty($partes) ? implode(" ", $partes) : "N/A";
+    }
+
+    /**
+     * Carga en lote las tarifas contratadas vigentes (`contratos_productos.valor_contrato`)
+     * para evitar multiplicación de filas en JOIN y resolver tarifas tanto por `producto_id`
+     * como por `cod_cups` dentro de cada sede.
+     *
+     * @param  array<int, int>  $sedeIds  IDs de sedes presentes en la consulta.
+     *
+     * @returns array{por_producto: array<string, float>, por_cups: array<string, float>}
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    protected function obtenerMapaTarifasEcografias(array $sedeIds): array
+    {
+        $porProducto = [];
+        $porCups = [];
+
+        if (empty($sedeIds)) {
+            return ["por_producto" => $porProducto, "por_cups" => $porCups];
+        }
+
+        $tarifas = DB::table("contratos as c")
+            ->join("contratos_productos as cp", function ($join) {
+                $join->on("c.id", "=", "cp.contrato_id")
+                    ->where("cp.estado", "=", 1);
+            })
+            ->join("config_productos as p", "p.id", "=", "cp.producto_id")
+            ->where("c.estado", "=", 1)
+            ->whereIn("c.sede_id", $sedeIds)
+            ->where("cp.valor_contrato", ">", 0)
+            ->select("c.sede_id", "cp.producto_id", "p.cod_cups", "cp.valor_contrato")
+            ->orderByDesc("c.id")
+            ->get();
+
+        foreach ($tarifas as $t) {
+            $sedeId = (int) $t->sede_id;
+            $productoId = (int) $t->producto_id;
+            $cups = trim((string) ($t->cod_cups ?? ""));
+            $valor = (float) $t->valor_contrato;
+
+            $keyProd = "{$sedeId}|{$productoId}";
+            if (! isset($porProducto[$keyProd])) {
+                $porProducto[$keyProd] = $valor;
+            }
+
+            if ($cups !== "") {
+                $keyCups = "{$sedeId}|{$cups}";
+                if (! isset($porCups[$keyCups]) || $valor > $porCups[$keyCups]) {
+                    $porCups[$keyCups] = $valor;
+                }
+            }
+        }
+
+        return ["por_producto" => $porProducto, "por_cups" => $porCups];
+    }
+
+    /**
+     * Normaliza el sexo del paciente combinando códigos SAHI ('1'/'2') y letras ('M'/'F').
+     *
+     * @param  string|null  $sexo  Valor almacenado en pacientes.sexo.
+     *
+     * @returns string Etiqueta legible ('Masculino', 'Femenino', valor normalizado o 'N/A').
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    protected function formatearSexoPaciente(?string $sexo): string
+    {
+        $raw = mb_strtoupper(trim((string) $sexo));
+
+        return match ($raw) {
+            "" => "N/A",
+            "1", "M", "MASCULINO" => "Masculino",
+            "2", "F", "FEMENINO" => "Femenino",
+            default => $raw,
+        };
+    }
+
+    /**
+     * Calcula la edad del paciente en años cumplidos respecto a la fecha del estudio o fecha actual.
+     *
+     * @param  string|null  $fecNaci  Fecha de nacimiento (pacientes.fec_naci).
+     * @param  string|null  $fechaReferencia  Fecha de lectura/atención como referencia.
+     *
+     * @returns int|string Edad en años enteros o 'N/A' si la fecha es inválida/futura.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    protected function calcularEdadPaciente(?string $fecNaci, ?string $fechaReferencia = null): int|string
+    {
+        $rawNac = trim((string) $fecNaci);
+        if ($rawNac === "") {
+            return "N/A";
+        }
+
+        try {
+            $nac = Carbon::parse($rawNac);
+            $ref = ! empty($fechaReferencia) ? Carbon::parse($fechaReferencia) : Carbon::now();
+
+            if ($nac->greaterThan($ref)) {
+                return "N/A";
+            }
+
+            return (int) $nac->diffInYears($ref);
+        } catch (\Throwable) {
+            return "N/A";
+        }
+    }
+
+    /**
+     * Consulta en lote los números de factura habilitados en SAHI (`facFactura.NumFactura`)
+     * para las atenciones numéricas de ecografía, priorizando cruce por CUPS y con respaldo por atención.
+     * Si el enlace SQL Server no está disponible, registra advertencia y devuelve mapas vacíos sin fallar.
+     *
+     * @param  array<int, int>  $atencionIds  IDs numéricos de atención (admAtencion.IdAtencion).
+     *
+     * @returns array{por_cups: array<string, string>, por_atencion: array<string, string>}
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    protected function obtenerMapaFacturasSahi(array $atencionIds): array
+    {
+        $porCups = [];
+        $porAtencion = [];
+
+        if (empty($atencionIds)) {
+            return ["por_cups" => $porCups, "por_atencion" => $porAtencion];
+        }
+
+        try {
+            foreach (array_chunk($atencionIds, 500) as $chunk) {
+                $facturasAtencion = DB::connection("sqlsrv")
+                    ->table("facFactura")
+                    ->whereIn("IdDestino", $chunk)
+                    ->where("IndHabilitado", 1)
+                    ->whereNotNull("NumFactura")
+                    ->select("IdDestino", "NumFactura")
+                    ->orderByDesc("IdFactura")
+                    ->get();
+
+                foreach ($facturasAtencion as $f) {
+                    $atencionKey = trim((string) $f->IdDestino);
+                    $numFactura = trim((string) ($f->NumFactura ?? ""));
+                    if ($atencionKey !== "" && $numFactura !== "" && ! isset($porAtencion[$atencionKey])) {
+                        $porAtencion[$atencionKey] = $numFactura;
+                    }
+                }
+
+                $facturasDetalle = DB::connection("sqlsrv")
+                    ->table("facFactura as f")
+                    ->join("facFacturaDet as fd", "fd.IdFactura", "=", "f.IdFactura")
+                    ->join("proProducto as p", "p.IdProducto", "=", "fd.IdProducto")
+                    ->whereIn("f.IdDestino", $chunk)
+                    ->where("f.IndHabilitado", 1)
+                    ->where("fd.Cantidad", ">", 0)
+                    ->whereNotNull("f.NumFactura")
+                    ->where(function ($q) {
+                        $q->where("p.CodLegal", "like", "88%")
+                            ->orWhere("p.CodProducto", "like", "88%");
+                    })
+                    ->select("f.IdDestino", "f.NumFactura", "p.CodLegal", "p.CodProducto")
+                    ->orderByDesc("f.IdFactura")
+                    ->get();
+
+                foreach ($facturasDetalle as $d) {
+                    $atencionKey = trim((string) $d->IdDestino);
+                    $numFactura = trim((string) ($d->NumFactura ?? ""));
+                    if ($atencionKey === "" || $numFactura === "") {
+                        continue;
+                    }
+
+                    foreach ([$d->CodLegal ?? "", $d->CodProducto ?? ""] as $codigoRaw) {
+                        $cod = trim((string) $codigoRaw);
+                        if ($cod !== "") {
+                            $keyCups = "{$atencionKey}|{$cod}";
+                            if (! isset($porCups[$keyCups])) {
+                                $porCups[$keyCups] = $numFactura;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning("ProduccionDetalladaEcografiasExport.obtenerMapaFacturasSahi unavailable", [
+                "error" => $e->getMessage(),
+            ]);
+        }
+
+        return ["por_cups" => $porCups, "por_atencion" => $porAtencion];
     }
 }

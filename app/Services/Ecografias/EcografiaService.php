@@ -78,6 +78,12 @@ class EcografiaService extends BaseService
      */
     public function filtarEcografias(array $filters = []): array
     {
+        $hasEpValProduc = Schema::hasColumn('ecografias_productos', 'val_produc');
+        $hasCpValProduc = Schema::hasColumn('config_productos', 'val_produc');
+        $colValProduc = $hasEpValProduc
+            ? ($hasCpValProduc ? DB::raw('COALESCE(NULLIF(ep.val_produc, 0), p.val_produc, 0) as ValProduc') : 'ep.val_produc as ValProduc')
+            : ($hasCpValProduc ? 'p.val_produc as ValProduc' : DB::raw('0 as ValProduc'));
+
         $query = Ecografia::select(
             'ecografias.*',
             'ep.id as ecografia_producto_id',
@@ -92,7 +98,7 @@ class EcografiaService extends BaseService
             'ep.error_envio_sahi',
             'p.nom_produc',
             'p.cod_cups',
-            Schema::hasColumn('config_productos', 'val_produc') ? 'p.val_produc as ValProduc' : DB::raw('0 as ValProduc')
+            $colValProduc
         )->with(['paciente', 'usuarioRegistrador', 'adminSalud', 'medico', 'tipoRecaudo'])
             ->join('ecografias_productos as ep', 'ep.ecografia_id', '=', 'ecografias.id')
             ->join('config_productos as p', 'p.id', '=', 'ep.producto_id');
@@ -232,18 +238,20 @@ class EcografiaService extends BaseService
             ]);
 
             $hasValProduc = Schema::hasColumn('config_productos', 'val_produc');
+            $hasEpValProduc = Schema::hasColumn('ecografias_productos', 'val_produc');
 
             foreach ($data['productosAgenda'] as $producto) {
                 $idProducto = $producto['IdProducto'] ?? $producto['id'] ?? null;
                 $nomProducto = $producto['NomProducto'] ?? $producto['nom_produc'] ?? 'PRODUCTO';
                 $codCups = $producto['CodProducto'] ?? $producto['CodLegal'] ?? $producto['cod_cups'] ?? '';
+                $valorProducto = (float) ($producto['ValProduc'] ?? $producto['val_produc'] ?? 0);
 
                 $crearData = [
                     'nom_produc' => $nomProducto,
                     'cod_cups' => $codCups,
                 ];
                 if ($hasValProduc) {
-                    $crearData['val_produc'] = $producto['ValProduc'] ?? $producto['val_produc'] ?? 0;
+                    $crearData['val_produc'] = $valorProducto;
                 }
 
                 if ($idProducto) {
@@ -258,7 +266,7 @@ class EcografiaService extends BaseService
                     );
                 }
 
-                EcografiaProducto::create([
+                $epPayload = [
                     'usua_regis_id' => auth()->id(),
                     'ecografia_id' => $ecografia->id,
                     'medico_id' => $producto['medico_id'] ?? $ecografia->medico_id,
@@ -266,7 +274,12 @@ class EcografiaService extends BaseService
                     'lectura' => $producto['lectura'] ?? null,
                     'opinion' => $producto['opinion'] ?? null,
                     'estado' => 'EN PROCESO',
-                ]);
+                ];
+                if ($hasEpValProduc) {
+                    $epPayload['val_produc'] = $valorProducto;
+                }
+
+                EcografiaProducto::create($epPayload);
             }
 
             $ecografia->load(['paciente', 'ecografiaProductos.configProducto']);
