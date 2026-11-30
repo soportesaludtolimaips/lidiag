@@ -2,6 +2,7 @@
 
 namespace App\Services\Interfaces;
 
+use App\Models\Admisiones\AdminAdmision;
 use App\Models\Ecografias\Ecografia;
 use App\Models\Interface\Sahi\Atencion;
 use App\Models\Interface\Sahi\FacFactura;
@@ -349,27 +350,30 @@ class SAHIService extends BaseService
     }
 
     /**
-     * Lista los productos facturados y movidos de una atención en SAHI, enriquecidos con el estado de ecografía en LIDiag.
+     * Lista los productos facturados y movidos de una o varias atenciones en SAHI, enriquecidos con el estado en LIDiag.
      *
      * Flujo del proceso:
-     * 1. Valida y castea a entero el ID de atención.
+     * 1. Valida y normaliza el ID o arreglo de IDs de atención.
      * 2. Construye y ejecuta la unión de productos facturados (facFacturaDet) y por movimiento (facMovimientoDet).
-     * 3. Consulta en la base de datos de LIDiag el estado de ecografías vinculadas a dicha atención.
-     * 4. Enlaza el estado de ecografía en cada registro obtenido de SAHI.
+     * 3. Consulta en la base de datos de LIDiag el estado de admisiones o ecografías vinculadas según modalidad.
+     * 4. Enlaza el estado en cada registro obtenido de SAHI.
      * 5. Captura fallos de conectividad con SQL Server retornando HTTP 503 defensivo.
      *
-     * @param  mixed  $atencionId  Identificador de la atención en SAHI
+     * @param  int|string|array  $atencionId  Identificador o lista de identificadores de atención en SAHI
+     * @param  string|null  $modalidad  Modalidad asistencial ('RX' o por defecto Ecografías)
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-10-21
+     * @date 2026-11-30
      */
-    public function listarProductosAtencion($atencionId): array
+    public function listarProductosAtencion(int|string|array $atencionId, ?string $modalidad = null): array
     {
-        $atencionId = (int) $atencionId;
+        $ids = is_array($atencionId)
+            ? array_values(array_filter(array_map("intval", $atencionId), fn ($v) => $v > 0))
+            : [(int) $atencionId];
 
-        if ($atencionId <= 0) {
-            return $this->error('El ID de atención es obligatorio.', 422);
+        if (empty($ids) || $ids[0] <= 0) {
+            return $this->error("El ID de atención es obligatorio.", 422);
         }
 
         try {
@@ -387,7 +391,7 @@ class SAHIService extends BaseService
                 ->join('conContrato', 'AdmAtencionContrato.IdContrato', '=', 'conContrato.IdContrato')
                 ->join('conPlan', 'AdmAtencionContrato.IdPlan', '=', 'conPlan.IdPlan')
                 ->join('genTercero', 'conContrato.IdTercero', '=', 'genTercero.IdTercero')
-                ->where('admAtencion.IdAtencion', $atencionId)
+                ->whereIn('admAtencion.IdAtencion', $ids)
                 ->whereIn('proProducto.IdGrupo', $gruposPermitidos);
 
             $consulta2 = FacMovimientoDet::select($this->buildAtencionSelect('facMovimientoDet.ValVenta', 'CAST(facMovimiento.NumMovimiento AS VARCHAR(50))', "'ORDEN'"))
@@ -402,24 +406,32 @@ class SAHIService extends BaseService
                 ->join('conContrato', 'AdmAtencionContrato.IdContrato', '=', 'conContrato.IdContrato')
                 ->join('conPlan', 'AdmAtencionContrato.IdPlan', '=', 'conPlan.IdPlan')
                 ->join('genTercero', 'conContrato.IdTercero', '=', 'genTercero.IdTercero')
-                ->where('admAtencion.IdAtencion', $atencionId)
+                ->whereIn('admAtencion.IdAtencion', $ids)
                 ->whereIn('proProducto.IdGrupo', $gruposPermitidos);
 
             $atencionesSahi = $consulta1->union($consulta2)->get();
 
-            $atencionesLidiag = $this->obtenerDatosLidiag($atencionId);
-
             $combinarAtenciones = [];
-            foreach ($atencionesSahi as $atencion) {
-                $matchAtencion = $atencionesLidiag->firstWhere('atencion_id', $atencion->IdAtencion);
-                $atencion->estado_ecografia = $matchAtencion?->estado;
-
-                $combinarAtenciones[] = $atencion;
+            if (strtoupper((string) $modalidad) === "RX") {
+                $atencionesLidiag = $this->obtenerDatosLidiagRx($ids);
+                foreach ($atencionesSahi as $atencion) {
+                    $matchAtencion = $atencionesLidiag->firstWhere("atencion", (string) $atencion->IdAtencion);
+                    $atencion->estado_admision = $matchAtencion?->estado;
+                    $atencion->worklist_orden_id = $matchAtencion?->worklist_orden_id;
+                    $combinarAtenciones[] = $atencion;
+                }
+            } else {
+                $atencionesLidiag = $this->obtenerDatosLidiag($ids);
+                foreach ($atencionesSahi as $atencion) {
+                    $matchAtencion = $atencionesLidiag->firstWhere("atencion_id", $atencion->IdAtencion);
+                    $atencion->estado_ecografia = $matchAtencion?->estado;
+                    $combinarAtenciones[] = $atencion;
+                }
             }
 
             return $this->success($combinarAtenciones);
         } catch (\Throwable $e) {
-            Log::error('Error al listar productos de atención en SAHI: '.$e->getMessage(), ['atencionId' => $atencionId]);
+            Log::error('Error al listar productos de atención en SAHI: '.$e->getMessage(), ['ids' => $ids]);
 
             return $this->error('No fue posible comunicarse con el sistema SAHI: '.$e->getMessage(), 503);
         }
@@ -477,22 +489,51 @@ class SAHIService extends BaseService
     }
 
     /**
-     * Obtiene el estado de las ecografías de Lidiag asociadas a una atención de SAHI.
+     * Obtiene el estado de las ecografías de LIDiag asociadas a una o varias atenciones de SAHI.
      *
      * Flujo del proceso:
-     * 1. Consulta en la base de datos local MySQL los registros de Ecografia asociados al atencion_id.
+     * 1. Consulta en la base de datos local MySQL los registros de Ecografia asociados a los atencion_id.
      * 2. Retorna la colección con el atributo de estado.
      *
-     * @param  int  $atencionId  Identificador de la atención en SAHI
+     * @param  int|array  $atencionIds  Identificador o arreglo de identificadores de atención en SAHI
      * @return Collection<int, Ecografia>
      *
      * @author Jhon Javer Lozano Arce
      *
      * @date 2026-10-21
      */
-    private function obtenerDatosLidiag(int $atencionId)
+    private function obtenerDatosLidiag(int|array $atencionIds)
     {
+        $ids = is_array($atencionIds) ? $atencionIds : [$atencionIds];
+
         return Ecografia::select('estado', 'atencion_id')
-            ->where('atencion_id', $atencionId)->get();
+            ->whereIn('atencion_id', $ids)->get();
+    }
+
+    /**
+     * Obtiene el estado de las admisiones de Rayos X en LIDiag asociadas a una o varias atenciones de SAHI.
+     *
+     * Flujo del proceso:
+     * 1. Verifica la existencia de la tabla admin_admisiones.
+     * 2. Consulta en MySQL las admisiones asociadas por el campo 'atencion'.
+     * 3. Retorna la colección estructurada con estado y orden de worklist.
+     *
+     * @param  array<int>  $atencionIds  Arreglo de identificadores de atención en SAHI
+     * @return \Illuminate\Support\Collection
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    private function obtenerDatosLidiagRx(array $atencionIds)
+    {
+        if (! Schema::hasTable('admin_admisiones')) {
+            return collect();
+        }
+
+        $strIds = array_map('strval', $atencionIds);
+
+        return AdminAdmision::select('estado', 'atencion', 'worklist_orden_id')
+            ->whereIn('atencion', $strIds)->get();
     }
 }

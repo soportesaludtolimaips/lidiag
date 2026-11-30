@@ -2105,7 +2105,7 @@ async function imprimirReporte(item) {
                 busqueda.value.sede_id ||
                 sessionStorage.getItem("ST-sede") ||
                 localStorage.getItem("ST-sede"),
-            medico_id: item.medico_id || props.usuarioactual?.id,
+            medico_id: item.medico_id || item.medico?.id || null,
             num_docu: String(item.NumDocumento || ""),
             nom_pacien: nombrePaciente || "Paciente",
             tipo_estudio: item.tipo_estudio || "ECOGRAFIA",

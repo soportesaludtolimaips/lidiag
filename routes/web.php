@@ -106,6 +106,10 @@ Route::get('/pacientes/admision', fn () => view('layouts.app'))
     ->name('gestion.pacientes.admision')
     ->middleware(['auth', 'permission:gestion.pacientes.index']);
 
+Route::get('/rx.admisiones', fn () => view('layouts.app'))
+    ->name('rx.admisiones')
+    ->middleware(['auth', 'permission:estudio.asignar']);
+
 /**
  * Módulo Dosis y Control de Radiación (Resolución 482)
  */

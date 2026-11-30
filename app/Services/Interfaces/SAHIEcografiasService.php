@@ -194,10 +194,12 @@ class SAHIEcografiasService extends BaseService
 
             $selectLocal = [
                 'ecografias.id as ecografia_id',
+                'ecografias.medico_id',
                 'ecografias.atencion_id',
                 'ecografias.estado as estado_ecografia',
                 'ep.producto_id',
                 'ep.id as ecografia_producto_id',
+                'ep.medico_id as prod_medico_id',
                 'ep.estado_envio_sahi',
                 'ep.fechor_envio_sahi',
                 'ep.error_envio_sahi',
@@ -258,6 +260,7 @@ class SAHIEcografiasService extends BaseService
                     : (($codProducto !== '' && isset($localByAtencionCups[$claveLocalCups])) ? $localByAtencionCups[$claveLocalCups] : null);
 
                 $row->id = $match?->ecografia_id ?? null;
+                $row->medico_id = $match?->medico_id ?? $match?->prod_medico_id ?? null;
                 $row->estado_ecografia = $match?->estado_ecografia ?? null;
 
                 $row->ecografia_producto_id = $match?->ecografia_producto_id ?? null;
@@ -350,7 +353,8 @@ class SAHIEcografiasService extends BaseService
                 $queryDoc = DB::connection('sqlsrv')
                     ->table('admAtencion')
                     ->join('admCliente', 'admCliente.IdCliente', '=', 'admAtencion.IdCliente')
-                    ->where('admCliente.NumDocumento', $criterio);
+                    ->where('admCliente.NumDocumento', $criterio)
+                    ->where('admAtencion.IndActivado', 1);
 
                 if ($fechaIni) {
                     $queryDoc->whereRaw('admAtencion.FecIngreso >= CONVERT(datetime, ?, 120)', ["{$fechaIni} 00:00:00"]);
@@ -370,6 +374,7 @@ class SAHIEcografiasService extends BaseService
                 $queryNombre = DB::connection('sqlsrv')
                     ->table('admAtencion')
                     ->join('admCliente', 'admCliente.IdCliente', '=', 'admAtencion.IdCliente')
+                    ->where('admAtencion.IndActivado', 1)
                     ->select('admAtencion.IdAtencion');
 
                 foreach ($tokens as $token) {

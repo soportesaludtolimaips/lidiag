@@ -52,6 +52,14 @@ class WorklistEnviarRequest extends FormRequest
                 $this->merge(["sede_id" => (int) $sedeId]);
             }
         }
+
+        $atencion = $this->input("numero_atencion") ?? $this->input("atencion");
+        if ($atencion !== null && $atencion !== "") {
+            $this->merge([
+                "atencion" => trim((string) $atencion),
+                "numero_atencion" => trim((string) $atencion),
+            ]);
+        }
     }
 
     /**
@@ -93,6 +101,7 @@ class WorklistEnviarRequest extends FormRequest
             "ecografia_id" => "nullable|integer|exists:ecografias,id",
             "ecografia_producto_id" => "nullable|integer|exists:ecografias_productos,id",
             "atencion" => "nullable|string|max:100",
+            "numero_atencion" => "nullable|string|max:100",
             "eps" => "nullable|string|max:150",
             "contrato" => "nullable|string|max:150",
             "plan" => "nullable|string|max:150",

@@ -105,11 +105,11 @@
                                 'estudios.reporteLectura.index',
                             ])
                         "
-                        :class="{ active: isRouteActive('/estudios') }"
+                        :class="{ active: isRouteActive('/estudios') || isRouteActive('/rx') }"
                     >
                         <a
                             class="has-arrow waves-effect waves-dark"
-                            :class="{ active: isRouteActive('/estudios') }"
+                            :class="{ active: isRouteActive('/estudios') || isRouteActive('/rx') }"
                             href="javascript:void(0)"
                             :aria-expanded="openMenus.estudios ? 'true' : 'false'"
                             @click.prevent="toggleMenu('estudios')"
@@ -122,6 +122,15 @@
                             :class="{ in: openMenus.estudios }"
                             :aria-expanded="openMenus.estudios ? 'true' : 'false'"
                         >
+                            <li
+                                v-if="can('estudio.asignar')"
+                                :class="{ active: isRouteActive('/rx.admisiones') }"
+                            >
+                                <router-link to="/rx.admisiones" active-class="active">
+                                    <i class="fa fa-user-plus text-info"></i> Admisionar Paciente
+                                    (RX)
+                                </router-link>
+                            </li>
                             <li
                                 v-if="can('estudio.asignar')"
                                 :class="{ active: isRouteActive('/estudios.pendientes.listar') }"
@@ -1246,7 +1255,7 @@ watch(
     (newPath) => {
         if (!newPath) return;
         if (newPath.startsWith("/pacientes")) openMenus.pacientes = true;
-        if (newPath.startsWith("/estudios")) openMenus.estudios = true;
+        if (newPath.startsWith("/estudios") || newPath.startsWith("/rx")) openMenus.estudios = true;
         if (newPath.startsWith("/dosimetria") || newPath.startsWith("/dosis"))
             openMenus.dosimetria = true;
         if (newPath.startsWith("/tele-radiologia")) openMenus.teleradiologia = true;

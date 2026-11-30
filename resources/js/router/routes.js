@@ -30,6 +30,17 @@ export const routes = [
             auth: true,
         },
     },
+    {
+        path: "/rx.admisiones",
+        alias: ["/rx/admision", "/rx/admisiones"],
+        name: "rx.admisiones",
+        component: () => import("../components/modulos/rx/admisionarComponent.vue"),
+        meta: {
+            title: "Admisión Rayos X",
+            permission: "estudio.asignar",
+            auth: true,
+        },
+    },
 
     // Gestión Clínica — Estudios Radiológicos
     {

@@ -51,7 +51,23 @@ class PlantillaEcografiaService extends BaseService
             );
         }
 
-        $medico = User::find($data['medico_id'] ?? null);
+        $medicoId = $data['medico_id'] ?? null;
+        $ecografiaBd = null;
+        if (! empty($data['ecografia_id'])) {
+            $ecografiaBd = Ecografia::find($data['ecografia_id']);
+            if ($ecografiaBd && ! empty($ecografiaBd->medico_id)) {
+                $medicoId = $ecografiaBd->medico_id;
+            } else {
+                $prodMedicoId = EcografiaProducto::where('ecografia_id', $data['ecografia_id'])
+                    ->whereNotNull('medico_id')
+                    ->value('medico_id');
+                if ($prodMedicoId) {
+                    $medicoId = $prodMedicoId;
+                }
+            }
+        }
+
+        $medico = User::find($medicoId);
         if (! $medico) {
             return $this->notFound('Médico no encontrado.');
         }
@@ -63,7 +79,7 @@ class PlantillaEcografiaService extends BaseService
 
         // Si ubicación o cama no vinieron en el request, rescatarlas defensivamente de la ecografía en BD
         if ((empty($data['ubicacion']) || empty($data['cama'])) && ! empty($data['ecografia_id'])) {
-            $ecografiaBd = Ecografia::find($data['ecografia_id']);
+            $ecografiaBd = $ecografiaBd ?? Ecografia::find($data['ecografia_id']);
             if ($ecografiaBd) {
                 $data['ubicacion'] = $data['ubicacion'] ?? $ecografiaBd->ubicacion;
                 $data['cama'] = $data['cama'] ?? $ecografiaBd->cama;
@@ -212,6 +228,7 @@ class PlantillaEcografiaService extends BaseService
         HtmlToPhpWordHelper::addToTextRun($opinionTextRun, $data['opinion'] ?? '', $lecturaStyle);
         $templateProcessor->setComplexValue('opinion', $opinionTextRun);
 
+        $firmaColocada = false;
         if (! empty($data['firma_medico'])) {
             $firmaPath = storage_path('app/'.$data['firma_medico']);
             if (file_exists($firmaPath)) {
@@ -221,7 +238,12 @@ class PlantillaEcografiaService extends BaseService
                     'height' => 100,
                     'ratio' => false,
                 ]);
+                $firmaColocada = true;
             }
+        }
+
+        if (! $firmaColocada) {
+            $templateProcessor->setValue('firma_medico', '');
         }
 
         $templateProcessor->saveAs($outputPath);

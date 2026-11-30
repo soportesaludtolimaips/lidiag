@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Interface\SAHIController;
+use App\Http\Controllers\Interface\SAHIRxController;
 use App\Http\Controllers\Interface\TeleRadiologiaController;
 use Illuminate\Support\Facades\Route;
 
@@ -57,6 +58,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/interface-sahi/listar/productos/atencion', [SAHIController::class, 'listarProductosAtencion'])
         ->name('api.sahi.estudios.listar.productos.atencion')
         ->middleware(['permission:ecografias.index|ecografias.admision|estudio.asignar|estudio.transcribir|tele.ragiologia.enviar']);
+
+    Route::post('/interface-sahi-rx/listar/productos/atencion', [SAHIRxController::class, 'listarProductosAtencion'])
+        ->name('api.sahi.rx.listar.productos.atencion')
+        ->middleware(['permission:estudio.asignar|gestion.pacientes.index']);
 
     Route::get('/interface-sahi/test-conexion', [SAHIController::class, 'verificarConexion'])
         ->name('api.sahi.test.conexion')

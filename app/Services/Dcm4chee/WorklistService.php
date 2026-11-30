@@ -365,14 +365,29 @@ class WorklistService extends BaseService
                 $patBirthdate = Carbon::parse($paciente->fec_naci)->format('Ymd');
             }
 
-            $patSex = strtoupper(trim($paciente->sexo ?? 'O'));
-            if (! in_array($patSex, ['M', 'F'], true)) {
+            // Normalizar género del paciente conforme al estándar DICOM (M, F, O)
+            $rawSexo = strtoupper(trim((string) ($data['sexo'] ?? $paciente->sexo ?? 'O')));
+            if (in_array($rawSexo, ['M', '1', 'MASCULINO'], true)) {
+                $patSex = 'M';
+            } elseif (in_array($rawSexo, ['F', '2', 'FEMENINO'], true)) {
+                $patSex = 'F';
+            } else {
                 $patSex = 'O';
             }
 
+            // Mapear número de atención en el campo de ID de la Worklist (en lugar del documento/ID numérico previo)
+            $numeroAtencion = trim((string) ($data['numero_atencion'] ?? $data['atencion'] ?? ''));
+            $worklistPatId = ! empty($numeroAtencion) ? $numeroAtencion : trim((string) $paciente->num_docu);
+            if (! empty($numeroAtencion)) {
+                $data['atencion'] = $numeroAtencion;
+            }
+
+            // Producto asignado a la descripción del estudio DICOM
+            $studyDesc = ! empty($producto->nom_produc) ? trim((string) $producto->nom_produc) : 'ESTUDIO RADIOLOGICO';
+
             // 1. Sincronizar o crear en tabla 'patient' de Dcm4chee
             $pacienteDcm = $pacsConn->table('patient')
-                ->where('pat_id', $paciente->num_docu)
+                ->where('pat_id', $worklistPatId)
                 ->first();
 
             if ($pacienteDcm) {
@@ -386,7 +401,7 @@ class WorklistService extends BaseService
                 ]);
             } else {
                 $patientFk = $pacsConn->table('patient')->insertGetId([
-                    'pat_id' => $paciente->num_docu,
+                    'pat_id' => $worklistPatId,
                     'pat_name' => $patName,
                     'pat_birthdate' => $patBirthdate ?: null,
                     'pat_sex' => $patSex,
@@ -399,9 +414,9 @@ class WorklistService extends BaseService
             $itemAttrsBinary = DicomDatasetBuilder::buildMwlItemAttrs([
                 'accession_no' => $accessionNo,
                 'modality' => $modality,
-                'study_desc' => $producto->nom_produc,
+                'study_desc' => $studyDesc,
                 'pat_name' => $patName,
-                'pat_id' => $paciente->num_docu,
+                'pat_id' => $worklistPatId,
                 'pat_birthdate' => $patBirthdate,
                 'pat_sex' => $patSex,
                 'study_iuid' => $studyIuid,
@@ -528,6 +543,7 @@ class WorklistService extends BaseService
      * @return array<string, mixed>
      *
      * @author Jhon Javer Lozano Arce
+     *
      * @date 2026-11-27
      */
     public function cancelarOrdenWorklist(int|string $identificador, int $usuarioId, ?string $motivo = null): array
