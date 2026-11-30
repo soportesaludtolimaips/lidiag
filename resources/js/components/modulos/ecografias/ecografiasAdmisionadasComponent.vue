@@ -520,6 +520,34 @@
                                                             "
                                                         ></i>
                                                     </button>
+
+                                                    <button
+                                                        v-if="
+                                                            item.estado_envio_sahi === 'ENVIADO' &&
+                                                            can('ecografias.eliminar_sahi')
+                                                        "
+                                                        type="button"
+                                                        class="btn btn-outline-danger btn-xs ml-1"
+                                                        @click="eliminarEstudioDeSahi(item)"
+                                                        :disabled="
+                                                            isEliminandoSahi[
+                                                                item.ecografia_producto_id
+                                                            ]
+                                                        "
+                                                        title="Eliminar estudio de SAHI"
+                                                        aria-label="Eliminar estudio de SAHI"
+                                                    >
+                                                        <i
+                                                            class="fa"
+                                                            :class="
+                                                                isEliminandoSahi[
+                                                                    item.ecografia_producto_id
+                                                                ]
+                                                                    ? 'fa-spinner fa-spin'
+                                                                    : 'fa-trash'
+                                                            "
+                                                        ></i>
+                                                    </button>
                                                 </div>
 
                                                 <small
@@ -879,7 +907,7 @@ const props = defineProps({
 });
 const { can } = usePermissions(props.permisos);
 const { sedeInterface, establecerSede: establecerSedeComposable } = useSede();
-const { consultarEstado, enviarEcografiaProducto } = useSahiInterface();
+const { consultarEstado, enviarEcografiaProducto, eliminarDeSahi } = useSahiInterface();
 
 const { proxy } = getCurrentInstance();
 const emitter = proxy.emitter;
@@ -921,6 +949,7 @@ const isImprimiendoReporte = ref(false);
 const isAnulandoAdmisionada = ref(false);
 const isConsultandoSahi = ref({});
 const isEnviandoSahi = ref({});
+const isEliminandoSahi = ref({});
 const modalAnularVisible = ref(false);
 
 // Estado y variables para modal de Enviar a Worklist
@@ -1373,6 +1402,60 @@ async function reenviarASahi(item) {
         });
     } finally {
         isEnviandoSahi.value[id] = false;
+    }
+}
+
+/**
+ * Elimina un estudio de ecografía previamente enviado a SAHI tras confirmación del usuario.
+ *
+ * @param {Object} item Registro de la ecografía producto que se desea eliminar de SAHI.
+ *
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ *
+ * @date 2026-11-30
+ */
+async function eliminarEstudioDeSahi(item) {
+    if (!sedeInterface.value) return;
+    if (!item?.ecografia_producto_id) return;
+
+    const id = item.ecografia_producto_id;
+    const ok = await confirmAction({
+        title: "¿Eliminar estudio de SAHI?",
+        text: `Esta acción eliminará los registros de este estudio en la Historia Clínica (SAHI) del paciente ${item.nombre_completo || ""}. ¡No se puede deshacer!`,
+        icon: "warning",
+    });
+
+    if (!ok) return;
+
+    try {
+        isEliminandoSahi.value[id] = true;
+        const resp = await eliminarDeSahi(id, "Eliminación manual desde ecografías admisionadas");
+
+        item.estado_envio_sahi = null;
+        item.fechor_envio_sahi = null;
+        item.sahi_esquema_149 = null;
+        item.sahi_esquema_150 = null;
+        item.error_envio_sahi = null;
+
+        toastMessage({
+            heading: "SAHI",
+            text: resp?.message || "Estudio eliminado de SAHI correctamente.",
+            icon: "success",
+        });
+
+        safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
+        safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
+    } catch (error) {
+        toastMessage({
+            heading: "Error SAHI",
+            text: error.response?.data?.message || "No se pudo eliminar el estudio de SAHI.",
+            icon: "error",
+            hideAfter: 5000,
+        });
+    } finally {
+        isEliminandoSahi.value[id] = false;
     }
 }
 

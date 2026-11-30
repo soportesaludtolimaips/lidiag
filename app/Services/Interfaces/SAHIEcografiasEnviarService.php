@@ -118,6 +118,105 @@ class SAHIEcografiasEnviarService extends BaseService
     }
 
     /**
+     * Elimina un estudio de ecografía de SAHI y limpia el estado en LIDiag.
+     *
+     * Flujo del proceso:
+     * 1. Busca el EcografiaProducto y verifica que esté en estado ENVIADO o con IDs de esquemas.
+     * 2. Verifica que sahi_esquema_149 y sahi_esquema_150 existan.
+     * 3. Configura la conexión SAHI según la sede de la ecografía.
+     * 4. Dentro de una transacción en SQL Server elimina:
+     *    hceEsquemaDetProc -> hceEsquemaDetMemo -> hceEsquemasdeAte -> hceEsquemaEncabeza.
+     * 5. Limpia los campos SAHI en todos los ecografias_productos asociados a esos esquemas en MySQL.
+     *
+     * @param  int  $ecografiaProductoId  ID del EcografiaProducto a eliminar de SAHI.
+     * @param  string|null  $motivo  Motivo opcional de la eliminación.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    public function eliminarDeSahiPorEcografiaProducto(int $ecografiaProductoId, ?string $motivo = null): array
+    {
+        $ecoProd = EcografiaProducto::with('ecografia.sede')->find($ecografiaProductoId);
+
+        if (! $ecoProd) {
+            return $this->error("No se encontró el producto de ecografía en LIDiag.", 404);
+        }
+
+        if ($ecoProd->estado_envio_sahi !== "ENVIADO" && ! $ecoProd->sahi_esquema_149 && ! $ecoProd->sahi_esquema_150) {
+            return $this->error("El producto de ecografía no se encuentra enviado en SAHI.", 422);
+        }
+
+        $id149 = $ecoProd->sahi_esquema_149 ? (int) $ecoProd->sahi_esquema_149 : null;
+        $id150 = $ecoProd->sahi_esquema_150 ? (int) $ecoProd->sahi_esquema_150 : null;
+        $ids = array_values(array_unique(array_filter([$id149, $id150])));
+
+        if (empty($ids)) {
+            return $this->error("No se encontraron identificadores de esquema SAHI para eliminar.", 422);
+        }
+
+        $sede = $ecoProd->ecografia?->sede ?? null;
+        SahiConnectionHelper::configureForSede($sede);
+
+        try {
+            DB::connection("sqlsrv")->transaction(function () use ($ids) {
+                DB::connection("sqlsrv")
+                    ->table("hceEsquemaDetProc")
+                    ->whereIn("IdEsquemaEncabezado", $ids)
+                    ->delete();
+
+                DB::connection("sqlsrv")
+                    ->table("hceEsquemaDetMemo")
+                    ->whereIn("IdEsquemaEncabezado", $ids)
+                    ->delete();
+
+                DB::connection("sqlsrv")
+                    ->table("hceEsquemasdeAte")
+                    ->whereIn("IdEsquemaEncabezado", $ids)
+                    ->delete();
+
+                DB::connection("sqlsrv")
+                    ->table("hceEsquemaEncabeza")
+                    ->whereIn("IdEsquemaEncabezado", $ids)
+                    ->delete();
+            });
+        } catch (\Throwable $e) {
+            Log::error("Error eliminando ecografía de SAHI.", [
+                "ecografia_producto_id" => $ecografiaProductoId,
+                "esquema_ids" => $ids,
+                "motivo" => $motivo,
+                "error" => $e->getMessage(),
+            ]);
+
+            return $this->error("Error al eliminar el estudio de SAHI: ".$e->getMessage(), 500);
+        }
+
+        $this->transaction(function () use ($ecoProd, $ids) {
+            EcografiaProducto::where("ecografia_id", $ecoProd->ecografia_id)
+                ->where(function ($q) use ($ids) {
+                    $q->whereIn("sahi_esquema_149", $ids)
+                        ->orWhereIn("sahi_esquema_150", $ids);
+                })
+                ->update([
+                    "estado_envio_sahi" => null,
+                    "fechor_envio_sahi" => null,
+                    "sahi_esquema_149" => null,
+                    "sahi_esquema_150" => null,
+                    "error_envio_sahi" => null,
+                ]);
+        });
+
+        Log::info("Estudio de ecografía eliminado exitosamente de SAHI.", [
+            "ecografia_producto_id" => $ecografiaProductoId,
+            "ecografia_id" => $ecoProd->ecografia_id,
+            "esquema_ids" => $ids,
+            "motivo" => $motivo,
+        ]);
+
+        return $this->success(null, "Estudio de ecografía eliminado de SAHI correctamente.");
+    }
+
+    /**
      * Ejecuta el envío completo del producto de ecografía a SAHI, validando, insertando y actualizando estados.
      *
      * @param  int  $ecografiaProductoId  Identificador del producto de ecografía

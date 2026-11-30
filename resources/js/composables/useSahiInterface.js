@@ -82,6 +82,18 @@ export function useSahiInterface() {
         pollCount.value = 0;
     };
 
+    const eliminarDeSahi = async (ecografiaProductoId, motivo = null) => {
+        const payload = { ecografia_producto_id: ecografiaProductoId };
+        if (motivo) {
+            payload.motivo = motivo;
+        }
+        const res = await axios.post(
+            "/api/interface-sahi-ecografias/eliminar/ecografia-producto",
+            payload
+        );
+        return res.data;
+    };
+
     return {
         isEnviando,
         isConsultando,
@@ -92,5 +104,6 @@ export function useSahiInterface() {
         consultarEstado,
         startPolling,
         stopPolling,
+        eliminarDeSahi,
     };
 }

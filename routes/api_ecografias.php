@@ -68,6 +68,11 @@ Route::middleware(['auth'])->group(function () {
         ->name('api.sahi.ecografias.estado.ecografiaProducto')
         ->middleware(['permission:ecografias.admision|ecografias.index|ecografias.leer,web']);
 
+    Route::post('/interface-sahi-ecografias/eliminar/ecografia-producto', [SAHIEcografiasEnviarController::class, 'eliminarDeSahi'])
+        ->middleware('throttle:api-sahi')
+        ->name('api.sahi.ecografias.eliminar.ecografiaProducto')
+        ->middleware(['permission:ecografias.eliminar_sahi,web']);
+
     /**
      * Consentimientos (Ecografías)
      */

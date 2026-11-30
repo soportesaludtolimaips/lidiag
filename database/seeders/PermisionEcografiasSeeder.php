@@ -26,6 +26,7 @@ class PermisionEcografiasSeeder extends Seeder
             'ecografias.anular' => ['Administrador', 'Transcriptor'],
             'ecografias.leer' => ['Administrador', 'Medico'],
             'ecografias.reporte' => ['Administrador', 'Medico', 'Administrativo'],
+            'ecografias.eliminar_sahi' => ['Administrador'],
         ];
 
         foreach ($map as $name => $roles) {

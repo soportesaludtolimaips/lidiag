@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Interface;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Interfaces\EliminarEcografiaRequest;
 use App\Http\Requests\Interfaces\EnviarEcografiaRequest;
 use App\Services\Interfaces\SAHIEcografiasEnviarService;
 use Illuminate\Http\JsonResponse;
@@ -51,6 +52,25 @@ class SAHIEcografiasEnviarController extends Controller
         $result = $this->sahiEcografiasEnviarService->enviarPorEcografiaProducto(
             (int) $request->validated('ecografia_producto_id'),
             $force
+        );
+
+        return response()->json($result, $result['status']);
+    }
+
+    /**
+     * Elimina de SAHI el registro de un producto de ecografía previamente enviado.
+     *
+     * @param  EliminarEcografiaRequest  $request  Solicitud validada.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    public function eliminarDeSahi(EliminarEcografiaRequest $request): JsonResponse
+    {
+        $result = $this->sahiEcografiasEnviarService->eliminarDeSahiPorEcografiaProducto(
+            (int) $request->validated('ecografia_producto_id'),
+            $request->validated('motivo')
         );
 
         return response()->json($result, $result['status']);

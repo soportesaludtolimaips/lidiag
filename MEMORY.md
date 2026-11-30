@@ -37,6 +37,18 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Implementación del Flujo de Eliminación de Estudios de Ecografías en SAHI:**
+  - **Contexto:** Se implementó el flujo para revertir o eliminar registros de ecografías en SAHI (SQL Server) cuando un estudio ya fue transmitido (`ENVIADO`), eliminando los registros de HCE asociados y limpiando el estado en MySQL.
+  - **Backend y Permisos:**
+    * Permiso Spatie nuevo: `ecografias.eliminar_sahi` agregado a `PermisionEcografiasSeeder.php` para el rol `Administrador` y aplicado en base de datos.
+    * FormRequest: `EliminarEcografiaRequest.php` validando `ecografia_producto_id` y `motivo` opcional.
+    * Servicio `SAHIEcografiasEnviarService.php`: Método `eliminarDeSahiPorEcografiaProducto` que ejecuta en transacción SQL Server (`sqlsrv`) el borrado en orden de FK: `hceEsquemaDetProc` -> `hceEsquemaDetMemo` -> `hceEsquemasdeAte` -> `hceEsquemaEncabeza`, y posteriormente limpia en MySQL (`ecografias_productos`) los esquemas 149 y 150, `estado_envio_sahi`, `fechor_envio_sahi` y `error_envio_sahi`.
+    * Controller `SAHIEcografiasEnviarController.php`: Método `eliminarDeSahi`.
+    * Rutas `routes/api_ecografias.php`: Endpoint `POST /interface-sahi-ecografias/eliminar/ecografia-producto` protegido con throttle `api-sahi` y permiso `ecografias.eliminar_sahi`.
+  - **Frontend:**
+    * Composable `useSahiInterface.js`: Función exportada `eliminarDeSahi(ecografiaProductoId, motivo)`.
+    * Componente `ecografiasAdmisionadasComponent.vue`: Botón "Eliminar estudio de SAHI" (`btn-outline-danger btn-xs`) visible condicionado a `estado_envio_sahi === 'ENVIADO'` y permiso `can('ecografias.eliminar_sahi')`, con diálogo de confirmación `confirmAction` y manejo reactivo de loading (`isEliminandoSahi`).
+  - **Verificaciones:** Pint en PHP verificado (passed), ESLint verificado (0 errores) y Vite build (`npm run build`) compilado exitosamente.
 - [x] **2026-11-28 — Corrección de Error "No coinciden los tipos" en SAHI y Habilitación de Reenvío en Ecografías Admisionadas:**
   - **Diagnóstico y Causa Raíz:**
     * **Error en SAHI (`Fcv_Hce: Error al Consultar verifique los datos No coinciden los tipos`):**
