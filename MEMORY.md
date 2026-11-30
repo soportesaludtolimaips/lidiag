@@ -37,6 +37,16 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Corrección de Duplicación y Falsa Asociación de Productos al Transmitir Ecografías a SAHI (`SAHIEcografiasEnviarService.php`):**
+  - **Diagnóstico:** Al enviar el resultado de una ecografía a SAHI, el reporte clínico mostraba dos estudios: el procedimiento real (ej. `ECOGRAFIA PERFIL BIOFISICO` CUPS `881434`) y un segundo producto completamente ajeno (ej. `MICROSCOPIO LUZ HALOGENA OLYMPUS MOD CH` con código `ACF416`). Esto ocurría en `SAHIEcografiasEnviarService::executeSahiInsert()` porque en la consulta a SAHI `ProProducto` se mezclaba `cupsList` con `productoIds` locales (`config_productos.id`, p. ej. `272`). Al ejecutar `whereIn('IdProducto', $productoIds)` sobre SAHI, el ID `272` local de LIDiag (que era una ecografía) coincidía con el ID `272` de SAHI (que correspondía al activo fijo de un microscopio). Además, el bucle posterior agregaba cualquier ID de `$productoIds` no contenido en `$productosSAHI`, insertando ambas filas en `hceEsquemaDetProc` del esquema `150`.
+  - **Solución Implementada ([`SAHIEcografiasEnviarService.php`](file:///c:/laragon/www/lidiag/app/Services/Interfaces/SAHIEcografiasEnviarService.php)):**
+    * Se restringió la resolución de productos en SAHI estrictamente por el código CUPS estándar (`CodProducto` y `CodLegal`).
+    * Se eliminó el cruce de IDs locales de LIDiag contra la columna `IdProducto` de SAHI cuando existe una lista de códigos CUPS (`cupsList`), preservando `IdProducto` únicamente como fallback en caso de ausencia total de CUPS.
+    * Con esto, solo se resuelve y vincula el procedimiento de ecografía correspondiente al CUPS leído/informado.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test app/Services/Interfaces/SAHIEcografiasEnviarService.php` `passed`.
+    * Simulación con CUPS `881434` e ID local `272`: resolvió única y exclusivamente 1 producto (`27657 - ECOGRAFIA PERFIL BIOFISICO`), descartando por completo el producto ajeno de SAHI (`MICROSCOPIO`).
+
 - [x] **2026-11-30 — Valor Real SAHI (`facFacturaDet.ValTotal` / `facMovimientoDet.ValVenta`) en Reporte de Producción de Ecografías:**
   - **Diagnóstico:** Para las ecografías existentes previas a `val_produc`, [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php) solo cruzaba contra `contratos_productos` (que solo cubría `7/15` registros en producción), dejando en `0` procedimientos como `881432`, `881431`, `882132`, `881306` y `881401` que sí tienen valor en SAHI (visible al admisionar).
   - **Solución Implementada ([`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php)):**

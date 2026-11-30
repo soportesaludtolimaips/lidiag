@@ -434,15 +434,17 @@ class SAHIEcografiasEnviarService extends BaseService
             return ['ok' => false, 'status' => 409, 'message' => 'No fue posible obtener lock para el envío a SAHI (posible envío concurrente). Reintente.'];
         }
 
-        // 1. Resolver productos correspondientes en SAHI por CUPS o IdProducto
+        // 1. Resolver productos correspondientes en SAHI por código CUPS (CodProducto / CodLegal)
+        // Nota crítica: NO buscar por IdProducto local de LIDiag en SAHI porque las secuencias de IDs no coinciden
+        // y provocaría asociar productos totalmente distintos (ej. equipos/activos fijos de SAHI).
         $querySAHI = ProProducto::select('IdProducto', 'NomProducto', 'CodLegal', 'CodProducto');
         if (! empty($cupsList)) {
-            $querySAHI->where(function ($q) use ($cupsList, $productoIds) {
+            $querySAHI->where(function ($q) use ($cupsList) {
                 $q->whereIn('CodProducto', $cupsList)
-                    ->orWhereIn('CodLegal', $cupsList)
-                    ->orWhereIn('IdProducto', $productoIds);
+                    ->orWhereIn('CodLegal', $cupsList);
             });
         } else {
+            // Fallback exclusivo si no hay lista de CUPS
             $querySAHI->whereIn('IdProducto', $productoIds);
         }
         $productosEncontrados = $querySAHI->get();
@@ -455,11 +457,15 @@ class SAHIEcografiasEnviarService extends BaseService
                 $productosSAHI->put($match->IdProducto, $match);
             }
         }
-        foreach ($productoIds as $pid) {
-            if (! $productosSAHI->has($pid)) {
-                $match = $productosEncontrados->first(fn ($p) => (int) $p->IdProducto === (int) $pid);
-                if ($match) {
-                    $productosSAHI->put($match->IdProducto, $match);
+
+        // Si no se encontró por CUPS y no había CUPS válidos, intentar por IdProducto sólo como último recurso
+        if ($productosSAHI->isEmpty() && empty($cupsList)) {
+            foreach ($productoIds as $pid) {
+                if (! $productosSAHI->has($pid)) {
+                    $match = $productosEncontrados->first(fn ($p) => (int) $p->IdProducto === (int) $pid);
+                    if ($match) {
+                        $productosSAHI->put($match->IdProducto, $match);
+                    }
                 }
             }
         }
