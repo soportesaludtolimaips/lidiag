@@ -234,6 +234,7 @@ class SAHIEcografiasService extends BaseService
             $localByAtencionProd = $localCollection->keyBy(fn ($item) => "{$item->atencion_id}_{$item->producto_id}");
             $localByAtencionCups = $localCollection->filter(fn ($item) => ! empty($item->cod_cups))
                 ->keyBy(fn ($item) => "{$item->atencion_id}_".trim((string) $item->cod_cups));
+            $localByAtencion = $localCollection->groupBy(fn ($item) => (string) $item->atencion_id);
 
             $ecografiaProductoIds = $localCollection->pluck('ecografia_producto_id')->filter()->values();
             $consentimientos = EcografiaConsentimiento::query()
@@ -252,7 +253,7 @@ class SAHIEcografiasService extends BaseService
                     ->keyBy('ecografia_producto_id');
             }
 
-            $atencionesSahi = $atencionesSahi->map(function ($row) use ($localByAtencionProd, $localByAtencionCups, $configProductos, $plantillasVigentes, $consentimientos, $ordenesWorklist) {
+            $atencionesSahi = $atencionesSahi->map(function ($row) use ($localByAtencionProd, $localByAtencionCups, $localByAtencion, $configProductos, $plantillasVigentes, $consentimientos, $ordenesWorklist) {
                 $productoId = (int) ($row->IdProducto ?? 0);
                 $codProducto = trim((string) ($row->CodProducto ?? $row->CodLegal ?? ''));
                 $claveLocalProd = "{$row->IdAtencion}_{$productoId}";
@@ -260,9 +261,12 @@ class SAHIEcografiasService extends BaseService
 
                 $match = ($productoId && isset($localByAtencionProd[$claveLocalProd]))
                     ? $localByAtencionProd[$claveLocalProd]
-                    : (($codProducto !== '' && isset($localByAtencionCups[$claveLocalCups])) ? $localByAtencionCups[$claveLocalCups] : null);
+                    : (($codProducto !== '' && isset($localByAtencionCups[$claveLocalCups]))
+                        ? $localByAtencionCups[$claveLocalCups]
+                        : ($localByAtencion->get((string) $row->IdAtencion)?->first() ?? null));
 
                 $row->id = $match?->ecografia_id ?? null;
+                $row->ecografia_id = $match?->ecografia_id ?? null;
                 $row->medico_id = $match?->medico_id ?? $match?->prod_medico_id ?? null;
                 $row->estado_ecografia = $match?->estado_ecografia ?? null;
                 $row->lectura = $match?->lectura ?? null;

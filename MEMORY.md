@@ -37,6 +37,13 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Corrección de Visibilidad del Botón de Imprimir Reporte en Admisiones de Ecografía:**
+  - **Diagnóstico y Causa Raíz:**
+    * El botón de imprimir reporte en `https://lidiag.test/ecografias.admisiones` tenía una condición `v-if="item.id && (item.estado_ecografia === 'LEIDO' || item.estado_envio_sahi === 'ENVIADO')"`. La mayoría de ecografías agendadas y en proceso de lectura tienen `estado = 'EN PROCESO'`, lo que ocultaba completamente el botón en la interfaz. Además, si el cruce de SAHI no lograba mapear por producto o CUPS, no existía fallback por `atencion_id`.
+  - **Solución Implementada:**
+    * **`admisionarComponent.vue`:** Condición simplificada a `v-if="item.id || item.ecografia_id"` (igual que en `ecografias.admisionadas`), permitiendo generar e imprimir el reporte para cualquier estudio que ya esté agendado / admisionado. Se protegió `imprimirReporte` con `const ecoId = item?.id || item?.ecografia_id;`.
+    * **`SAHIEcografiasService.php`:** Añadido fallback de cruce por `atencion_id` (`$localByAtencion`) y mapeada explícitamente la propiedad `$row->ecografia_id`.
+  - **Verificaciones:** Pint pasó con éxito, ESLint 0 errores y Vite build (`npm run build`) compilado en 2.10s.
 - [x] **2026-11-30 — Homologación de Generación de Reportes de Ecografías (Admisiones vs Admisionadas):**
   - **Diagnóstico y Causa Raíz:**
     * Al generar el reporte de lectura desde `https://lidiag.test/ecografias.admisiones`, el cuerpo del informe ("Lectura" y "Opinión") aparecía vacío a pesar de que el médico y la firma ya salían correctamente.

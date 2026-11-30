@@ -599,22 +599,24 @@
                                             </button>
 
                                             <button
-                                                v-if="
-                                                    item.id &&
-                                                    (item.estado_ecografia === 'LEIDO' ||
-                                                        item.estado_envio_sahi === 'ENVIADO')
-                                                "
+                                                v-if="item.id || item.ecografia_id"
                                                 type="button"
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm mr-1"
                                                 @click="imprimirReporte(item)"
                                                 title="Imprimir reporte de lectura"
                                                 aria-label="Imprimir reporte de lectura"
-                                                :disabled="isImprimiendoReporte[item.id]"
+                                                :disabled="
+                                                    isImprimiendoReporte[
+                                                        item.id || item.ecografia_id
+                                                    ]
+                                                "
                                             >
                                                 <i
                                                     class="fa"
                                                     :class="
-                                                        isImprimiendoReporte[item.id]
+                                                        isImprimiendoReporte[
+                                                            item.id || item.ecografia_id
+                                                        ]
                                                             ? 'fa-spinner fa-spin'
                                                             : 'fa-print'
                                                     "
@@ -2092,8 +2094,8 @@ async function guardarRegistro() {
  * @date 2026-11-30
  */
 async function imprimirReporte(item) {
-    if (!item?.id) return;
-    const ecoId = item.id;
+    const ecoId = item?.id || item?.ecografia_id;
+    if (!ecoId) return;
     try {
         isImprimiendoReporte.value[ecoId] = true;
         const nombrePaciente =
