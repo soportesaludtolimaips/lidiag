@@ -37,6 +37,15 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Verificación y Rescate Defensivo de Nombres y Apellidos en Reporte de Ecografías y Reporte de Producción:**
+  - **Diagnóstico y Verificación:**
+    * Se verificó que en el reporte de lectura de ecografías ([`PlantillaEcografiaService.php`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/PlantillaEcografiaService.php)) se estén imprimiendo los nombres y apellidos completos tanto del paciente (`${nombre_paciente}`) como del médico radiólogo (`${nombres_medico}`).
+    * Se identificó que si el frontend enviaba un valor vacío o el texto por defecto `"Paciente"`, el backend no realizaba rescate contra la relación `paciente`.
+    * En el reporte de producción detallada de ecografías ([`reporteProduccionComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/reportes/reporteProduccionComponent.vue) y [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php)), se validó que el 100% (44/44) de los registros existentes cuentan con nombre y apellidos completos para médico y paciente.
+  - **Solución Implementada:**
+    * **`PlantillaEcografiaService.php`:** Se implementó rescate defensivo automático de `$nombrePaciente` desde `$ecografiaBd->paciente` (`nombres`, `seg_nom`, `pri_ape`, `seg_ape`) si el payload llega vacío o con `"Paciente"`, además de limpieza de separadores `^` y colapso de espacios múltiples.
+    * **Plantilla DOCX:** Sincronizada la plantilla institucional de Espinal en `Documentos/Plantillas Informes/plantilla ecografias para cargue - Espinal.docx`.
+  - **Verificaciones:** `pint.bat --test` passed, pruebas unitarias funcionales exitosas.
 - [x] **2026-11-30 — Nombre Completo del Paciente en Reporte de Producción de Ecografías (`ProduccionDetalladaEcografiasExport`):**
   - **Diagnóstico:** [`ProduccionDetalladaEcografiasExport::getData()`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php#L101-L135) consultaba únicamente `p.nombres as nombre_paciente`, omitiendo `p.seg_nom`, `p.pri_ape` y `p.seg_ape`. Además, en `pacientes` conviven registros separados (SAHI/Ecografías) con registros legados/DICOM que ya contienen el nombre completo (e incluso separadores `^`) dentro de `nombres`.
   - **Solución Implementada:**

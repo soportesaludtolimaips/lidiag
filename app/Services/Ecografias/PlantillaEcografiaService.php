@@ -125,6 +125,15 @@ class PlantillaEcografiaService extends BaseService
 
         $nombrePaciente = str_replace(['^^^', ' ^', '^'], ['', '', ' '], $data['nom_pacien'] ?? '');
 
+        if ((empty(trim($nombrePaciente)) || trim($nombrePaciente) === 'Paciente') && ! empty($data['ecografia_id'])) {
+            $ecografiaBd = $ecografiaBd ?? Ecografia::find($data['ecografia_id']);
+            if ($ecografiaBd && $ecografiaBd->paciente) {
+                $p = $ecografiaBd->paciente;
+                $nombrePaciente = trim("{$p->nombres} {$p->seg_nom} {$p->pri_ape} {$p->seg_ape}");
+            }
+        }
+        $nombrePaciente = preg_replace('/\s+/', ' ', trim($nombrePaciente));
+
         $rawName = 'ECOGRAFIA-'.($data['tipo_estudio'] ?? 'ECO').'-'.($data['num_docu'] ?? 'SIN_DOC').'-'.$nombrePaciente;
         $nomArchivo = Str::of($rawName)->replaceMatches('/[\\\\\\/\\:\\*\\?\\"\\<\\>\\|\\s]+/', '-')->limit(150, '')->toString();
 
