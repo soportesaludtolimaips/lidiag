@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Configuracion\ConfigProductoRequest;
 use App\Services\Configuracion\ConfigProductoService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ConfigProductoController extends Controller
 {
@@ -19,8 +20,8 @@ class ConfigProductoController extends Controller
     public function __construct(
         private readonly ConfigProductoService $configProductoService,
     ) {
-        $this->middleware('auth:sanctum')->except(['index', 'show']);
-        // Catálogo público/lectura: index/show quedan abiertos a usuarios autenticados para asignación de estudios
+        $this->middleware('auth:sanctum')->except(['index', 'show', 'todos']);
+        // Catálogo público/lectura: index/show/todos quedan abiertos a usuarios autenticados para asignación de estudios
         // $this->middleware('permission:config.productos.index')->only(['index']);
         $this->middleware('permission:config.productos.create')->only(['store']);
         $this->middleware('permission:config.productos.edit')->only(['update']);
@@ -28,35 +29,57 @@ class ConfigProductoController extends Controller
     }
 
     /**
-     * Lista todos los productos de configuración ordenados por nombre.
+     * Lista todos los productos de configuración ordenados por nombre, opcionalmente filtrados por módulo.
      *
-     * @returns {JsonResponse}
+     * @param  Request  $request  Petición HTTP con posibles filtros (modulo_id).
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2024-04-04
+     * @date 2026-11-30
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $result = $this->configProductoService->all();
+        $moduloId = $request->query('modulo_id') ? (int) $request->query('modulo_id') : null;
+        $result = $this->configProductoService->all($moduloId);
 
         return response()->json($result, (int) $result["status"]);
     }
 
     /**
-     * Muestra los detalles de un producto de configuración.
+     * Alias para listar todos los productos (compatibilidad con endpoints del frontend).
      *
-     * @param  int  $id  Identificador del producto.
-     *
-     * @returns JsonResponse
+     * @param  Request  $request  Petición HTTP con posibles filtros (modulo_id).
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2024-04-04
+     * @date 2026-11-30
      */
-    public function show(int $id): JsonResponse
+    public function todos(Request $request): JsonResponse
     {
-        $result = $this->configProductoService->find($id);
+        return $this->index($request);
+    }
+
+    /**
+     * Muestra los detalles de un producto de configuración.
+     *
+     * @param  mixed  $id  Identificador del producto.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    public function show(mixed $id): JsonResponse
+    {
+        if (! is_numeric($id)) {
+            return response()->json([
+                'success' => false,
+                'data' => null,
+                'message' => 'Identificador de producto inválido.',
+                'status' => 404,
+            ], 404);
+        }
+
+        $result = $this->configProductoService->find((int) $id);
 
         return response()->json($result, (int) $result["status"]);
     }

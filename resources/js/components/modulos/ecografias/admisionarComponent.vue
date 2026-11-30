@@ -2135,7 +2135,8 @@ async function imprimirReporte(item) {
         const res = await axios.post(`/api/ecografia-generar-reporte/${ecoId}`, payload);
         const url = res?.data?.data?.plantilla || res?.data?.plantilla || res?.data?.url;
         if (url) {
-            window.open(url, "_blank", "noopener,noreferrer");
+            const sep = url.includes("?") ? "&" : "?";
+            window.open(`${url}${sep}t=${Date.now()}`, "_blank", "noopener,noreferrer");
         } else {
             toastMessage({
                 heading: "Advertencia",

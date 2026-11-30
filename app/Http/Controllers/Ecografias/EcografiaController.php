@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ecografias;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ecografias\EcografiaAnularRequest;
+use App\Http\Requests\Ecografias\EcografiaCambiarRecaudoRequest;
 use App\Http\Requests\Ecografias\EcografiaFiltroRequest;
 use App\Http\Requests\Ecografias\EcografiaGenerarReporteRequest;
 use App\Http\Requests\Ecografias\EcografiaStoreRequest;
@@ -27,7 +28,7 @@ class EcografiaController extends Controller
     ) {
         $this->middleware('auth');
         $this->middleware('permission:ecografias.index,web')->only(['index', 'show', 'filtarEcografias']);
-        $this->middleware('permission:ecografias.admision,web')->only(['store', 'update', 'destroy']);
+        $this->middleware('permission:ecografias.admision,web')->only(['store', 'update', 'destroy', 'cambiarTipoRecaudo']);
         $this->middleware('permission:ecografias.anular,web')->only(['anularEcografia']);
         $this->middleware('permission:ecografias.reporte,web')->only(['generarReporte']);
     }
@@ -174,6 +175,23 @@ class EcografiaController extends Controller
         $data['ecografia_id'] = $ecografia_id;
 
         $result = $this->plantillaEcografiaService->editWord($data);
+
+        return response()->json($result, $result['status']);
+    }
+
+    /**
+     * Actualiza la forma de recaudo de una ecografía.
+     *
+     * @param  EcografiaCambiarRecaudoRequest  $request  Solicitud validada con el nuevo tipo de recaudo.
+     * @param  int  $id  Identificador de la ecografía.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    public function cambiarTipoRecaudo(EcografiaCambiarRecaudoRequest $request, int $id): JsonResponse
+    {
+        $result = $this->ecografiaService->cambiarTipoRecaudo($id, (int) $request->validated('tipo_recaudo_id'));
 
         return response()->json($result, $result['status']);
     }

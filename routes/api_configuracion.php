@@ -52,8 +52,11 @@ Route::middleware(['auth'])->group(function () {
         ->except(['create', 'show']);
 
     // Productos
+    Route::get('/config-productos/todos', [ConfigProductoController::class, 'todos'])
+        ->name('api.config.productos.todos');
     Route::resource('/config-productos', ConfigProductoController::class)
         ->names('api.config.productos')
+        ->where(['config_producto' => '[0-9]+'])
         ->except(['create']);
 
     // Recomendaciones de productos

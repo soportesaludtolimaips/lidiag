@@ -90,12 +90,18 @@ class PlantillaEcografiaService extends BaseService
             }
 
             if (empty($data['lectura']) || empty($data['opinion']) || empty($data['fechor_lectura'])) {
-                $epProd = EcografiaProducto::where('ecografia_id', $data['ecografia_id'])
-                    ->whereNotNull('lectura')
-                    ->where('lectura', '!=', '')
-                    ->first();
+                $prodQuery = EcografiaProducto::where('ecografia_id', $data['ecografia_id']);
+                $epProd = null;
+                if (! empty($data['cod_cups'])) {
+                    $epProd = (clone $prodQuery)->whereHas('productos', function ($q) use ($data) {
+                        $q->where('cod_cups', trim((string) $data['cod_cups']));
+                    })->first();
+                }
+                if (! $epProd) {
+                    $epProd = (clone $prodQuery)->whereNotNull('lectura')->where('lectura', '!=', '')->first() ?? $prodQuery->first();
+                }
                 if ($epProd) {
-                    if (empty($data['lectura'])) {
+                    if (empty($data['lectura']) && ! empty($epProd->lectura)) {
                         $data['lectura'] = $epProd->lectura;
                     }
                     if (empty($data['opinion']) && ! empty($epProd->opinion)) {
@@ -104,6 +110,15 @@ class PlantillaEcografiaService extends BaseService
                     if (empty($data['fechor_lectura']) && ! empty($epProd->fechor_lectura)) {
                         $data['fechor_lectura'] = $epProd->fechor_lectura;
                     }
+                }
+            }
+
+            if (empty($data['nom_produc'])) {
+                $primerProd = EcografiaProducto::where('ecografia_id', $data['ecografia_id'])
+                    ->with('productos')
+                    ->first();
+                if ($primerProd?->productos?->nom_produc) {
+                    $data['nom_produc'] = $primerProd->productos->nom_produc;
                 }
             }
         }

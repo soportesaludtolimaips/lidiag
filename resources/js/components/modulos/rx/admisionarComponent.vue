@@ -1510,8 +1510,8 @@ async function retirarDeWorklist(item) {
 async function cargarCatalogos() {
     try {
         const [resTiposDoc, resProductos] = await Promise.all([
-            axios.get("/api/config-tipos-documento"),
-            axios.get("/api/config-productos/todos", { params: { modulo_id: 1 } }), // Módulo 1 = Rayos X
+            axios.get("/api/config-tipos-documentos/listar/activos"),
+            axios.get("/api/config-productos", { params: { modulo_id: 1 } }), // Módulo 1 = Rayos X
         ]);
 
         tipoDocumentos.value = resTiposDoc.data?.data || [];

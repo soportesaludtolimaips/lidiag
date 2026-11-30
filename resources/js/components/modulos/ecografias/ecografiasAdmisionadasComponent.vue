@@ -305,7 +305,8 @@
                                         <td class="text-center align-middle">
                                             <span
                                                 v-if="item.tipo_recaudo || item.tipoRecaudo"
-                                                class="badge font-weight-bold py-1 px-2"
+                                                class="badge font-weight-bold py-1 px-2 cursor-pointer shadow-sm"
+                                                style="cursor: pointer"
                                                 :class="{
                                                     'badge-primary':
                                                         (item.tipo_recaudo?.codigo ||
@@ -324,10 +325,16 @@
                                                         !item.tipo_recaudo_id,
                                                 }"
                                                 :title="
-                                                    item.tipo_recaudo?.descripcion ||
-                                                    item.tipoRecaudo?.descripcion ||
-                                                    ''
+                                                    'Clic para cambiar forma de recaudo. Actual: ' +
+                                                    (item.tipo_recaudo?.nombre ||
+                                                        item.tipoRecaudo?.nombre ||
+                                                        (item.tipo_recaudo_id == 2
+                                                            ? 'Particular'
+                                                            : item.tipo_recaudo_id == 3
+                                                              ? 'Cortesía'
+                                                              : 'Por Atención'))
                                                 "
+                                                @click="abrirModalCambiarRecaudo(item)"
                                             >
                                                 {{
                                                     item.tipo_recaudo?.nombre ||
@@ -338,8 +345,18 @@
                                                           ? "Cortesía"
                                                           : "Por Atención")
                                                 }}
+                                                <i
+                                                    class="fa fa-pencil ml-1"
+                                                    style="font-size: 10px"
+                                                ></i>
                                             </span>
-                                            <span v-else class="badge badge-info py-1 px-2">
+                                            <span
+                                                v-else
+                                                class="badge badge-info py-1 px-2 cursor-pointer shadow-sm"
+                                                style="cursor: pointer"
+                                                title="Clic para cambiar forma de recaudo"
+                                                @click="abrirModalCambiarRecaudo(item)"
+                                            >
                                                 {{
                                                     item.tipo_recaudo_id == 2
                                                         ? "Particular"
@@ -347,6 +364,10 @@
                                                           ? "Cortesía"
                                                           : "Por Atención"
                                                 }}
+                                                <i
+                                                    class="fa fa-pencil ml-1"
+                                                    style="font-size: 10px"
+                                                ></i>
                                             </span>
                                         </td>
 
@@ -600,6 +621,16 @@
 
                                             <button
                                                 type="button"
+                                                class="btn waves-effect waves-light btn-rounded btn-outline-warning btn-sm mr-1"
+                                                @click="abrirModalCambiarRecaudo(item)"
+                                                title="Cambiar forma de recaudo"
+                                                aria-label="Cambiar forma de recaudo"
+                                            >
+                                                <i class="fa fa-money"></i>
+                                            </button>
+
+                                            <button
+                                                type="button"
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm mr-1"
                                                 @click="
                                                     actualizar = false;
@@ -713,6 +744,135 @@
                                 style="font-size: 10px; opacity: 0.9"
                                 >Ctrl+S</span
                             >
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- Modal: Cambiar Forma de Recaudo                                -->
+        <!-- ============================================================== -->
+        <div
+            v-if="modalRecaudoVisible"
+            id="modal-cambiar-recaudo"
+            class="modal show"
+            tabindex="-1"
+            role="dialog"
+            aria-labelledby="modalCambiarRecaudoLabel"
+            aria-hidden="true"
+            style="display: block; background: rgba(0, 0, 0, 0.5); z-index: 1050"
+            @click.self="cerrarModalRecaudo()"
+        >
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h4 class="modal-title font-weight-bold" id="modalCambiarRecaudoLabel">
+                            <i class="fa fa-money text-warning mr-2"></i> Cambiar Forma de Recaudo
+                        </h4>
+                        <button
+                            type="button"
+                            class="close"
+                            aria-label="Cerrar modal"
+                            @click="cerrarModalRecaudo()"
+                        >
+                            ×
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Resumen del paciente y estudio -->
+                        <div class="card bg-light border mb-3">
+                            <div class="card-body p-2" style="font-size: 13px">
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <strong>Paciente:</strong> {{ recaudoData.pacienteNombre }}
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <strong>Documento:</strong> {{ recaudoData.numDocu || "—" }}
+                                    </div>
+                                    <div class="col-sm-6 mt-1">
+                                        <strong>Atención:</strong>
+                                        <span
+                                            class="badge badge-light border font-weight-bold ml-1"
+                                        >
+                                            {{ recaudoData.atencionId || "—" }}
+                                        </span>
+                                    </div>
+                                    <div class="col-sm-6 mt-1">
+                                        <strong>Examen:</strong> {{ recaudoData.nomProduc || "—" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Selector de forma de recaudo -->
+                        <div class="form-group mb-3">
+                            <label for="select-tipo-recaudo" class="control-label font-weight-bold">
+                                Nueva Forma de Recaudo: <span class="text-danger">*</span>
+                            </label>
+                            <select
+                                id="select-tipo-recaudo"
+                                class="form-control custom-select"
+                                v-model="recaudoForm.tipo_recaudo_id"
+                            >
+                                <option value="" disabled>
+                                    Seleccione una forma de recaudo...
+                                </option>
+                                <option v-for="tr in tiposRecaudo" :key="tr.id" :value="tr.id">
+                                    {{ tr.nombre }} ({{ tr.codigo }})
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Nota contextual según recaudo seleccionado -->
+                        <div
+                            v-if="recaudoSeleccionadoObj"
+                            class="alert"
+                            :class="
+                                recaudoSeleccionadoObj.envia_sahi ? 'alert-info' : 'alert-warning'
+                            "
+                            style="font-size: 12px; margin-bottom: 0"
+                        >
+                            <i
+                                class="fa mr-1"
+                                :class="
+                                    recaudoSeleccionadoObj.envia_sahi
+                                        ? 'fa-info-circle'
+                                        : 'fa-exclamation-triangle'
+                                "
+                            ></i>
+                            <span v-if="recaudoSeleccionadoObj.envia_sahi">
+                                <strong>Transmite a SAHI:</strong> Al configurar este recaudo, la
+                                lectura será elegible para su envío a la historia clínica de SAHI
+                                (SQL Server) una vez sea firmada.
+                            </span>
+                            <span v-else>
+                                <strong>Exclusivo Portal Paciente:</strong> Este tipo de recaudo no
+                                transmite al HIS/SAHI. La ecografía estará disponible exclusivamente
+                                para el paciente en el portal institucional.
+                            </span>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-secondary waves-effect"
+                            @click="cerrarModalRecaudo()"
+                            :disabled="isActualizandoRecaudo"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-warning waves-effect waves-light text-white font-weight-bold"
+                            @click="guardarCambioRecaudo()"
+                            :disabled="isActualizandoRecaudo || !recaudoForm.tipo_recaudo_id"
+                        >
+                            <i
+                                class="fa mr-1"
+                                :class="isActualizandoRecaudo ? 'fa-spinner fa-spin' : 'fa-check'"
+                            ></i>
+                            Guardar Cambios
                         </button>
                     </div>
                 </div>
@@ -964,6 +1124,26 @@ const isConsultandoSahi = ref({});
 const isEnviandoSahi = ref({});
 const isEliminandoSahi = ref({});
 const modalAnularVisible = ref(false);
+
+// Estado y variables para modal de Cambiar Forma de Recaudo
+const tiposRecaudo = ref([]);
+const modalRecaudoVisible = ref(false);
+const isActualizandoRecaudo = ref(false);
+const recaudoData = ref({
+    id: null,
+    pacienteNombre: "",
+    numDocu: "",
+    atencionId: "",
+    nomProduc: "",
+    tipoRecaudoActualId: null,
+});
+const recaudoForm = ref({ tipo_recaudo_id: "" });
+const recaudoSeleccionadoObj = computed(
+    () =>
+        tiposRecaudo.value.find(
+            (tr) => Number(tr.id) === Number(recaudoForm.value.tipo_recaudo_id)
+        ) || null
+);
 
 // Estado y variables para modal de Enviar a Worklist
 const modalWorklistVisible = ref(false);
@@ -1253,7 +1433,8 @@ async function imprimirReporte(item) {
         const res = await axios.post(`/api/ecografia-generar-reporte/${item.id}`, payload);
         const url = res?.data?.data?.plantilla || res?.data?.plantilla || res?.data?.url;
         if (url) {
-            window.open(url, "_blank", "noopener,noreferrer");
+            const sep = url.includes("?") ? "&" : "?";
+            window.open(`${url}${sep}t=${Date.now()}`, "_blank", "noopener,noreferrer");
         } else {
             toastMessage({
                 heading: "Advertencia",
@@ -1690,6 +1871,104 @@ async function confirmarEnvioWorklist() {
 }
 
 /**
+ * Consulta la lista de tipos de recaudo activos configurados en el sistema.
+ *
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+async function listarTiposRecaudo() {
+    try {
+        const res = await axios.get("/api/config-tipos-recaudo/listar/activos");
+        tiposRecaudo.value = res.data?.data || res.data || [];
+    } catch {
+        tiposRecaudo.value = [];
+    }
+}
+
+/**
+ * Abre el modal para cambiar la forma de recaudo de una ecografía admisionada.
+ *
+ * @param {Object} item Registro de la ecografía seleccionada.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+function abrirModalCambiarRecaudo(item) {
+    if (!item?.id) return;
+    const nombrePac =
+        `${item.paciente?.nombres || item.PrimerNombre || ""} ${item.paciente?.seg_nom || item.SegundoNombre || ""} ${item.paciente?.pri_ape || item.PrimerApellido || ""} ${item.paciente?.seg_ape || item.SegundoApellido || ""}`.trim();
+    recaudoData.value = {
+        id: item.id,
+        pacienteNombre: nombrePac || "Paciente",
+        numDocu: String(item.paciente?.num_docu || item.NumDocumento || ""),
+        atencionId: String(item.atencion_id || item.IdAtencion || ""),
+        nomProduc: item.nom_produc || item.NomProducto || "",
+        tipoRecaudoActualId: item.tipo_recaudo_id || item.tipo_recaudo?.id || 1,
+    };
+    recaudoForm.value.tipo_recaudo_id = recaudoData.value.tipoRecaudoActualId;
+    modalRecaudoVisible.value = true;
+}
+
+/**
+ * Cierra el modal de cambio de forma de recaudo y limpia el formulario.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+function cerrarModalRecaudo() {
+    modalRecaudoVisible.value = false;
+    recaudoForm.value.tipo_recaudo_id = "";
+}
+
+/**
+ * Guarda la nueva forma de recaudo para la ecografía admisionada.
+ *
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+async function guardarCambioRecaudo() {
+    if (!recaudoData.value.id || !recaudoForm.value.tipo_recaudo_id) return;
+    try {
+        isActualizandoRecaudo.value = true;
+        const res = await axios.post(`/api/ecografia-cambiar-recaudo/${recaudoData.value.id}`, {
+            tipo_recaudo_id: recaudoForm.value.tipo_recaudo_id,
+        });
+
+        const ecoActualizada = res.data?.data;
+        const idx = registros.value.findIndex((r) => r.id === recaudoData.value.id);
+        if (idx !== -1 && ecoActualizada) {
+            registros.value[idx].tipo_recaudo_id = ecoActualizada.tipo_recaudo_id;
+            registros.value[idx].tipo_recaudo =
+                ecoActualizada.tipo_recaudo || ecoActualizada.tipoRecaudo;
+            registros.value[idx].tipoRecaudo =
+                ecoActualizada.tipoRecaudo || ecoActualizada.tipo_recaudo;
+        }
+
+        toastMessage({
+            heading: "Éxito",
+            text: res.data?.message || "Forma de recaudo actualizada correctamente.",
+            icon: "success",
+        });
+
+        cerrarModalRecaudo();
+        safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
+        safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
+    } catch (error) {
+        toastMessage({
+            heading: "Error",
+            text: error.response?.data?.message || "No fue posible actualizar la forma de recaudo.",
+            icon: "error",
+        });
+    } finally {
+        isActualizandoRecaudo.value = false;
+    }
+}
+
+/**
  * Hook de ciclo de vida que inicializa la sede y sincroniza los eventos globales al montar el componente.
  *
  * @returns {void}
@@ -1706,6 +1985,7 @@ onMounted(async () => {
         // best-effort
     }
     await initSede();
+    await listarTiposRecaudo();
     emitter.on("sedeSeleccionada", onSedeSeleccionada);
     emitter.on("medicoSeleccionado", onMedicoSeleccionado);
 });

@@ -9,17 +9,24 @@ use App\Services\BaseService;
 class ConfigProductoService extends BaseService
 {
     /**
-     * Retorna todos los productos ordenados por nombre.
+     * Retorna todos los productos ordenados por nombre, opcionalmente filtrados por módulo.
      *
-     * @returns {array}
+     * @param  int|null  $moduloId  Identificador del módulo opcional para filtrar.
+     * @return array<string, mixed>
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-07-14
+     * @date 2026-11-30
      */
-    public function all(): array
+    public function all(?int $moduloId = null): array
     {
-        return $this->success(ConfigProducto::with(['modulo'])->orderBy('nom_produc')->get());
+        $query = ConfigProducto::with(['modulo'])->orderBy('nom_produc');
+
+        if ($moduloId !== null && $moduloId > 0) {
+            $query->where('modulo_id', $moduloId);
+        }
+
+        return $this->success($query->get());
     }
 
     /**

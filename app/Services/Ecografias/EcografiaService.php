@@ -4,6 +4,7 @@ namespace App\Services\Ecografias;
 
 use App\Models\Configuracion\ConfigAdminSalud;
 use App\Models\Configuracion\ConfigProducto;
+use App\Models\Configuracion\ConfigTipoRecaudo;
 use App\Models\Ecografias\Ecografia;
 use App\Models\Ecografias\EcografiaProducto;
 use App\Models\General\Paciente;
@@ -82,6 +83,7 @@ class EcografiaService extends BaseService
             'ep.id as ecografia_producto_id',
             'ep.producto_id',
             'ep.lectura',
+            'ep.opinion',
             'ep.fechor_lectura',
             'ep.estado_envio_sahi',
             'ep.fechor_envio_sahi',
@@ -89,6 +91,7 @@ class EcografiaService extends BaseService
             'ep.sahi_esquema_150',
             'ep.error_envio_sahi',
             'p.nom_produc',
+            'p.cod_cups',
             Schema::hasColumn('config_productos', 'val_produc') ? 'p.val_produc as ValProduc' : DB::raw('0 as ValProduc')
         )->with(['paciente', 'usuarioRegistrador', 'adminSalud', 'medico', 'tipoRecaudo'])
             ->join('ecografias_productos as ep', 'ep.ecografia_id', '=', 'ecografias.id')
@@ -295,6 +298,45 @@ class EcografiaService extends BaseService
         $ecografia->update($data);
 
         return $this->updated($ecografia);
+    }
+
+    /**
+     * Actualiza la forma de recaudo de una ecografía.
+     *
+     * Flujo del proceso:
+     * 1. Busca la ecografía por su identificador primario.
+     * 2. Verifica la existencia de la ecografía; retorna 404 si no existe.
+     * 3. Busca y verifica que el tipo de recaudo exista en la configuración.
+     * 4. Actualiza tipo_recaudo_id en el modelo.
+     * 5. Carga la relación tipoRecaudo y retorna respuesta exitosa.
+     *
+     * @param  int  $id  Identificador de la ecografía.
+     * @param  int  $tipoRecaudoId  Identificador del nuevo tipo de recaudo.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    public function cambiarTipoRecaudo(int $id, int $tipoRecaudoId): array
+    {
+        $ecografia = Ecografia::find($id);
+
+        if (! $ecografia) {
+            return $this->notFound('Ecografía no encontrada.');
+        }
+
+        $tipoRecaudo = ConfigTipoRecaudo::find($tipoRecaudoId);
+        if (! $tipoRecaudo) {
+            return $this->notFound('Tipo de recaudo no encontrado.');
+        }
+
+        $ecografia->update([
+            'tipo_recaudo_id' => $tipoRecaudoId,
+        ]);
+
+        $ecografia->load('tipoRecaudo');
+
+        return $this->success($ecografia, "Forma de recaudo actualizada a '{$tipoRecaudo->nombre}' correctamente.");
     }
 
     /**
