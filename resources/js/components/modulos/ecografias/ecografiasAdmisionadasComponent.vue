@@ -649,12 +649,13 @@
                                                 @click="imprimirReporte(item)"
                                                 title="Imprimir reporte"
                                                 aria-label="Imprimir reporte"
-                                                :disabled="isImprimiendoReporte"
+                                                v-if="item.estado === 'LEIDO'"
+                                                :disabled="isImprimiendoReporte[item.id]"
                                             >
                                                 <i
                                                     class="fa"
                                                     :class="
-                                                        isImprimiendoReporte
+                                                        isImprimiendoReporte[item.id]
                                                             ? 'fa-spinner fa-spin'
                                                             : 'fa-print'
                                                     "
@@ -1119,7 +1120,7 @@ const registroAnular = ref({
 });
 const erroresBusqueda = ref({});
 const isBuscandoAdmisionadas = ref(false);
-const isImprimiendoReporte = ref(false);
+const isImprimiendoReporte = ref({});
 const isAnulandoAdmisionada = ref(false);
 const isConsultandoSahi = ref({});
 const isEnviandoSahi = ref({});
@@ -1392,8 +1393,16 @@ async function listarAtenciones() {
  */
 async function imprimirReporte(item) {
     if (!item?.id) return;
+    if (item.estado !== "LEIDO") {
+        toastMessage({
+            heading: "Atención",
+            text: "Solo es posible imprimir reportes de ecografías que ya se encuentren en estado LEIDO.",
+            icon: "warning",
+        });
+        return;
+    }
     try {
-        isImprimiendoReporte.value = true;
+        isImprimiendoReporte.value[item.id] = true;
         const nombrePaciente =
             `${item.paciente?.nombres || item.PrimerNombre || ""} ${item.paciente?.seg_nom || item.SegundoNombre || ""} ${item.paciente?.pri_ape || item.PrimerApellido || ""} ${item.paciente?.seg_ape || item.SegundoApellido || ""}`.trim();
 
@@ -1450,7 +1459,7 @@ async function imprimirReporte(item) {
             icon: "error",
         });
     } finally {
-        isImprimiendoReporte.value = false;
+        isImprimiendoReporte.value[item.id] = false;
     }
 }
 /**

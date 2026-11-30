@@ -37,6 +37,18 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Restricción de Impresión de Reportes de Ecografía Solo para Estado LEIDO:**
+  - **Diagnóstico y Contexto:**
+    * En `https://lidiag.test/ecografias.admisionadas`, el botón de imprimir reporte estaba disponible para todos los registros en la tabla sin importar su estado (`EN PROCESO`, `ANULADO` o `LEIDO`), lo que permitía intentar generar reportes preliminares vacíos o sin firma médica.
+  - **Solución Implementada:**
+    * **`resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue`:**
+      - Se condicionó el botón de imprimir con `v-if="item.estado === 'LEIDO'"` en la columna de acciones.
+      - Se implementó validación defensiva en `imprimirReporte(item)`: si el registro no está en estado `LEIDO`, interrumpe la ejecución y muestra notificación Toast de advertencia.
+      - Se mejoró el estado reactivo `isImprimiendoReporte` como un mapa indexado por ID (`isImprimiendoReporte[item.id]`) para que el spinner de carga sea individual por fila y no inhabilite globalmente los botones de otras filas.
+  - **Verificaciones:**
+    * ESLint verificado con 0 errores y 0 advertencias (`npx eslint`).
+    * Compilación Vite (`npm run build`) ejecutada exitosamente en 1.45s.
+
 - [x] **2026-11-30 — Cálculo de Valor Total por Cantidad y Formato Monetario sin Decimales en Admisiones de Ecografía y RX:**
   - **Diagnóstico y Causa Raíz:**
     * En `https://lidiag.test/ecografias.admisiones` (ej. documento `65694049`, atención `7043141`), un producto con cantidad `2` (`DUPLEX SCANNING`) mostraba el valor unitario `407800,0` con formato regional crudo y residuo decimal, en vez de calcular el valor total (`Cantidad * ValProduc = $ 815.600`).
