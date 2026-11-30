@@ -222,12 +222,25 @@ class UserService extends BaseService
 
             AuditLogger::crear($user, 'Usuario creado: '.($data['name'] ?? ''));
 
+            $avisoInvitacion = null;
             if ($enviarInvitacion) {
-                $token = Password::broker()->createToken($user);
-                $user->notify(new ActivarCuentaNotification($token));
+                try {
+                    $token = Password::broker()->createToken($user);
+                    $user->notify(new ActivarCuentaNotification($token));
+                } catch (\Throwable $e) {
+                    Log::error('Fallo al enviar correo de activación para el usuario #'.$user->id.': '.$e->getMessage(), [
+                        'user_id' => $user->id,
+                        'email' => $user->email,
+                    ]);
+                    $avisoInvitacion = 'El usuario se creó, pero no fue posible enviar el correo de activación automáticamente (verifique credenciales SMTP). Podrá reenviarlo desde la lista de usuarios.';
+                }
             }
 
-            return $this->created($user->load(['modulos', 'roles', 'sedes', 'serviciosCita']));
+            $mensajeExito = $avisoInvitacion ?: ($enviarInvitacion
+                ? 'Usuario creado y enlace de activación enviado por correo.'
+                : 'Usuario creado correctamente.');
+
+            return $this->created($user->load(['modulos', 'roles', 'sedes', 'serviciosCita']), $mensajeExito);
         });
     }
 

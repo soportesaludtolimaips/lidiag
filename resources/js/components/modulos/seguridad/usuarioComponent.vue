@@ -1193,7 +1193,8 @@ async function guardarRegistro() {
 
             toastMessage({
                 heading: "Ok!!!",
-                text: res.data.data.message,
+                text:
+                    res.data?.message || res.data?.data?.message || "Usuario creado correctamente.",
                 position: "top-right",
                 loaderBg: "#ff6849",
                 icon: "success",
@@ -1211,7 +1212,10 @@ async function guardarRegistro() {
 
             toastMessage({
                 heading: "Ok!!!",
-                text: res.data.data.message,
+                text:
+                    res.data?.message ||
+                    res.data?.data?.message ||
+                    "Usuario actualizado correctamente.",
                 position: "top-right",
                 loaderBg: "#ff6849",
                 icon: "success",
