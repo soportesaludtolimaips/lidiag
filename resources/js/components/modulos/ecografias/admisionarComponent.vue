@@ -2097,7 +2097,7 @@ async function imprimirReporte(item) {
     try {
         isImprimiendoReporte.value[ecoId] = true;
         const nombrePaciente =
-            `${item.PrimerNombre || ""} ${item.SegundoNombre || ""} ${item.PrimerApellido || ""} ${item.SegundoApellido || ""}`.trim();
+            `${item.paciente?.nombres || item.PrimerNombre || ""} ${item.paciente?.seg_nom || item.SegundoNombre || ""} ${item.paciente?.pri_ape || item.PrimerApellido || ""} ${item.paciente?.seg_ape || item.SegundoApellido || ""}`.trim();
 
         const payload = {
             sede_id:
@@ -2106,28 +2106,28 @@ async function imprimirReporte(item) {
                 sessionStorage.getItem("ST-sede") ||
                 localStorage.getItem("ST-sede"),
             medico_id: item.medico_id || item.medico?.id || null,
-            num_docu: String(item.NumDocumento || ""),
+            num_docu: String(item.paciente?.num_docu || item.NumDocumento || ""),
             nom_pacien: nombrePaciente || "Paciente",
             tipo_estudio: item.tipo_estudio || "ECOGRAFIA",
             lectura: item.lectura || "",
             opinion: item.opinion || "",
-            fec_estudio: item.FecIngreso || null,
-            fehor_lectura: item.fechor_lectura || null,
-            cod_cups: item.CodProducto || item.CodLegal || item.cod_cups || "",
-            nom_produc: item.NomProducto || item.nom_produc || "",
+            fec_estudio: item.fec_cita_sahi || item.FecIngreso || null,
+            fechor_lectura: item.fechor_lectura || null,
+            cod_cups: item.cod_cups || item.CodProducto || item.CodLegal || "",
+            nom_produc: item.nom_produc || item.NomProducto || "",
             nom_sede: item.nom_sede || "",
-            fec_naci: item.FecNacimiento || null,
-            sexo: item.IdSexo == 1 ? "M" : item.IdSexo == 2 ? "F" : "",
-            edad: String(item.edad || ""),
-            dir: item.DirCasa || "",
-            tel: item.TelCasa || "",
-            cel: item.TelCelular || item.TelCasa || "",
-            atencion: String(item.IdAtencion || item.atencion_id || ""),
-            admin_salud: item.NomTercero || "",
-            contrato: item.DesContrato || "",
-            ubicacion: item.NomUbicacion || item.ubicacion || "",
-            cama: item.Cama || item.cama || "",
-            quien_ordena: item.quien_ordeno || "",
+            fec_naci: item.paciente?.fec_naci || item.FecNacimiento || null,
+            sexo: item.paciente?.sexo || (item.IdSexo == 1 ? "M" : item.IdSexo == 2 ? "F" : ""),
+            edad: String(item.paciente?.edad || item.edad || ""),
+            dir: item.paciente?.direccion || item.DirCasa || "",
+            tel: item.paciente?.tel || item.TelCasa || "",
+            cel: item.paciente?.cel || item.TelCelular || item.TelCasa || "",
+            atencion: String(item.atencion_id || item.IdAtencion || ""),
+            admin_salud: item.admin_salud?.nom_admin_salud || item.NomTercero || "",
+            contrato: item.contrato || item.DesContrato || "",
+            ubicacion: item.ubicacion || item.NomUbicacion || "",
+            cama: item.cama || item.Cama || "",
+            quien_ordena: item.quien_ordena || item.quien_ordeno || "",
         };
 
         const res = await axios.post(`/api/ecografia-generar-reporte/${ecoId}`, payload);

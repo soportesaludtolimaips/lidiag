@@ -77,13 +77,34 @@ class PlantillaEcografiaService extends BaseService
         $data['num_docu_medico'] = $medico->num_docu;
         $data['firma_medico'] = $medico->firma;
 
-        // Si ubicación o cama no vinieron en el request, rescatarlas defensivamente de la ecografía en BD
-        if ((empty($data['ubicacion']) || empty($data['cama'])) && ! empty($data['ecografia_id'])) {
+        // Si ubicación, cama, lectura u opinión no vinieron en el request, rescatarlas defensivamente de la ecografía en BD
+        if (! empty($data['ecografia_id'])) {
             $ecografiaBd = $ecografiaBd ?? Ecografia::find($data['ecografia_id']);
             if ($ecografiaBd) {
-                $data['ubicacion'] = $data['ubicacion'] ?? $ecografiaBd->ubicacion;
-                $data['cama'] = $data['cama'] ?? $ecografiaBd->cama;
-                $data['quien_ordena'] = $data['quien_ordena'] ?? $ecografiaBd->quien_ordena;
+                $data['ubicacion'] = ! empty($data['ubicacion']) ? $data['ubicacion'] : $ecografiaBd->ubicacion;
+                $data['cama'] = ! empty($data['cama']) ? $data['cama'] : $ecografiaBd->cama;
+                $data['quien_ordena'] = ! empty($data['quien_ordena']) ? $data['quien_ordena'] : $ecografiaBd->quien_ordena;
+                if (empty($data['opinion']) && ! empty($ecografiaBd->opinion)) {
+                    $data['opinion'] = $ecografiaBd->opinion;
+                }
+            }
+
+            if (empty($data['lectura']) || empty($data['opinion']) || empty($data['fechor_lectura'])) {
+                $epProd = EcografiaProducto::where('ecografia_id', $data['ecografia_id'])
+                    ->whereNotNull('lectura')
+                    ->where('lectura', '!=', '')
+                    ->first();
+                if ($epProd) {
+                    if (empty($data['lectura'])) {
+                        $data['lectura'] = $epProd->lectura;
+                    }
+                    if (empty($data['opinion']) && ! empty($epProd->opinion)) {
+                        $data['opinion'] = $epProd->opinion;
+                    }
+                    if (empty($data['fechor_lectura']) && ! empty($epProd->fechor_lectura)) {
+                        $data['fechor_lectura'] = $epProd->fechor_lectura;
+                    }
+                }
             }
         }
 

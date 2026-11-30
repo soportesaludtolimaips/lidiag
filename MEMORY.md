@@ -37,6 +37,44 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Homologación de Generación de Reportes de Ecografías (Admisiones vs Admisionadas):**
+  - **Diagnóstico y Causa Raíz:**
+    * Al generar el reporte de lectura desde `https://lidiag.test/ecografias.admisiones`, el cuerpo del informe ("Lectura" y "Opinión") aparecía vacío a pesar de que el médico y la firma ya salían correctamente.
+    * En `SAHIEcografiasService.php`, `$selectLocal` no consultaba `ep.lectura`, `ep.opinion` ni `ep.fechor_lectura`, por lo que el objeto `item` en `admisionarComponent.vue` carecía de estas propiedades y las enviaba como `""` en el payload de impresión.
+    * En `PlantillaEcografiaService.php`, si `$data['lectura']` u `$data['opinion']` venían vacías pero existía `ecografia_id`, el backend no las rescataba defensivamente de la base de datos (`EcografiaProducto`).
+    * En `admisionarComponent.vue`, la clave de fecha/hora de lectura tenía un typo (`fehor_lectura` en lugar de `fechor_lectura`).
+  - **Solución Implementada:**
+    * **`SAHIEcografiasService.php`:** Agregados `'ep.lectura'`, `'ep.opinion'`, `'ep.fechor_lectura'` a `$selectLocal` y mapeados en `$row->lectura`, `$row->opinion`, `$row->fechor_lectura`.
+    * **`PlantillaEcografiaService.php`:** Si `lectura`, `opinion` o `fechor_lectura` vienen vacías en `$data`, se rescatan automáticamente del `EcografiaProducto` correspondiente a la `ecografia_id`.
+    * **`admisionarComponent.vue`:** Se homologó el payload exacto de `imprimirReporte` con el de `ecografiasAdmisionadasComponent.vue`, corrigiendo `fechor_lectura` y garantizando que todos los datos clínicos y demográficos se transmitan con los mismos fallbacks.
+  - **Verificaciones:** `pint.bat` pasó sin errores, ESLint pasó con 0 errores y Vite (`npm run build`) compiló exitosamente. Prueba con Reflection verificando inyección de `Feto único`, `Alvaro Enrique Fossi Delgado` y `Gestación` en el DOCX y generación del PDF.
+- [x] **2026-11-30 — Visualización de Columna "Atención" en Ecografías Admisionadas:**
+  - **Contexto:** En `https://lidiag.test/ecografias.admisionadas` no se visualizaba el número de atención SAHI en el listado de resultados.
+  - **Solución Implementada:**
+    * En [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue), se agregó el encabezado `<th style="width: 7%" class="text-center">Atención</th>` como primera columna de la tabla.
+    * En el `<tbody>`, se añadió la celda correspondiente mostrando `item.atencion_id || item.IdAtencion` formateado con badge `badge badge-light border text-dark font-weight-bold` (o `—` si es particular/cortesía sin atención).
+    * Se actualizó `:columns="10"` en `<table-skeleton-loader>` para mantener la consistencia del placeholder de carga.
+  - **Verificaciones:** ESLint con 0 errores y 0 advertencias, Vite build (`npm run build`) compilado exitosamente en 1.40s.
+- [x] **2026-11-30 — Corrección en Impresión de Reporte de Ecografías: Resolución Real del Médico Lector:**
+  - **Diagnóstico y Causa Raíz:**
+    * Al imprimir el reporte de lectura de ecografías desde `https://lidiag.test/ecografias.admisiones`, se estaban imprimiendo los datos del usuario logueado en ese momento (ej. "TL AUDITOR", C.C. 97612752) y la firma quedaba sin reemplazar (`${firma_medico}`), en lugar de los datos del médico radiólogo que realizó la lectura (ej. Dr. Alvaro Enrique Fossi Delgado).
+    * En `SAHIEcografiasService.php`, `$selectLocal` no incluía `ecografias.medico_id` ni `ep.medico_id as prod_medico_id`, y en el map de atenciones de SAHI no se mapeaba `$row->medico_id`. Por ende, `item.medico_id` llegaba como `undefined` al frontend.
+    * En `admisionarComponent.vue`, la función `imprimirReporte` hacía `medico_id: item.medico_id || props.usuarioactual?.id`, enviando al usuario logueado cuando `item.medico_id` era `undefined`.
+    * En `PlantillaEcografiaService.php`, el backend confiaba ciegamente en `$data['medico_id']` enviado en el payload sin resolver defensivamente contra la `Ecografia` o `EcografiaProducto` en base de datos. Además, si el médico no tenía firma o el archivo no existía, la variable `${firma_medico}` quedaba como texto crudo sin reemplazar en el DOCX/PDF.
+  - **Solución Implementada:**
+    * **`SAHIEcografiasService.php`:**
+      - Agregados `'ecografias.medico_id'` y `'ep.medico_id as prod_medico_id'` a `$selectLocal`.
+      - Mapeado `$row->medico_id = $match?->medico_id ?? $match?->prod_medico_id ?? null;` para enriquecer la respuesta a `admisionarComponent.vue`.
+    * **`PlantillaEcografiaService.php`:**
+      - Resolución defensiva del médico: Si `$data['ecografia_id']` está presente, prioriza el `medico_id` de la `Ecografia` o de sus `EcografiaProducto` en la base de datos sobre cualquier fallback del request.
+      - Manejo de firma seguro: Si la firma no existe o el archivo en disco no se encuentra, se reemplaza `${firma_medico}` con cadena vacía para evitar que aparezca la variable cruda en el reporte.
+    * **`admisionarComponent.vue`:**
+      - Ajustado el payload de `imprimirReporte` a `medico_id: item.medico_id || item.medico?.id || null` sin fallback al usuario logueado.
+  - **Verificaciones:**
+    * Pint (`vendor\bin\pint.bat`) pasó con éxito (0 fallos) en ambos servicios PHP.
+    * ESLint pasó con 0 errores y 0 advertencias en `admisionarComponent.vue`.
+    * `npm run build` ejecutado exitosamente con Vite.
+    * Prueba funcional con `test_editword.php` en PHP 8.4 generando el PDF para la ecografía 16 con el Dr. Álvaro Enrique Fossi Delgado (C.C. 79554448, Reg. 00437) y su firma digitalizada.
 - [x] **2026-11-30 — Optimización Global de Contraste en Modo Oscuro (Toda la Aplicación):**
   - **Diagnóstico y Causa Raíz:**
     * Al activar el modo oscuro global (`theme-dark`), las utilidades tipográficas de Bootstrap 4 como `.text-dark` (`#343a40 !important`) y `.text-muted` (`#6c757d !important`) carecían de una regla global sobrescrita en [`dark-theme.css`](file:///c:/laragon/www/lidiag/resources/css/dark-theme.css) (sólo existían dentro de `.right-sidebar`), provocando que los nombres de pacientes, fechas de ingreso, exámenes/productos y administradoras de salud se mostraran en un gris casi negro ilegible contra el fondo oscuro (`#181a20` / `#0f1117`).

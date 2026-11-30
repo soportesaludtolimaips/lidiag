@@ -200,6 +200,9 @@ class SAHIEcografiasService extends BaseService
                 'ep.producto_id',
                 'ep.id as ecografia_producto_id',
                 'ep.medico_id as prod_medico_id',
+                'ep.lectura',
+                'ep.opinion',
+                'ep.fechor_lectura',
                 'ep.estado_envio_sahi',
                 'ep.fechor_envio_sahi',
                 'ep.error_envio_sahi',
@@ -262,6 +265,9 @@ class SAHIEcografiasService extends BaseService
                 $row->id = $match?->ecografia_id ?? null;
                 $row->medico_id = $match?->medico_id ?? $match?->prod_medico_id ?? null;
                 $row->estado_ecografia = $match?->estado_ecografia ?? null;
+                $row->lectura = $match?->lectura ?? null;
+                $row->opinion = $match?->opinion ?? null;
+                $row->fechor_lectura = $match?->fechor_lectura ?? null;
 
                 $row->ecografia_producto_id = $match?->ecografia_producto_id ?? null;
                 $row->estado_envio_sahi = $match?->estado_envio_sahi ?? null;

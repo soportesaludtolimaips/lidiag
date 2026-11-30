@@ -183,7 +183,7 @@
                         <table-skeleton-loader
                             :visible="isBuscandoAdmisionadas"
                             :rows="6"
-                            :columns="8"
+                            :columns="10"
                         />
                         <empty-state-component
                             v-if="!isBuscandoAdmisionadas && registros.length === 0"
@@ -207,11 +207,12 @@
                             >
                                 <thead class="thead-light">
                                     <tr>
+                                        <th style="width: 7%" class="text-center">Atención</th>
                                         <th style="width: 10%">Fecha / Hora</th>
-                                        <th style="width: 18%">Paciente</th>
-                                        <th style="width: 22%">Examen / Procedimiento</th>
+                                        <th style="width: 17%">Paciente</th>
+                                        <th style="width: 21%">Examen / Procedimiento</th>
                                         <th style="width: 9%" class="text-center">Recaudo</th>
-                                        <th style="width: 18%">Aseguramiento / EPS</th>
+                                        <th style="width: 16%">Aseguramiento / EPS</th>
                                         <th style="width: 10%">Ubicación & Cama</th>
                                         <th style="width: 7%" class="text-center">Estado</th>
                                         <th style="width: 6%" class="text-center">SAHI</th>
@@ -228,6 +229,18 @@
                                                 : index)
                                         "
                                     >
+                                        <!-- 0. Atención -->
+                                        <td class="text-center align-middle font-weight-bold">
+                                            <span
+                                                v-if="item.atencion_id || item.IdAtencion"
+                                                class="badge badge-light border text-dark font-weight-bold"
+                                                style="font-size: 12px"
+                                            >
+                                                {{ item.atencion_id || item.IdAtencion }}
+                                            </span>
+                                            <span v-else class="text-muted">—</span>
+                                        </td>
+
                                         <!-- 1. Fecha / Hora -->
                                         <td class="align-middle">
                                             <div
