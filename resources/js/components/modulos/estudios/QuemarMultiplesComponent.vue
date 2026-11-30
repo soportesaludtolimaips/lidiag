@@ -815,14 +815,31 @@ onBeforeUnmount(() => {
     color: #212529;
     line-height: 1.2;
 }
+
+:global(body.theme-dark) .study-patient-name,
+:global(html.theme-dark) .study-patient-name {
+    color: #ffffff !important;
+}
+
 .study-desc {
     font-size: 0.75rem;
     color: #6c757d;
     line-height: 1.3;
 }
+
+:global(body.theme-dark) .study-desc,
+:global(html.theme-dark) .study-desc {
+    color: #cbd5e1 !important;
+}
+
 .study-meta {
     font-size: 0.7rem;
     color: #adb5bd;
+}
+
+:global(body.theme-dark) .study-meta,
+:global(html.theme-dark) .study-meta {
+    color: #94a3b8 !important;
 }
 .study-meta i {
     font-size: 0.65rem;

@@ -188,15 +188,16 @@
                             >
                                 <thead class="thead-light">
                                     <tr>
-                                        <th style="width: 10%">Fecha / Ingreso</th>
-                                        <th style="width: 18%">Paciente</th>
-                                        <th style="width: 22%">Examen / Procedimiento</th>
-                                        <th style="width: 6%" class="text-center">Cant.</th>
-                                        <th style="width: 18%">Aseguramiento / EPS</th>
-                                        <th style="width: 11%">Ubicación & Cama</th>
+                                        <th style="width: 7%" class="text-center">Atención</th>
+                                        <th style="width: 9%">Fecha / Ingreso</th>
+                                        <th style="width: 17%">Paciente</th>
+                                        <th style="width: 21%">Examen / Procedimiento</th>
+                                        <th style="width: 5%" class="text-center">Cant.</th>
+                                        <th style="width: 17%">Aseguramiento / EPS</th>
+                                        <th style="width: 10%">Ubicación & Cama</th>
                                         <th style="width: 5%" class="text-center">Estado</th>
                                         <th style="width: 5%" class="text-center">SAHI</th>
-                                        <th style="width: 5%" class="text-center">Acciones</th>
+                                        <th style="width: 4%" class="text-center">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -209,6 +210,18 @@
                                                 : index)
                                         "
                                     >
+                                        <!-- 0. Atención -->
+                                        <td class="text-center align-middle font-weight-bold">
+                                            <span
+                                                v-if="item.IdAtencion"
+                                                class="badge badge-light border text-dark font-weight-bold"
+                                                style="font-size: 12px"
+                                            >
+                                                {{ item.IdAtencion }}
+                                            </span>
+                                            <span v-else class="text-muted">—</span>
+                                        </td>
+
                                         <!-- 1. Fecha / Ingreso -->
                                         <td class="align-middle">
                                             <div
@@ -583,6 +596,29 @@
                                                 aria-label="Agendar ecografia"
                                             >
                                                 <i class="fa fa-check"></i>
+                                            </button>
+
+                                            <button
+                                                v-if="
+                                                    item.id &&
+                                                    (item.estado_ecografia === 'LEIDO' ||
+                                                        item.estado_envio_sahi === 'ENVIADO')
+                                                "
+                                                type="button"
+                                                class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm mr-1"
+                                                @click="imprimirReporte(item)"
+                                                title="Imprimir reporte de lectura"
+                                                aria-label="Imprimir reporte de lectura"
+                                                :disabled="isImprimiendoReporte[item.id]"
+                                            >
+                                                <i
+                                                    class="fa"
+                                                    :class="
+                                                        isImprimiendoReporte[item.id]
+                                                            ? 'fa-spinner fa-spin'
+                                                            : 'fa-print'
+                                                    "
+                                                ></i>
                                             </button>
 
                                             <button
@@ -1619,6 +1655,7 @@ const isGuardandoEcografia = ref(false);
 const isAnulandoEcografia = ref(false);
 const isConsultandoSahi = ref({});
 const isEnviandoSahi = ref({});
+const isImprimiendoReporte = ref({});
 const consentimientoItem = ref(null);
 const consentimientoFirmanteTipo = ref("PACIENTE");
 const acompanante = ref({ cedula: "", nombres: "", email: "", direccion: "", telefono: "" });
@@ -2042,6 +2079,79 @@ async function guardarRegistro() {
         });
     } finally {
         isGuardandoEcografia.value = false;
+    }
+}
+
+/**
+ * Genera e imprime el reporte PDF de la ecografía si ya se encuentra leída o agendada con lectura.
+ *
+ * @param {Object} item Registro de la ecografía producto seleccionado.
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-11-30
+ */
+async function imprimirReporte(item) {
+    if (!item?.id) return;
+    const ecoId = item.id;
+    try {
+        isImprimiendoReporte.value[ecoId] = true;
+        const nombrePaciente =
+            `${item.PrimerNombre || ""} ${item.SegundoNombre || ""} ${item.PrimerApellido || ""} ${item.SegundoApellido || ""}`.trim();
+
+        const payload = {
+            sede_id:
+                item.sede_id ||
+                busqueda.value.sede_id ||
+                sessionStorage.getItem("ST-sede") ||
+                localStorage.getItem("ST-sede"),
+            medico_id: item.medico_id || props.usuarioactual?.id,
+            num_docu: String(item.NumDocumento || ""),
+            nom_pacien: nombrePaciente || "Paciente",
+            tipo_estudio: item.tipo_estudio || "ECOGRAFIA",
+            lectura: item.lectura || "",
+            opinion: item.opinion || "",
+            fec_estudio: item.FecIngreso || null,
+            fehor_lectura: item.fechor_lectura || null,
+            cod_cups: item.CodProducto || item.CodLegal || item.cod_cups || "",
+            nom_produc: item.NomProducto || item.nom_produc || "",
+            nom_sede: item.nom_sede || "",
+            fec_naci: item.FecNacimiento || null,
+            sexo: item.IdSexo == 1 ? "M" : item.IdSexo == 2 ? "F" : "",
+            edad: String(item.edad || ""),
+            dir: item.DirCasa || "",
+            tel: item.TelCasa || "",
+            cel: item.TelCelular || item.TelCasa || "",
+            atencion: String(item.IdAtencion || item.atencion_id || ""),
+            admin_salud: item.NomTercero || "",
+            contrato: item.DesContrato || "",
+            ubicacion: item.NomUbicacion || item.ubicacion || "",
+            cama: item.Cama || item.cama || "",
+            quien_ordena: item.quien_ordeno || "",
+        };
+
+        const res = await axios.post(`/api/ecografia-generar-reporte/${ecoId}`, payload);
+        const url = res?.data?.data?.plantilla || res?.data?.plantilla || res?.data?.url;
+        if (url) {
+            window.open(url, "_blank", "noopener,noreferrer");
+        } else {
+            toastMessage({
+                heading: "Advertencia",
+                text:
+                    res?.data?.message ||
+                    res?.data?.data?.message ||
+                    "No fue posible generar el reporte.",
+                icon: "warning",
+            });
+        }
+    } catch (error) {
+        toastMessage({
+            heading: "Error",
+            text: error.response?.data?.message || "No fue posible generar el reporte.",
+            icon: "error",
+        });
+    } finally {
+        isImprimiendoReporte.value[ecoId] = false;
     }
 }
 /**
@@ -3097,6 +3207,11 @@ onBeforeUnmount(() => {
     color: #2b3035;
 }
 
+:global(body.theme-dark) .paciente-nombre,
+:global(html.theme-dark) .paciente-nombre {
+    color: #ffffff !important;
+}
+
 .examen-titulo {
     font-size: 12.5px;
     line-height: 1.3;
@@ -3105,7 +3220,16 @@ onBeforeUnmount(() => {
     color: #1a202c;
 }
 
+:global(body.theme-dark) .examen-titulo,
+:global(html.theme-dark) .examen-titulo {
+    color: #f1f5f9 !important;
+}
+
 .table-hover tbody tr:hover {
     background-color: #f1f7ff;
+}
+
+:global(body.theme-dark) .table-hover tbody tr:hover {
+    background-color: rgba(56, 189, 248, 0.08) !important;
 }
 </style>

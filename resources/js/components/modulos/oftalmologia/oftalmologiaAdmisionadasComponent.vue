@@ -743,6 +743,11 @@ onBeforeUnmount(() => {
     color: #2b3035;
 }
 
+:global(body.theme-dark) .paciente-nombre,
+:global(html.theme-dark) .paciente-nombre {
+    color: #ffffff !important;
+}
+
 .fade-collapse-enter-active,
 .fade-collapse-leave-active {
     transition: opacity 0.2s ease;

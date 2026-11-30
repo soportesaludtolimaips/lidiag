@@ -1779,6 +1779,11 @@ onBeforeUnmount(() => {
     color: #2b3035;
 }
 
+:global(body.theme-dark) .paciente-nombre,
+:global(html.theme-dark) .paciente-nombre {
+    color: #ffffff !important;
+}
+
 .examen-titulo {
     font-size: 12.5px;
     line-height: 1.3;
@@ -1787,7 +1792,16 @@ onBeforeUnmount(() => {
     color: #1a202c;
 }
 
+:global(body.theme-dark) .examen-titulo,
+:global(html.theme-dark) .examen-titulo {
+    color: #f1f5f9 !important;
+}
+
 .table-hover tbody tr:hover {
     background-color: #f1f7ff;
+}
+
+:global(body.theme-dark) .table-hover tbody tr:hover {
+    background-color: rgba(56, 189, 248, 0.08) !important;
 }
 </style>

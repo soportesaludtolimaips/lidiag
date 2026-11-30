@@ -17,9 +17,34 @@
     --dark-accent: #00bcd4;
 }
 
+html.theme-dark,
 body.theme-dark {
+    color-scheme: dark;
     background-color: var(--dark-bg-base) !important;
     color: var(--dark-text-main) !important;
+}
+
+/* Scrollbars Clínicos en Modo Oscuro */
+html.theme-dark ::-webkit-scrollbar,
+body.theme-dark ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+html.theme-dark ::-webkit-scrollbar-track,
+body.theme-dark ::-webkit-scrollbar-track {
+    background: #0f1117;
+}
+
+html.theme-dark ::-webkit-scrollbar-thumb,
+body.theme-dark ::-webkit-scrollbar-thumb {
+    background: #2d3343;
+    border-radius: 4px;
+}
+
+html.theme-dark ::-webkit-scrollbar-thumb:hover,
+body.theme-dark ::-webkit-scrollbar-thumb:hover {
+    background: #3b4254;
 }
 
 /* Page wrapper & container */
@@ -139,48 +164,241 @@ body.theme-dark .card-subtitle {
 }
 
 /* Tables & DataTables */
-body.theme-dark .table {
+body.theme-dark .table,
+html.theme-dark .table {
     color: var(--dark-text-main) !important;
 }
 
-body.theme-dark .table thead th {
+body.theme-dark .table thead th,
+html.theme-dark .table thead th,
+body.theme-dark .table thead.thead-light th,
+html.theme-dark .table thead.thead-light th,
+body.theme-dark .table-custom-compact thead th,
+html.theme-dark .table-custom-compact thead th {
     background-color: #1a1e28 !important;
     color: #f8fafc !important;
+    border-bottom: 2px solid var(--dark-border-color) !important;
     border-color: var(--dark-border-color) !important;
 }
 
 body.theme-dark .table tbody td,
-body.theme-dark .table tbody th {
+body.theme-dark .table tbody th,
+html.theme-dark .table tbody td,
+html.theme-dark .table tbody th,
+body.theme-dark .table-custom-compact tbody td,
+html.theme-dark .table-custom-compact tbody td {
     border-color: var(--dark-border-color) !important;
+    color: var(--dark-text-main);
 }
 
 body.theme-dark .table-striped tbody tr:nth-of-type(odd) {
     background-color: rgba(255, 255, 255, 0.02) !important;
 }
 
-body.theme-dark .table-hover tbody tr:hover {
+body.theme-dark .table-hover tbody tr:hover,
+html.theme-dark .table-hover tbody tr:hover,
+body.theme-dark .table-custom-compact.table-hover tbody tr:hover,
+html.theme-dark .table-custom-compact.table-hover tbody tr:hover {
     background-color: rgba(56, 189, 248, 0.08) !important;
+}
+
+/* Tipografía de Alto Contraste en Filas de Tabla (Fecha, Paciente, Examen, EPS, Ubicación) */
+body.theme-dark .paciente-nombre,
+html.theme-dark .paciente-nombre {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.2px;
+}
+
+body.theme-dark .examen-titulo,
+html.theme-dark .examen-titulo {
+    color: #f1f5f9 !important;
+    font-weight: 700 !important;
+}
+
+body.theme-dark .table tbody td .font-weight-bold,
+html.theme-dark .table tbody td .font-weight-bold {
+    color: #f8fafc !important;
+}
+
+body.theme-dark .table tbody td small.text-muted,
+html.theme-dark .table tbody td small.text-muted,
+body.theme-dark .table tbody td span.text-muted,
+html.theme-dark .table tbody td span.text-muted,
+body.theme-dark .table tbody td div.text-muted,
+html.theme-dark .table tbody td div.text-muted {
+    color: #cbd5e1 !important;
+}
+
+body.theme-dark .table tbody td .fa.text-muted,
+html.theme-dark .table tbody td .fa.text-muted,
+body.theme-dark .table tbody td .fa-calendar-o,
+html.theme-dark .table tbody td .fa-calendar-o,
+body.theme-dark .table tbody td .fa-clock-o,
+html.theme-dark .table tbody td .fa-clock-o,
+body.theme-dark .table tbody td .fa-hospital-o,
+html.theme-dark .table tbody td .fa-hospital-o {
+    color: #38bdf8 !important;
+}
+
+body.theme-dark .table tbody td strong,
+html.theme-dark .table tbody td strong {
+    color: #f8fafc !important;
+}
+
+/* Botones Outline en Tablas y Acciones Clínicas */
+body.theme-dark .table .btn-outline-primary,
+html.theme-dark .table .btn-outline-primary,
+body.theme-dark .btn-outline-primary,
+html.theme-dark .btn-outline-primary {
+    color: #38bdf8 !important;
+    border-color: #38bdf8 !important;
+    background-color: rgba(56, 189, 248, 0.06);
+}
+body.theme-dark .table .btn-outline-primary:hover,
+html.theme-dark .table .btn-outline-primary:hover,
+body.theme-dark .btn-outline-primary:hover,
+html.theme-dark .btn-outline-primary:hover {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+}
+
+body.theme-dark .table .btn-outline-danger,
+html.theme-dark .table .btn-outline-danger,
+body.theme-dark .btn-outline-danger,
+html.theme-dark .btn-outline-danger {
+    color: #f87171 !important;
+    border-color: #f87171 !important;
+    background-color: rgba(248, 113, 113, 0.06);
+}
+body.theme-dark .table .btn-outline-danger:hover,
+html.theme-dark .table .btn-outline-danger:hover,
+body.theme-dark .btn-outline-danger:hover,
+html.theme-dark .btn-outline-danger:hover {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+body.theme-dark .table .btn-outline-success,
+html.theme-dark .table .btn-outline-success,
+body.theme-dark .btn-outline-success,
+html.theme-dark .btn-outline-success {
+    color: #4ade80 !important;
+    border-color: #4ade80 !important;
+    background-color: rgba(74, 222, 128, 0.06);
+}
+body.theme-dark .table .btn-outline-success:hover,
+html.theme-dark .table .btn-outline-success:hover,
+body.theme-dark .btn-outline-success:hover,
+html.theme-dark .btn-outline-success:hover {
+    background-color: #16a34a !important;
+    border-color: #16a34a !important;
+    color: #ffffff !important;
+}
+
+body.theme-dark .table .btn-outline-warning,
+html.theme-dark .table .btn-outline-warning,
+body.theme-dark .btn-outline-warning,
+html.theme-dark .btn-outline-warning {
+    color: #fbbf24 !important;
+    border-color: #fbbf24 !important;
+    background-color: rgba(251, 191, 36, 0.06);
+}
+body.theme-dark .table .btn-outline-warning:hover,
+html.theme-dark .table .btn-outline-warning:hover,
+body.theme-dark .btn-outline-warning:hover,
+html.theme-dark .btn-outline-warning:hover {
+    background-color: #d97706 !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+}
+
+body.theme-dark .table .btn-outline-secondary,
+html.theme-dark .table .btn-outline-secondary,
+body.theme-dark .btn-outline-secondary,
+html.theme-dark .btn-outline-secondary {
+    color: #cbd5e1 !important;
+    border-color: #475569 !important;
+    background-color: rgba(71, 85, 105, 0.06);
+}
+body.theme-dark .table .btn-outline-secondary:hover,
+html.theme-dark .table .btn-outline-secondary:hover,
+body.theme-dark .btn-outline-secondary:hover,
+html.theme-dark .btn-outline-secondary:hover {
+    background-color: #334155 !important;
+    border-color: #334155 !important;
+    color: #ffffff !important;
 }
 
 body.theme-dark .dataTables_wrapper,
 body.theme-dark .dataTables_info,
 body.theme-dark .dataTables_length,
-body.theme-dark .dataTables_filter {
+body.theme-dark .dataTables_filter,
+html.theme-dark .dataTables_wrapper,
+html.theme-dark .dataTables_info,
+html.theme-dark .dataTables_length,
+html.theme-dark .dataTables_filter {
     color: var(--dark-text-muted) !important;
 }
 
-body.theme-dark .dataTables_wrapper .dataTables_filter input {
+body.theme-dark .dataTables_wrapper .dataTables_filter input,
+html.theme-dark .dataTables_wrapper .dataTables_filter input {
     background-color: var(--dark-bg-input) !important;
     border-color: var(--dark-border-input) !important;
     color: var(--dark-text-bright) !important;
 }
 
-body.theme-dark .paginate_button {
-    color: var(--dark-text-muted) !important;
+/* Botones de Exportación DataTables (Copy, CSV, Excel, PDF, Print) */
+body.theme-dark .dt-buttons .btn,
+html.theme-dark .dt-buttons .btn,
+body.theme-dark .dt-button,
+html.theme-dark .dt-button {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
 }
 
+body.theme-dark .dt-buttons .btn:hover,
+html.theme-dark .dt-buttons .btn:hover,
+body.theme-dark .dt-button:hover,
+html.theme-dark .dt-button:hover {
+    background-color: #0369a1 !important;
+    border-color: #0369a1 !important;
+}
+
+/* Paginación DataTables */
+body.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button,
+html.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button,
+body.theme-dark .paginate_button,
+html.theme-dark .paginate_button {
+    color: #cbd5e1 !important;
+    border-color: #2d3343 !important;
+    background: #1e222d !important;
+}
+
+body.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button:hover,
+html.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button:hover,
+body.theme-dark .paginate_button:hover,
+html.theme-dark .paginate_button:hover {
+    color: #ffffff !important;
+    background: #2d3343 !important;
+    border-color: #3b4254 !important;
+}
+
+body.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button.disabled,
+html.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button.disabled {
+    color: #64748b !important;
+    background: #14171f !important;
+    border-color: #222632 !important;
+}
+
+body.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+html.theme-dark .dataTables_wrapper .dataTables_paginate .paginate_button.current,
 body.theme-dark .paginate_button.current,
-body.theme-dark .paginate_button.current:hover {
+html.theme-dark .paginate_button.current {
     background: #0284c7 !important;
     border-color: #0284c7 !important;
     color: #ffffff !important;
@@ -188,14 +406,35 @@ body.theme-dark .paginate_button.current:hover {
 
 /* Forms, Inputs, Selects */
 body.theme-dark .form-control,
-body.theme-dark .custom-select {
+body.theme-dark .custom-select,
+html.theme-dark .form-control,
+html.theme-dark .custom-select {
     background-color: var(--dark-bg-input) !important;
     color: var(--dark-text-bright) !important;
     border-color: var(--dark-border-input) !important;
 }
 
+body.theme-dark select option,
+html.theme-dark select option {
+    background-color: #181a20 !important;
+    color: #f8fafc !important;
+}
+
+body.theme-dark .form-control::placeholder,
+html.theme-dark .form-control::placeholder {
+    color: #64748b !important;
+    opacity: 1;
+}
+
+body.theme-dark input::-webkit-calendar-picker-indicator,
+html.theme-dark input::-webkit-calendar-picker-indicator {
+    filter: invert(0.85);
+}
+
 body.theme-dark .form-control:focus,
-body.theme-dark .custom-select:focus {
+body.theme-dark .custom-select:focus,
+html.theme-dark .form-control:focus,
+html.theme-dark .custom-select:focus {
     background-color: var(--dark-bg-input-focus) !important;
     border-color: #00bcd4 !important;
     color: #ffffff !important;
@@ -204,14 +443,124 @@ body.theme-dark .custom-select:focus {
 
 body.theme-dark label,
 body.theme-dark .control-label,
-body.theme-dark dt {
+body.theme-dark dt,
+html.theme-dark label,
+html.theme-dark .control-label,
+html.theme-dark dt {
     color: #cbd5e1 !important;
 }
 
 body.theme-dark dd,
 body.theme-dark p,
-body.theme-dark span:not(.label):not(.badge) {
+html.theme-dark dd,
+html.theme-dark p {
     color: var(--dark-text-main);
+}
+
+body.theme-dark span:not(.label):not(.badge),
+html.theme-dark span:not(.label):not(.badge) {
+    color: inherit;
+}
+
+/* ============================================================== */
+/* Clases de Utilidad de Texto y Alto Contraste Global            */
+/* ============================================================== */
+body.theme-dark .text-dark,
+html.theme-dark .text-dark {
+    color: #f8fafc !important;
+}
+
+body.theme-dark .text-muted,
+html.theme-dark .text-muted {
+    color: #cbd5e1 !important;
+}
+
+body.theme-dark .text-secondary,
+html.theme-dark .text-secondary {
+    color: #cbd5e1 !important;
+}
+
+body.theme-dark .text-black-50,
+html.theme-dark .text-black-50 {
+    color: #94a3b8 !important;
+}
+
+body.theme-dark .text-body,
+html.theme-dark .text-body {
+    color: #e2e8f0 !important;
+}
+
+body.theme-dark .text-primary,
+html.theme-dark .text-primary {
+    color: #38bdf8 !important;
+}
+
+body.theme-dark .text-info,
+html.theme-dark .text-info {
+    color: #22d3ee !important;
+}
+
+body.theme-dark .text-success,
+html.theme-dark .text-success {
+    color: #4ade80 !important;
+}
+
+body.theme-dark .text-warning,
+html.theme-dark .text-warning {
+    color: #fbbf24 !important;
+}
+
+body.theme-dark .text-danger,
+html.theme-dark .text-danger {
+    color: #f87171 !important;
+}
+
+body.theme-dark small.text-muted,
+html.theme-dark small.text-muted,
+body.theme-dark .small.text-muted,
+html.theme-dark .small.text-muted {
+    color: #cbd5e1 !important;
+}
+
+body.theme-dark i.text-muted,
+html.theme-dark i.text-muted {
+    color: #94a3b8 !important;
+}
+
+/* Badges y Contenedores Livianos */
+body.theme-dark .badge-light,
+html.theme-dark .badge-light {
+    background-color: #222632 !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #3b4254 !important;
+}
+
+body.theme-dark .badge-light.border,
+html.theme-dark .badge-light.border {
+    border-color: #3b4254 !important;
+}
+
+body.theme-dark .badge-secondary,
+html.theme-dark .badge-secondary {
+    background-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+
+body.theme-dark .border,
+html.theme-dark .border {
+    border-color: var(--dark-border-color) !important;
+}
+
+body.theme-dark .bg-light,
+html.theme-dark .bg-light {
+    background-color: #1a1e28 !important;
+    color: #e2e8f0 !important;
+}
+
+body.theme-dark .bg-white,
+html.theme-dark .bg-white {
+    background-color: var(--dark-bg-card) !important;
+    color: #e2e8f0 !important;
 }
 
 body.theme-dark hr {
@@ -710,7 +1059,9 @@ body.theme-dark .right-sidebar .nav-tabs .nav-link.active {
     border-color: #2d3343 #2d3343 #181a20 !important;
 }
 
-/* Editores WYSIHTML5 en Drawers */
+/* Editores WYSIHTML5 Globales y en Drawers */
+body.theme-dark .wysihtml5-toolbar,
+html.theme-dark .wysihtml5-toolbar,
 body.theme-dark .right-sidebar .wysihtml5-toolbar {
     background: #222632 !important;
     border-color: #3b4254 !important;
@@ -718,21 +1069,63 @@ body.theme-dark .right-sidebar .wysihtml5-toolbar {
     border-radius: 4px 4px 0 0 !important;
 }
 
+body.theme-dark .wysihtml5-toolbar .btn,
+html.theme-dark .wysihtml5-toolbar .btn,
 body.theme-dark .right-sidebar .wysihtml5-toolbar .btn {
     background-color: #2d3343 !important;
     border-color: #3b4254 !important;
     color: #f1f5f9 !important;
 }
 
+body.theme-dark .wysihtml5-toolbar .btn:hover,
+html.theme-dark .wysihtml5-toolbar .btn:hover,
 body.theme-dark .right-sidebar .wysihtml5-toolbar .btn:hover {
     background-color: #3b4254 !important;
     color: #38bdf8 !important;
 }
 
+body.theme-dark .wysihtml5-toolbar .dropdown-menu,
+html.theme-dark .wysihtml5-toolbar .dropdown-menu {
+    background-color: #181a20 !important;
+    border-color: #3b4254 !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6) !important;
+}
+
+body.theme-dark .wysihtml5-toolbar .dropdown-item,
+html.theme-dark .wysihtml5-toolbar .dropdown-item {
+    color: #e2e8f0 !important;
+}
+
+body.theme-dark .wysihtml5-toolbar .dropdown-item:hover,
+html.theme-dark .wysihtml5-toolbar .dropdown-item:hover {
+    background-color: #242938 !important;
+    color: #38bdf8 !important;
+}
+
+body.theme-dark .wysihtml5-sandbox,
+html.theme-dark .wysihtml5-sandbox,
 body.theme-dark .right-sidebar .wysihtml5-sandbox {
     background: #181a20 !important;
     border-color: #3b4254 !important;
     color: #f1f5f9 !important;
+}
+
+/* Cola de Quemado y Estudios DICOM */
+body.theme-dark .study-patient-name,
+html.theme-dark .study-patient-name {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+
+body.theme-dark .study-desc,
+html.theme-dark .study-desc {
+    color: #cbd5e1 !important;
+}
+
+body.theme-dark .study-meta,
+html.theme-dark .study-meta {
+    color: #94a3b8 !important;
 }
 
 /* Soporte Global para Select2 (en Drawers y Vistas) */
@@ -804,6 +1197,54 @@ body.theme-dark .select2-container--default .select2-results__option[aria-select
 .btn-guardar-estudio:hover:not(:disabled),
 .btn-notificar-estudio:hover:not(:disabled) {
     box-shadow: 0 4px 14px rgba(0, 188, 212, 0.25);
+}
+
+/* Selector de Emojis en Modo Oscuro */
+body.theme-dark .emoji-picker-dropdown,
+html.theme-dark .emoji-picker-dropdown {
+    background: #181a20 !important;
+    border: 1px solid #3b4254 !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6) !important;
+}
+
+body.theme-dark .emoji-picker-dropdown .emoji-btn:hover,
+html.theme-dark .emoji-picker-dropdown .emoji-btn:hover {
+    background: #242938 !important;
+}
+
+/* Modales y Botón Cerrar en Modo Oscuro */
+body.theme-dark .modal-content,
+html.theme-dark .modal-content {
+    background-color: var(--dark-bg-card) !important;
+    color: var(--dark-text-main) !important;
+    border: 1px solid var(--dark-border-color) !important;
+}
+
+body.theme-dark .modal-header,
+html.theme-dark .modal-header,
+body.theme-dark .modal-footer,
+html.theme-dark .modal-footer {
+    background-color: var(--dark-bg-card-header) !important;
+    border-color: var(--dark-border-color) !important;
+}
+
+body.theme-dark .modal-title,
+html.theme-dark .modal-title {
+    color: #f8fafc !important;
+    font-weight: 600;
+}
+
+body.theme-dark .modal-header .close,
+html.theme-dark .modal-header .close {
+    color: #cbd5e1 !important;
+    text-shadow: none !important;
+    opacity: 0.8;
+}
+
+body.theme-dark .modal-header .close:hover,
+html.theme-dark .modal-header .close:hover {
+    color: #ffffff !important;
+    opacity: 1;
 }
 
 

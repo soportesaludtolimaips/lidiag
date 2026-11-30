@@ -1398,9 +1398,19 @@ onBeforeUnmount(() => {
     color: #2b3035;
 }
 
+:global(body.theme-dark) .paciente-nombre,
+:global(html.theme-dark) .paciente-nombre {
+    color: #ffffff !important;
+}
+
 .examen-titulo {
     font-size: 12.5px;
     color: #2b3035;
     line-height: 1.25;
+}
+
+:global(body.theme-dark) .examen-titulo,
+:global(html.theme-dark) .examen-titulo {
+    color: #f1f5f9 !important;
 }
 </style>
