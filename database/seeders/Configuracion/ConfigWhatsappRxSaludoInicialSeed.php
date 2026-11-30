@@ -1,0 +1,72 @@
+<?php
+
+namespace Database\Seeders\Configuracion;
+
+use App\Models\Configuracion\ConfigWhatsapp;
+use Database\Seeders\ConfigRecomendacionProductoSeeder;
+use Illuminate\Database\Seeder;
+
+class ConfigWhatsappRxSaludoInicialSeed extends Seeder
+{
+    /**
+     * Run the database seeds.
+     * Centralizado e integrado en ConfigRecomendacionProductoSeeder (fuente canónica).
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-11
+     */
+    public function run(): void
+    {
+
+        $items = [
+            [
+                'sede_id' => 1,
+                'servicio_id' => 2,
+                'recomendacion' => "ESTIMADO USUARIO
+Para solicitar cita resonancia tomografía, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
+SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
+            ],
+            [
+                'sede_id' => 1,
+                'servicio_id' => 2,
+                'recomendacion' => "ESTIMADO USUARIO
+Para solicitar cita resonancia magnética, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
+SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
+            ],
+            [
+                'sede_id' => 1,
+                'servicio_id' => 3,
+                'recomendacion' => "ESTIMADO USUARIO
+Para solicitar cita de radiografía, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
+SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
+            ],
+            [
+                'sede_id' => 1,
+                'servicio_id' => 5,
+                'recomendacion' => "ESTIMADO USUARIO
+Para solicitar cita de mamografía, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
+SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
+            ],
+            [
+                'sede_id' => 1,
+                'servicio_id' => 6,
+                'recomendacion' => "ESTIMADO USUARIO
+Para solicitar cita parituclar, por favor enviar foto legible de la orden del examen, escribir nombre completo. numero de documento.
+SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
+            ],
+        ];
+
+        foreach ($items as $item) {
+            ConfigWhatsapp::updateOrCreate(
+                ['sede_id' => $item['sede_id'], 'servicio_id' => $item['servicio_id']],
+                [
+                    'sede_id' => $item['sede_id'],
+                    'servicio_id' => $item['servicio_id'],
+                    'recomendacion' => $item['recomendacion'],
+                    'estado' => true,
+                ]
+            );
+        }
+    }
+}
