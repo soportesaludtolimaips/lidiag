@@ -157,8 +157,9 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                 ->values()
                 ->all();
             $facturasSahi = $this->obtenerMapaFacturasSahi($atencionIds);
+            $citasSahi = $this->obtenerMapaCitasSahi($atencionIds);
 
-            $ecografias = $rawRows->map(function ($row) use ($tarifas, $facturasSahi) {
+            $ecografias = $rawRows->map(function ($row) use ($tarifas, $facturasSahi, $citasSahi) {
                 $row->nombre_paciente = $this->formatearNombrePaciente(
                     $row->paciente_nombres ?? null,
                     $row->paciente_seg_nom ?? null,
@@ -180,6 +181,14 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     $keyCupsFact = $codCups !== "" ? "{$atencionStr}|{$codCups}" : "";
                     $row->num_factura_sahi = ($keyCupsFact !== "" ? ($facturasSahi["por_cups"][$keyCupsFact] ?? null) : null)
                         ?? ($facturasSahi["por_atencion"][$atencionStr] ?? null);
+
+                    $infoCita = $citasSahi[$atencionStr] ?? null;
+                    if (empty($row->fec_cita_sahi) && ! empty($infoCita["fec_cita"])) {
+                        $row->fec_cita_sahi = $infoCita["fec_cita"];
+                    }
+                    if (empty($row->fec_regis_cita_sahi) && ! empty($infoCita["fec_reg"])) {
+                        $row->fec_regis_cita_sahi = $infoCita["fec_reg"];
+                    }
                 } else {
                     $row->num_factura_sahi = null;
                 }
@@ -467,5 +476,86 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
         }
 
         return ["por_cups" => $porCups, "por_atencion" => $porAtencion];
+    }
+
+    /**
+     * Consulta y mapea en lote la Fecha Cita y Fecha Registro asociadas a cada atención desde SAHI (SQL Server).
+     *
+     * Flujo del proceso:
+     * 1. Consulta la tabla de citas (`citCita`) filtrando por `Idatencion` para obtener `FecCita` y `Feccita_reg`.
+     * 2. Como fallback para atenciones sin cita agendada en `citCita`, consulta `admAtencion` para rescatar `FecIngreso`.
+     * 3. Retorna un mapa indexado por `atencion_id` con formato consistente de fechas.
+     *
+     * @param  array<int, int>  $atencionIds  Lista de identificadores de atención numéricos.
+     * @return array<string, array{fec_cita: ?string, fec_reg: ?string}> Mapa indexado por `atencion_id`.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    protected function obtenerMapaCitasSahi(array $atencionIds): array
+    {
+        $mapaCitas = [];
+
+        if (empty($atencionIds)) {
+            return $mapaCitas;
+        }
+
+        try {
+            foreach (array_chunk($atencionIds, 500) as $chunk) {
+                // 1. Priorizar tabla citCita (cita agendada con fecha de asignación y fecha de registro)
+                $citas = DB::connection("sqlsrv")
+                    ->table("citCita")
+                    ->whereIn("Idatencion", $chunk)
+                    ->select("Idatencion", "FecCita", "Feccita_reg")
+                    ->orderByDesc("IdCita")
+                    ->get();
+
+                foreach ($citas as $c) {
+                    $atencionKey = trim((string) $c->Idatencion);
+                    if ($atencionKey === "" || isset($mapaCitas[$atencionKey])) {
+                        continue;
+                    }
+
+                    $fecCitaStr = ! empty($c->FecCita) ? Carbon::parse($c->FecCita)->format("Y-m-d H:i:s") : null;
+                    $fecRegStr = ! empty($c->Feccita_reg) ? Carbon::parse($c->Feccita_reg)->format("Y-m-d H:i:s") : null;
+
+                    $mapaCitas[$atencionKey] = [
+                        "fec_cita" => $fecCitaStr,
+                        "fec_reg" => $fecRegStr,
+                    ];
+                }
+
+                // 2. Fallback con admAtencion (ingreso asistencial directo a urgencias/hospitalización)
+                $faltantes = array_values(array_filter($chunk, static fn (int $id): bool => ! isset($mapaCitas[(string) $id])));
+                if (! empty($faltantes)) {
+                    $atenciones = DB::connection("sqlsrv")
+                        ->table("admAtencion")
+                        ->whereIn("IdAtencion", $faltantes)
+                        ->select("IdAtencion", "FecIngreso")
+                        ->get();
+
+                    foreach ($atenciones as $a) {
+                        $atencionKey = trim((string) $a->IdAtencion);
+                        if ($atencionKey === "" || isset($mapaCitas[$atencionKey])) {
+                            continue;
+                        }
+
+                        $fecIngresoStr = ! empty($a->FecIngreso) ? Carbon::parse($a->FecIngreso)->format("Y-m-d H:i:s") : null;
+
+                        $mapaCitas[$atencionKey] = [
+                            "fec_cita" => $fecIngresoStr,
+                            "fec_reg" => null,
+                        ];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning("ProduccionDetalladaEcografiasExport.obtenerMapaCitasSahi unavailable", [
+                "error" => $e->getMessage(),
+            ]);
+        }
+
+        return $mapaCitas;
     }
 }

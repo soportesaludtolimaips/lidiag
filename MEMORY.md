@@ -37,6 +37,18 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Rescate de Fecha Cita y Fecha Registro en Reporte de Producción de Ecografías (`ProduccionDetalladaEcografiasExport.php`):**
+  - **Diagnóstico:** En la base de datos local de LIDiag (`ecografias`), las columnas `fec_cita_sahi` y `fec_regis_cita_sahi` se encontraban en `NULL` (0/44 registros con valor) debido a que en el momento de la admisión o sincronización no se persistían dichas fechas. Como consecuencia, las columnas `Fecha Cita` (columna `B`) y `Fecha Registro` (columna `C`) en la hoja Excel `Detalle Ecografías` (`ProduccionDetalladaEcografiasDetalleSheet.php`) se mostraban vacías o con `"N/A"`.
+  - **Solución Implementada:**
+    * **Exportador ([`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php)):**
+      - Se implementó el método protegido `obtenerMapaCitasSahi(array $atencionIds)` que consulta en bloque a SAHI (`sqlsrv`, chunks de 500).
+      - Prioriza la tabla `citCita` cruzando por `Idatencion` para obtener la fecha programada de la cita (`FecCita`) y la fecha en que se registró la cita en SAHI (`Feccita_reg`).
+      - Si una atención proviene de urgencias/hospitalización y no tiene cita previa en `citCita`, realiza fallback defensivo sobre `admAtencion.FecIngreso` asignándola a `fec_cita_sahi`.
+      - Se integró el mapa en `getData()` para hidratar defensivamente `$row->fec_cita_sahi` y `$row->fec_regis_cita_sahi` cuando en la base local vienen vacías.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test app\Exports\ProduccionDetalladaEcografiasExport.php` `passed` limpio.
+    * Prueba real con los 15 registros de producción de ecografías: el 100% (14/14 con atención numérica) resolvió su fecha de cita de SAHI (ej. citas programadas con fecha y fecha de registro como `Atención 7042715`: `2026-11-30 09:30:00` / registro `2026-11-29 11:49:06`, y atenciones de ingreso asistencial directo con `FecIngreso` como `Atención 7042193`: `2026-11-29 00:03:00`).
+
 - [x] **2026-11-30 — Nuevas Columnas en Reporte de Producción de Ecografías (`Valor Producto`, `Número Factura SAHI`, `Sexo` y `Edad`):**
   - **Diagnóstico:** Ni `ecografias_productos` ni `config_productos` tenían columna `val_produc`, por lo que `EcografiaService::create()` descartaba el valor recibido de SAHI/Particular (`ValProduc`). Asimismo, el reporte de producción de ecografías ([`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php)) no incluía el valor del procedimiento, el número de factura de SAHI (`facFactura.NumFactura`), ni el sexo y la edad del paciente (`pacientes.sexo`, `pacientes.fec_naci`).
   - **Solución Implementada:**
