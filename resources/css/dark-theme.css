@@ -632,18 +632,86 @@ body.theme-dark .modal-footer {
 }
 
 /* Nav tabs */
-body.theme-dark .nav-tabs {
+body.theme-dark .nav-tabs,
+html.theme-dark .nav-tabs {
     border-bottom-color: var(--dark-border-color) !important;
 }
 
-body.theme-dark .nav-tabs .nav-link {
+body.theme-dark .nav-tabs .nav-link,
+html.theme-dark .nav-tabs .nav-link {
     color: #94a3b8 !important;
 }
 
-body.theme-dark .nav-tabs .nav-link.active {
+body.theme-dark .nav-tabs .nav-link.active,
+html.theme-dark .nav-tabs .nav-link.active {
     background-color: var(--dark-bg-card) !important;
     color: #38bdf8 !important;
     border-color: var(--dark-border-color) var(--dark-border-color) transparent !important;
+}
+
+/* Custom tabs (AdminWrap / Bootstrap) */
+body.theme-dark .customtab li a.nav-link,
+html.theme-dark .customtab li a.nav-link {
+    color: #94a3b8 !important;
+    border-bottom: 2px solid transparent !important;
+}
+
+body.theme-dark .customtab li a.nav-link:hover,
+html.theme-dark .customtab li a.nav-link:hover {
+    color: #f1f5f9 !important;
+    border-bottom: 2px solid #38bdf8 !important;
+}
+
+body.theme-dark .customtab li a.nav-link.active,
+html.theme-dark .customtab li a.nav-link.active {
+    border-bottom: 2px solid #38bdf8 !important;
+    color: #38bdf8 !important;
+    background-color: transparent !important;
+}
+
+/* List Groups y List-Group-Items Globales (Dark Mode) */
+body.theme-dark .list-group,
+html.theme-dark .list-group {
+    background-color: transparent !important;
+}
+
+body.theme-dark .list-group-item,
+html.theme-dark .list-group-item {
+    background-color: transparent !important;
+    border-color: var(--dark-border-color) !important;
+    color: var(--dark-text-main) !important;
+}
+
+body.theme-dark .list-group:not(.list-group-flush) .list-group-item,
+html.theme-dark .list-group:not(.list-group-flush) .list-group-item {
+    background-color: var(--dark-bg-card) !important;
+}
+
+body.theme-dark .list-group-item-action,
+html.theme-dark .list-group-item-action {
+    color: var(--dark-text-main) !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body.theme-dark .list-group-item-action:hover,
+html.theme-dark .list-group-item-action:hover,
+body.theme-dark .list-group-item-action:focus,
+html.theme-dark .list-group-item-action:focus {
+    background-color: rgba(56, 189, 248, 0.08) !important;
+    color: #ffffff !important;
+}
+
+body.theme-dark .list-group-item.active,
+html.theme-dark .list-group-item.active {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+}
+
+body.theme-dark .list-group-item.disabled,
+html.theme-dark .list-group-item.disabled {
+    background-color: transparent !important;
+    color: #64748b !important;
 }
 
 /* Footer */

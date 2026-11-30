@@ -37,6 +37,48 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Funcionalidad de Cambiar Forma de Recaudo en Ecografías Admisionadas:**
+  - **Diagnóstico y Contexto:**
+    * En `https://lidiag.com/ecografias.admisionadas` se requería permitir cambiar la forma de recaudo de cualquier ecografía admisionada (Particular, Cortesía o Por Atención) para habilitar o restringir su envío a SAHI o portal paciente.
+  - **Solución Implementada:**
+    * **Backend:**
+      - FormRequest [`EcografiaCambiarRecaudoRequest.php`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/EcografiaCambiarRecaudoRequest.php) validando `tipo_recaudo_id`.
+      - Servicio [`EcografiaService.php`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php): método `cambiarTipoRecaudo(int $id, int $tipoRecaudoId)` que actualiza `ecografias.tipo_recaudo_id` y recarga la relación `tipoRecaudo`.
+      - Controlador [`EcografiaController.php`](file:///c:/laragon/www/lidiag/app/Http/Controllers/Ecografias/EcografiaController.php) y ruta `POST /api/ecografia-cambiar-recaudo/{id}` en [`routes/api_ecografias.php`](file:///c:/laragon/www/lidiag/routes/api_ecografias.php) protegida con permiso `ecografias.admision`.
+    * **Frontend ([`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue)):**
+      - Columna 4 "Recaudo": Badge interactivo con cursor pointer, tooltip y `@click="abrirModalCambiarRecaudo(item)"`.
+      - Columna 10 "Acciones": Botón nativo `btn-outline-warning btn-sm` con `<i class="fa fa-money"></i>` para abrir el modal.
+      - Modal nativo Bootstrap 4 `modalRecaudoVisible`: muestra resumen del paciente (documento, atención, examen), selector del nuevo tipo de recaudo y alerta dinámica explicando si transmite a SAHI (`envia_sahi = 1`) o es exclusivo del portal paciente (`envia_sahi = 0`).
+      - Actualización reactiva inmediata en la tabla y redibujado seguro de DataTables.
+  - **Verificaciones:** `pint.bat` passed, `npx eslint` 0 errores y `npm run build` compilado en 1.50s.
+
+- [x] **2026-11-30 — Homologación Completa y Anti-Caché en Reportes PDF de Ecografía (Admisiones vs Admisionadas):**
+  - **Diagnóstico y Causa Raíz:**
+    * En `https://lidiag.test/ecografias.admisiones`, al generar el reporte PDF salía el cuerpo del informe en blanco (sin lectura ni opinión), mientras que en `ecografias.admisionadas` salía la lectura pero faltaba la opinión.
+    * Además, el visor de PDF integrado de Chrome/Edge cacheaba la URL `.../ECOGRAFIA-ECOGRAFIA-1110262059-DANA-ISABEL-PRADA-DIAZ.pdf`, mostrando el documento antiguo en blanco al reintentar la apertura.
+  - **Solución Implementada:**
+    * **`EcografiaService.php` (`filtarEcografias`):** Se añadieron `'ep.opinion'` y `'p.cod_cups'` al `select()` para garantizar que la opinión clínica y el código CUPS siempre viajen al frontend.
+    * **`PlantillaEcografiaService.php`:** Rescate defensivo robusto de `lectura`, `opinion`, `fechor_lectura` y `nom_produc` cruzando por `cod_cups` o tomando el producto con contenido de la ecografía si el payload no los especifica.
+    * **Frontend (`admisionarComponent.vue` y `ecografiasAdmisionadasComponent.vue`):** En `imprimirReporte()`, se agregó el parámetro anti-caché `${sep}t=${Date.now()}` a la URL de apertura en `window.open` para forzar al visor del navegador a renderizar siempre el PDF recién generado.
+  - **Verificaciones:** `pint.bat` passed, `npx eslint` 0 errores, `npm run build` compilado exitosamente.
+
+- [x] **2026-11-30 — Corrección de TypeError en `ConfigProductoController::show()` por Llamada a `/api/config-productos/todos`:**
+  - **Diagnóstico y Causa Raíz:**
+    * El backend arrojaba error 500: `App\Http\Controllers\Configuracion\ConfigProductoController::show(): Argument #1 ($id) must be of type int, string given`.
+    * En [`rx/admisionarComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/rx/admisionarComponent.vue#L1514), la función `cargarCatalogos()` realizaba `axios.get("/api/config-productos/todos", { params: { modulo_id: 1 } })` y `axios.get("/api/config-tipos-documento")`.
+    * En [`routes/api_configuracion.php`](file:///c:/laragon/www/lidiag/routes/api_configuracion.php), `Route::resource('/config-productos')` capturaba `/config-productos/todos` como el parámetro de ruta `{config_producto}`, pasando el string `'todos'` al método `show(int $id)` que requería estrictamente un entero.
+  - **Solución Implementada:**
+    * **Backend ([`ConfigProductoService.php`](file:///c:/laragon/www/lidiag/app/Services/Configuracion/ConfigProductoService.php)):** Se actualizó `all(?int $moduloId = null)` para soportar filtrado opcional por `modulo_id`.
+    * **Backend ([`ConfigProductoController.php`](file:///c:/laragon/www/lidiag/app/Http/Controllers/Configuracion/ConfigProductoController.php)):**
+      - `index(Request $request)` recibe la petición y propaga `modulo_id` al servicio.
+      - Se creó el método `todos(Request $request)` que delega directamente a `index($request)`.
+      - Se añadió `todos` a las excepciones de Sanctum (`except(['index', 'show', 'todos'])`).
+      - En `show(mixed $id)` se valida `is_numeric($id)`, retornando `404` en lugar de un `TypeError 500` no controlado ante strings no numéricos.
+    * **Rutas ([`api_configuracion.php`](file:///c:/laragon/www/lidiag/routes/api_configuracion.php)):** Se registró explícitamente `Route::get('/config-productos/todos')` antes del resource y se añadió la restricción `where(['config_producto' => '[0-9]+'])`.
+    * **Frontend ([`rx/admisionarComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/rx/admisionarComponent.vue)):** Se corrigieron las rutas en `cargarCatalogos()` hacia `/api/config-tipos-documentos/listar/activos` y `/api/config-productos`.
+  - **Verificaciones:**
+    * Sintaxis PHP 8.4 (`-l`) y prueba unitaria funcional (`test_config_productos.php`) exitosa con 5/5 casos aprobados (incluyendo filtrado por `modulo_id = 1` y fallback 404).
+    * ESLint verificado con 0 errores y compilación Vite (`npm run build`) exitosa en 1.52s.
 - [x] **2026-11-30 — Corrección de Columna en Eliminación de Esquemas de Ecografía en SAHI (Error 42S22):**
   - **Diagnóstico y Causa Raíz:**
     * Al intentar eliminar una ecografía enviada a SAHI desde el módulo de Ecografías Admisionadas, SQL Server arrojaba el error:
@@ -103,6 +145,21 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * ESLint pasó con 0 errores y 0 advertencias en `admisionarComponent.vue`.
     * `npm run build` ejecutado exitosamente con Vite.
     * Prueba funcional con `test_editword.php` en PHP 8.4 generando el PDF para la ecografía 16 con el Dr. Álvaro Enrique Fossi Delgado (C.C. 79554448, Reg. 00437) y su firma digitalizada.
+- [x] **2026-11-30 — Corrección de Modo Oscuro en List Groups y Reportes de Producción (`dark-theme.css`, `reporteProduccionComponent.vue`):**
+  - **Diagnóstico y Causa Raíz:**
+    * En el módulo `/reportes-produccion`, los ítems de selección de reportes utilizaban la clase `.list-group-item` y `.list-group-item-action`.
+    * En [`dark-theme.css`](file:///c:/laragon/www/lidiag/resources/css/dark-theme.css), `.list-group-item` sólo estaba contemplado dentro de `.right-sidebar .list-group-item`. En páginas regulares fuera del right-sidebar, aplicaba el estilo por defecto de Bootstrap 4 (`background-color: #fff`). Dado que las reglas globales de contraste oscurecían el fondo de las tarjetas a `#181a20` y coloreaban el texto `.text-dark` a blanco (`#f8fafc`), los ítems se visualizaban como cajas blancas deslumbrantes con texto pálido ilegible.
+    * Las pestañas `.nav-tabs.customtab` de AdminWrap tampoco contaban con adaptación completa en tema oscuro para el borde inferior activo y hovers.
+  - **Solución Implementada:**
+    * **Hoja Global [`dark-theme.css`](file:///c:/laragon/www/lidiag/resources/css/dark-theme.css):**
+      - Estilos globales para `.list-group`, `.list-group-item` y `.list-group-item-action`: fondo transparente (`transparent !important`) para flush e integración sobre tarjetas, borde sutil (`var(--dark-border-color)`), hover con fondo translúcido cyan (`rgba(56, 189, 248, 0.08)`) y texto blanco puro `#ffffff`.
+      - Soporte para `.list-group:not(.list-group-flush) .list-group-item` con fondo `var(--dark-bg-card)` y estados `.active` y `.disabled`.
+      - Soporte global para pestañas AdminWrap `.customtab` (`body.theme-dark .customtab li a.nav-link.active` con borde inferior `#38bdf8` y hover `#f1f5f9`).
+    * **Componente [`reporteProduccionComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/reportes/reporteProduccionComponent.vue):**
+      - Ajustados estilos de padding, border-radius sutil (`4px`) y separación para `.list-group-item-action` con transiciones suaves en hover.
+  - **Verificaciones:**
+    * ESLint verificado con 0 errores y 0 advertencias ✅.
+    * Compilación Vite de producción (`npm run build`) exitosa en 1.62s ✅.
 - [x] **2026-11-30 — Optimización Global de Contraste en Modo Oscuro (Toda la Aplicación):**
   - **Diagnóstico y Causa Raíz:**
     * Al activar el modo oscuro global (`theme-dark`), las utilidades tipográficas de Bootstrap 4 como `.text-dark` (`#343a40 !important`) y `.text-muted` (`#6c757d !important`) carecían de una regla global sobrescrita en [`dark-theme.css`](file:///c:/laragon/www/lidiag/resources/css/dark-theme.css) (sólo existían dentro de `.right-sidebar`), provocando que los nombres de pacientes, fechas de ingreso, exámenes/productos y administradoras de salud se mostraran en un gris casi negro ilegible contra el fondo oscuro (`#181a20` / `#0f1117`).

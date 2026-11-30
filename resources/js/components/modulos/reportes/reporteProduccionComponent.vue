@@ -4126,3 +4126,17 @@ useKeyboardShortcuts({
     },
 });
 </script>
+
+<style scoped>
+.list-group-item-action {
+    border-radius: 4px;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    margin-bottom: 2px;
+    transition: background-color 0.15s ease;
+}
+
+.list-group-item-action:hover {
+    background-color: rgba(56, 189, 248, 0.08);
+}
+</style>
