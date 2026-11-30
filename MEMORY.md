@@ -37,6 +37,14 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Nombre Completo del Paciente en Reporte de Producción de Ecografías (`ProduccionDetalladaEcografiasExport`):**
+  - **Diagnóstico:** [`ProduccionDetalladaEcografiasExport::getData()`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php#L101-L135) consultaba únicamente `p.nombres as nombre_paciente`, omitiendo `p.seg_nom`, `p.pri_ape` y `p.seg_ape`. Además, en `pacientes` conviven registros separados (SAHI/Ecografías) con registros legados/DICOM que ya contienen el nombre completo (e incluso separadores `^`) dentro de `nombres`.
+  - **Solución Implementada:**
+    * [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php): seleccionados `paciente_nombres`, `paciente_seg_nom`, `paciente_pri_ape` y `paciente_seg_ape`, añadiendo `formatearNombrePaciente()` para limpiar separadores `^`/espacios, evitar duplicaciones en registros legados/DICOM compuestos y concatenar los 4 segmentos en el formato separado estándar.
+    * [`ProduccionDetalladaEcografiasDetalleSheet.php`](file:///c:/laragon/www/lidiag/app/Exports/Sheets/ProduccionDetalladaEcografiasDetalleSheet.php#L161): ampliado el ancho de la columna `I` (`Nombre Paciente`) de `30` a `35`.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test` `passed` en ambos archivos.
+    * Prueba funcional sobre `ProduccionDetalladaEcografiasExport('2026-01-01', '2026-12-31', null, null, null)`: los 15 registros reales muestran nombre completo sin duplicaciones ni `^`; 5/5 casos borde aprobados; `Excel::raw(..., Excel::XLSX)` generó `16,837` bytes sin errores.
 - [x] **2026-11-30 — Funcionalidad de Cambiar Forma de Recaudo en Ecografías Admisionadas:**
   - **Diagnóstico y Contexto:**
     * En `https://lidiag.com/ecografias.admisionadas` se requería permitir cambiar la forma de recaudo de cualquier ecografía admisionada (Particular, Cortesía o Por Atención) para habilitar o restringir su envío a SAHI o portal paciente.

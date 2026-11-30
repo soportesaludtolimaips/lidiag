@@ -119,7 +119,10 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     "u_reg.name as quien_registro",
                     "u_med.name as medico",
                     "p.num_docu as documento_paciente",
-                    "p.nombres as nombre_paciente",
+                    "p.nombres as paciente_nombres",
+                    "p.seg_nom as paciente_seg_nom",
+                    "p.pri_ape as paciente_pri_ape",
+                    "p.seg_ape as paciente_seg_ape",
                     "cp.cod_cups",
                     "cp.nom_produc",
                     "cas.nom_admin_salud as eps",
@@ -132,7 +135,17 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     "ep.opinion"
                 )
                 ->orderByDesc("ep.fechor_lectura")
-                ->get();
+                ->get()
+                ->map(function ($row) {
+                    $row->nombre_paciente = $this->formatearNombrePaciente(
+                        $row->paciente_nombres ?? null,
+                        $row->paciente_seg_nom ?? null,
+                        $row->paciente_pri_ape ?? null,
+                        $row->paciente_seg_ape ?? null
+                    );
+
+                    return $row;
+                });
         } catch (\Throwable $e) {
             Log::error("ProduccionDetalladaEcografiasExport.getData failed", [
                 "error" => $e->getMessage(),
@@ -155,5 +168,53 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
     public function collection(): Collection
     {
         return $this->getData();
+    }
+
+    /**
+     * Formatea el nombre completo del paciente tolerando registros separados (nombres, seg_nom, pri_ape, seg_ape)
+     * y registros legados/DICOM que ya incluyen apellidos y separadores '^' dentro de `nombres`.
+     *
+     * Flujo del proceso:
+     * 1. Normaliza cada segmento reemplazando '^' por espacio y colapsando espacios múltiples.
+     * 2. Detecta si `nombres` ya es compuesto e incluye el primer apellido para evitar duplicaciones.
+     * 3. Si `nombres` coincide exactamente con los apellidos y existe segundo nombre, lo concatena al final.
+     * 4. Para el formato estándar separado, concatena las partes no vacías en orden natural.
+     *
+     * @param  string|null  $nombres  Primer nombre o cadena completa heredada.
+     * @param  string|null  $segNom  Segundo nombre.
+     * @param  string|null  $priApe  Primer apellido.
+     * @param  string|null  $segApe  Segundo apellido.
+     *
+     * @returns string Nombre completo normalizado o "N/A" si todos los campos están vacíos.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-11-30
+     */
+    protected function formatearNombrePaciente(?string $nombres, ?string $segNom, ?string $priApe, ?string $segApe): string
+    {
+        $limpiar = static function (?string $valor): string {
+            $texto = str_replace("^", " ", (string) $valor);
+
+            return trim((string) preg_replace('/\s+/', " ", $texto));
+        };
+
+        $nom = $limpiar($nombres);
+        $seg = $limpiar($segNom);
+        $ap1 = $limpiar($priApe);
+        $ap2 = $limpiar($segApe);
+
+        if ($nom !== "" && $ap1 !== "" && str_contains($nom, " ") && preg_match("/(?:^|\s)".preg_quote($ap1, "/")."(?:\s|$)/iu", $nom)) {
+            $soloApellidos = trim(implode(" ", array_filter([$ap1, $ap2])));
+            if ($soloApellidos !== "" && mb_strtolower($nom) === mb_strtolower($soloApellidos) && $seg !== "") {
+                return trim("{$nom} {$seg}");
+            }
+
+            return $nom;
+        }
+
+        $partes = array_values(array_filter([$nom, $seg, $ap1, $ap2], static fn (string $p): bool => $p !== ""));
+
+        return ! empty($partes) ? implode(" ", $partes) : "N/A";
     }
 }

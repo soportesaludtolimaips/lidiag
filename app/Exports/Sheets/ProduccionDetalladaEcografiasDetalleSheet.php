@@ -158,7 +158,7 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
             "F" => 20,
             "G" => 25,
             "H" => 20,
-            "I" => 30,
+            "I" => 35,
             "J" => 12,
             "K" => 30,
             "L" => 25,
