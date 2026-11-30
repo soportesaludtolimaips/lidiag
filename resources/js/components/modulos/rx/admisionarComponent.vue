@@ -285,7 +285,9 @@
                                                     class="badge badge-light border text-muted mr-2"
                                                     style="font-size: 11px"
                                                 >
-                                                    Valor: ${{ formatoMoneda(item.ValProduc) }}
+                                                    Valor: ${{
+                                                        formatoMoneda(calcularValorTotal(item))
+                                                    }}
                                                 </span>
                                                 <small
                                                     v-if="item.CodProducto"
@@ -309,7 +311,7 @@
                                             class="text-center align-middle font-weight-bold"
                                             style="font-size: 13px"
                                         >
-                                            {{ item.Cantidad || 1 }}
+                                            {{ formatearCantidad(item.Cantidad) }}
                                         </td>
 
                                         <!-- 5. Aseguramiento / EPS + Contrato + Plan -->
@@ -1004,7 +1006,7 @@
 
 <script setup>
 import { nextTick, onMounted, ref } from "vue";
-import { formatoMoneda } from "@/helpers/funciones.js";
+import { calcularValorTotal, formatearCantidad, formatoMoneda } from "@/helpers/funciones.js";
 import { alertError, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";

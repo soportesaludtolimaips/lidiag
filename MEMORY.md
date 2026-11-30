@@ -37,6 +37,26 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-11-30 — Cálculo de Valor Total por Cantidad y Formato Monetario sin Decimales en Admisiones de Ecografía y RX:**
+  - **Diagnóstico y Causa Raíz:**
+    * En `https://lidiag.test/ecografias.admisiones` (ej. documento `65694049`, atención `7043141`), un producto con cantidad `2` (`DUPLEX SCANNING`) mostraba el valor unitario `407800,0` con formato regional crudo y residuo decimal, en vez de calcular el valor total (`Cantidad * ValProduc = $ 815.600`).
+    * La función `formatoMoneda` en `resources/js/helpers/funciones.js` utilizaba `Intl.NumberFormat` con `style: "currency"`, duplicando el prefijo `$` en las plantillas Vue (`Valor: ${{ formatoMoneda(...) }}` $\rightarrow$ `Valor: $$ 407.800`) y no redondeaba ni normalizaba cadenas con separador decimal por coma (`407800,0` generaba `NaN` o mantenía decimales).
+    * La columna de cantidad renderizaba el valor textual de SAHI (`2.0`) en lugar del entero formateado (`2`).
+  - **Solución Implementada:**
+    * **`resources/js/helpers/funciones.js`:**
+      - Se implementó `parsearNumero(valor)` para normalizar textos numéricos, comas y puntos a flotante puro.
+      - Se refactorizó `formatoMoneda(value)` para redondear (`Math.round`), remover cualquier decimal y formatear con separador de miles colombiano (`es-CO`) sin anteponer el signo `$` (evitando duplicaciones en las plantillas).
+      - Se agregaron las funciones auxiliares `calcularValorTotal(item)` (`ValProduc * Cantidad`) y `formatearCantidad(cantidad)` (elimina `.0` innecesario en enteros).
+    * **`admisionarComponent.vue` (Ecografías):**
+      - Columna 3 (Examen / Procedimiento): Ahora renderiza `Valor: ${{ formatoMoneda(calcularValorTotal(item)) }}` ($815.600 para cantidad 2).
+      - Columna 4 (Cantidad): Renderiza `{{ formatearCantidad(item.Cantidad) }}` (`2`).
+      - Modal de admisión: `step="1"` en campo de valor, normalización entera de cantidad y valor al abrir `mostrarRegistro`, y badge de `Total: $...` interactivo cuando `Cantidad > 1`.
+    * **Homologación en `rx/admisionarComponent.vue` y `ecografiasAdmisionadasComponent.vue`:**
+      - Aplicada la misma lógica de cálculo total y máscara sin decimales.
+  - **Verificaciones:**
+    * ESLint verificado con 0 errores y 0 advertencias (`npx eslint`).
+    * Compilación Vite (`npm run build`) ejecutada exitosamente en 1.53s.
+
 - [x] **2026-11-30 — Verificación y Rescate Defensivo de Nombres y Apellidos en Reporte de Ecografías y Reporte de Producción:**
   - **Diagnóstico y Verificación:**
     * Se verificó que en el reporte de lectura de ecografías ([`PlantillaEcografiaService.php`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/PlantillaEcografiaService.php)) se estén imprimiendo los nombres y apellidos completos tanto del paciente (`${nombre_paciente}`) como del médico radiólogo (`${nombres_medico}`).

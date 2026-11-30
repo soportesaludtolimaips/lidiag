@@ -1066,6 +1066,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, getCurrentInstance } from "vue";
 
 import usePermissions from "@/helpers/permissions.js";
+import { formatoMoneda } from "@/helpers/funciones.js";
 import { alertError, alertSuccess, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";
@@ -1225,10 +1226,7 @@ function formatearHora(fecha) {
  * @returns {string} Valor formateado con separadores de miles.
  */
 function formatearMoneda(valor) {
-    if (valor === null || valor === undefined || valor === "") return "0";
-    const num = Number(valor);
-    if (isNaN(num)) return String(valor);
-    return num.toLocaleString("es-CO");
+    return formatoMoneda(valor);
 }
 
 useKeyboardShortcuts({

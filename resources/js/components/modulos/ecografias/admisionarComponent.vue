@@ -268,7 +268,9 @@
                                                     class="badge badge-light border text-muted mr-2"
                                                     style="font-size: 11px"
                                                 >
-                                                    Valor: ${{ formatoMoneda(item.ValProduc) }}
+                                                    Valor: ${{
+                                                        formatoMoneda(calcularValorTotal(item))
+                                                    }}
                                                 </span>
                                                 <small
                                                     v-if="item.CodProducto"
@@ -316,7 +318,7 @@
                                             class="text-center align-middle font-weight-bold"
                                             style="font-size: 13px"
                                         >
-                                            {{ item.Cantidad }}
+                                            {{ formatearCantidad(item.Cantidad) }}
                                         </td>
 
                                         <!-- 5. Aseguramiento / EPS + Contrato + Plan -->
@@ -1103,7 +1105,7 @@
                                                                     type="number"
                                                                     class="form-control form-control-sm text-right"
                                                                     min="0"
-                                                                    step="any"
+                                                                    step="1"
                                                                     v-model.number="item.ValProduc"
                                                                     :disabled="esCortesia"
                                                                     placeholder="0"
@@ -1116,6 +1118,18 @@
                                                             >
                                                                 <i class="fa fa-gift mr-1"></i>
                                                                 Cortesía ($0)
+                                                            </small>
+                                                            <small
+                                                                v-else-if="(item.Cantidad || 1) > 1"
+                                                                class="text-muted font-weight-bold d-block mt-1 text-right"
+                                                                style="font-size: 11px"
+                                                            >
+                                                                Total: ${{
+                                                                    formatoMoneda(
+                                                                        (item.ValProduc || 0) *
+                                                                            (item.Cantidad || 1)
+                                                                    )
+                                                                }}
                                                             </small>
                                                         </td>
                                                         <td class="text-nowrap text-center">
@@ -1582,7 +1596,12 @@ const { appContext } = getCurrentInstance();
 const emitter = appContext?.config?.globalProperties?.emitter;
 
 import usePermissions from "@/helpers/permissions.js";
-import { formatoMoneda } from "@/helpers/funciones.js";
+import {
+    calcularValorTotal,
+    formatearCantidad,
+    formatoMoneda,
+    parsearNumero,
+} from "@/helpers/funciones.js";
 import { alertError, alertSuccess, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";
@@ -2849,7 +2868,16 @@ function mostrarRegistro(data = {}) {
     registro.value.ubicacion = data.NomUbicacion || data.ubicacion || "";
     registro.value.cama = data.Cama || data.cama || "";
 
-    registro.value.productosAgenda = [data];
+    const cantNormalizada = Math.round(parsearNumero(data.Cantidad)) || 1;
+    const valUnitario = Math.round(parsearNumero(data.ValProduc));
+
+    registro.value.productosAgenda = [
+        {
+            ...data,
+            Cantidad: cantNormalizada,
+            ValProduc: valUnitario,
+        },
+    ];
     // Homologar tipo de documento
     const codigo = data.CodTipoDoc;
     const tipoHomologado = tipoDocumentoOptions.value.find((t) => t.codigo === codigo);
