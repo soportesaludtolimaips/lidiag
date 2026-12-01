@@ -168,6 +168,12 @@ export const routes = [
         meta: { title: "Lectura de Ecografías", permission: "ecografias.leer", auth: true },
     },
     {
+        path: "/ecografias-notificar",
+        name: "ecografias.notificar",
+        component: () => import("../components/modulos/ecografias/notificarEcografiaComponent.vue"),
+        meta: { title: "Notificar Ecografías", permission: "ecografias.notificar", auth: true },
+    },
+    {
         path: "/ecografias-consentimientos",
         alias: ["/config-consentimientos", "/config-consentimientos-informados"],
         name: "ecografias.consentimientos",

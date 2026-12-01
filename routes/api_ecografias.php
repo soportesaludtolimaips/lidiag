@@ -4,6 +4,7 @@ use App\Http\Controllers\Consentimientos\ConsentimientoPlantillasController;
 use App\Http\Controllers\Ecografias\EcografiaConsentimientosController;
 use App\Http\Controllers\Ecografias\EcografiaController;
 use App\Http\Controllers\Ecografias\EcografiaLecturaController;
+use App\Http\Controllers\Ecografias\EcografiaNotificacionController;
 use App\Http\Controllers\Ecografias\EcografiaProductoController;
 use App\Http\Controllers\Interface\SAHIEcografiasController;
 use App\Http\Controllers\Interface\SAHIEcografiasEnviarController;
@@ -50,7 +51,19 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('ecografia-generar-reporte/{ecografia_id}', [EcografiaController::class, 'generarReporte'])
         ->name('api.ecografias.generar.reporte')
-        ->middleware(['permission:ecografias.reporte,web']);
+        ->middleware(['permission:ecografias.reporte|ecografias.notificar,web']);
+
+    Route::post('listar.ecografias.notificaciones', [EcografiaNotificacionController::class, 'listarEcografias'])
+        ->name('api.listar.ecografias.notificaciones')
+        ->middleware(['permission:ecografias.notificar,web']);
+
+    Route::post('ecografias-notificar-email', [EcografiaNotificacionController::class, 'notificarEmail'])
+        ->name('api.ecografias.notificar.email')
+        ->middleware(['permission:ecografias.notificar,web']);
+
+    Route::post('ecografias-enviar-portal-pacientes', [EcografiaNotificacionController::class, 'enviarPortalPacientes'])
+        ->name('api.ecografias.enviar.portal.pacientes')
+        ->middleware(['permission:ecografias.notificar,web']);
 
     Route::post('/ecografia-listarPendientesPorLectura/{idMedico}', [EcografiaLecturaController::class, 'listarPendientesPorLectura'])
         ->middleware('throttle:api-lectura')

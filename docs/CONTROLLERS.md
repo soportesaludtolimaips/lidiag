@@ -16,7 +16,13 @@ Gestión integral del ciclo de vida de ecografías.
 - **`cambiarTipoRecaudo`**: Actualiza la forma de recaudo de una ecografía admisionada (`ecografias.admision`).
 - **`reasignarMedico`**: Reasigna una ecografía en estado `EN PROCESO` a otro médico radiólogo activo sincronizando cabecera y productos (`ecografias.reasignar`).
 - **`anularEcografia`**: Anula una ecografía registrando motivo, usuario y cancelando órdenes de Worklist pendientes (`ecografias.anular`).
-- **`generarReporte`**: Genera el informe de lectura de ecografía en Word/PDF (`ecografias.reporte`).
+- **`generarReporte`**: Genera el informe de lectura de ecografía en Word/PDF (`ecografias.reporte` o `ecografias.notificar`).
+
+### `EcografiaNotificacionController.php`
+Gestión de consultas, notificación por correo electrónico y envío al portal de pacientes de ecografías en estado `LEIDO` (`ecografias.notificar`).
+- **`listarEcografias`**: Lista ecografías leídas filtradas por documento/atención, nombre, rango de fechas y sede, adjuntando `study_iuid` de Worklist si existe.
+- **`notificarEmail`**: Genera el PDF de lectura, sincroniza opcionalmente al portal de pacientes y envía el correo con el reporte PDF (e imágenes DICOM si existen) mediante `NotificacionDeLecturaEcografia`.
+- **`enviarPortalPacientes`**: Genera el PDF temporal y lo envía directamente al portal de pacientes (`/api/almacenarLectura`) firmado con HMAC SHA-256.
 
 ### `EcografiaLecturaController.php`
 Gestión de informes y lecturas del módulo de ecografías.

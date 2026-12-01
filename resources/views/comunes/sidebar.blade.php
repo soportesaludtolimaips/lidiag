@@ -174,7 +174,7 @@
                         @endcanany
 
                         {{-- Ecografías --}}
-                        @canany(['ecografias.index', 'ecografias.admision', 'ecografias.anular', 'ecografias.leer', 'ecografias.reporte', 'ecografias.consentimientos.index', 'ecografias.consentimientos.plantillas.index'])
+                        @canany(['ecografias.index', 'ecografias.admision', 'ecografias.anular', 'ecografias.leer', 'ecografias.reporte', 'ecografias.notificar', 'ecografias.consentimientos.index', 'ecografias.consentimientos.plantillas.index'])
                             <li class="{{ request()->routeIs('ecografias.*') ? 'active' : '' }}">
                                 <a class="has-arrow waves-effect waves-dark {{ request()->routeIs('ecografias.*') ? 'active' : '' }}" href="#" aria-expanded="{{ request()->routeIs('ecografias.*') ? 'true' : 'false' }}">
                                     <i class="icon-Stethoscope"></i>
@@ -199,6 +199,13 @@
                                         <li class="{{ request()->routeIs('ecografias.pendientes.lecturas') ? 'active' : '' }}">
                                             <a class="{{ request()->routeIs('ecografias.pendientes.lecturas') ? 'active' : '' }}" href="{{ route('ecografias.pendientes.lecturas') }}">
                                                 <i class="fa fa-pencil text-info"></i> Realizar lectura
+                                            </a>
+                                        </li>
+                                    @endcan
+                                    @can('ecografias.notificar')
+                                        <li class="{{ request()->routeIs('ecografias.notificar') ? 'active' : '' }}">
+                                            <a class="{{ request()->routeIs('ecografias.notificar') ? 'active' : '' }}" href="{{ route('ecografias.notificar') }}">
+                                                <i class="fa fa-paper-plane text-info"></i> Notificar
                                             </a>
                                         </li>
                                     @endcan

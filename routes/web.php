@@ -201,6 +201,9 @@ Route::get('/ecografias.admisionadas', fn () => view('layouts.app'))
 Route::get('/ecografias-pendientes-lecturas', fn () => view('layouts.app'))
     ->name('ecografias.pendientes.lecturas')
     ->middleware(['auth', 'permission:ecografias.leer']);
+Route::get('/ecografias-notificar', fn () => view('layouts.app'))
+    ->name('ecografias.notificar')
+    ->middleware(['auth', 'permission:ecografias.notificar']);
 
 Route::get('/ecografias-consentimientos', fn () => view('layouts.app'))
     ->name('ecografias.consentimientos')

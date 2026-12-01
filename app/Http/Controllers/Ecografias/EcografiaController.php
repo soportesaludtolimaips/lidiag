@@ -32,7 +32,7 @@ class EcografiaController extends Controller
         $this->middleware('permission:ecografias.admision,web')->only(['store', 'update', 'destroy', 'cambiarTipoRecaudo']);
         $this->middleware('permission:ecografias.reasignar,web')->only(['reasignarMedico']);
         $this->middleware('permission:ecografias.anular,web')->only(['anularEcografia']);
-        $this->middleware('permission:ecografias.reporte,web')->only(['generarReporte']);
+        $this->middleware('permission:ecografias.reporte|ecografias.notificar,web')->only(['generarReporte']);
     }
 
     /**

@@ -16,7 +16,7 @@ class PermisionEcografiasSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (['Administrador', 'Medico', 'Administrativo', 'Transcriptor'] as $roleName) {
+        foreach (['Administrador', 'Medico', 'Administrativo', 'Transcriptor', 'Estadistico', 'Ecografias Transriptor'] as $roleName) {
             Role::findOrCreate($roleName, 'web');
         }
 
@@ -27,6 +27,7 @@ class PermisionEcografiasSeeder extends Seeder
             'ecografias.anular' => ['Administrador', 'Transcriptor'],
             'ecografias.leer' => ['Administrador', 'Medico'],
             'ecografias.reporte' => ['Administrador', 'Medico', 'Administrativo'],
+            'ecografias.notificar' => ['Administrador', 'Transcriptor', 'Administrativo', 'Estadistico', 'Ecografias Transriptor'],
             'ecografias.eliminar_sahi' => ['Administrador'],
         ];
 

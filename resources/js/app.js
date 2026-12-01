@@ -243,6 +243,12 @@ app.component(
     )
 );
 app.component(
+    "NotificarEcografiaComponent",
+    defineAsyncComponent(
+        () => import("./components/modulos/ecografias/notificarEcografiaComponent.vue")
+    )
+);
+app.component(
     "EcografiaFirmaConsentimientoComponent",
     defineAsyncComponent(
         () => import("./components/modulos/ecografias/ecografiaFirmaConsentimientoComponent.vue")
