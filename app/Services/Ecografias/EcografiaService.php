@@ -484,12 +484,12 @@ class EcografiaService extends BaseService
      * Anula una ecografía registrando el motivo y el usuario que anula.
      *
      * Flujo del proceso:
-     * 1. Busca la ecografía por su identificador.
-     * 2. Si no existe, retorna error 404 notFound.
-     * 3. Dentro de una transacción de base de datos, actualiza el estado de la ecografía a 'ANULADO',
-     *    asignando el motivo, usuario que anula y fecha/hora actual.
-     * 4. Actualiza los productos asociados en ecografias_productos a estado 'ANULADO'.
-     * 5. Actualiza las órdenes de Worklist asociadas pendientes a estado 'CANCELADO'.
+     * 1. Bloquea la ecografía dentro de una transacción (`lockForUpdate`) y verifica su existencia.
+     * 2. Valida que permanezca en estado 'EN PROCESO', sin productos con lectura cerrada ('LEIDO')
+     *    ni transmisiones enviadas o en curso hacia SAHI.
+     * 3. Actualiza el estado de la ecografía a 'ANULADO', asignando motivo, usuario que anula y fecha/hora actual.
+     * 4. Actualiza los productos asociados en `ecografias_productos` a estado 'ANULADO' preservando auditoría.
+     * 5. Cancela las órdenes de Worklist pendientes asociadas.
      * 6. Retorna respuesta exitosa.
      *
      * @param  int  $id  Identificador de la ecografía.
@@ -499,26 +499,44 @@ class EcografiaService extends BaseService
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-11-18
+     * @date 2026-12-01
      */
     public function anular(int $id, string $motivo): array
     {
-        $ecografia = Ecografia::find($id);
+        return DB::transaction(function () use ($motivo, $id) {
+            $ecografia = Ecografia::with('ecografiaProductos')
+                ->lockForUpdate()
+                ->find($id);
 
-        if (! $ecografia) {
-            return $this->notFound('Ecografía no encontrada');
-        }
+            if (! $ecografia) {
+                return $this->notFound('Ecografía no encontrada');
+            }
 
-        return DB::transaction(function () use ($ecografia, $motivo, $id) {
+            if ($ecografia->estado !== 'EN PROCESO') {
+                return $this->error("No es posible anular una ecografía en estado {$ecografia->estado}.", 422);
+            }
+
+            $productos = $ecografia->ecografiaProductos;
+            if ($productos->contains(fn (EcografiaProducto $p): bool => $p->estado === 'LEIDO')) {
+                return $this->error('No es posible anular un estudio que ya tiene lectura registrada.', 422);
+            }
+
+            if ($productos->contains(fn (EcografiaProducto $p): bool => in_array($p->estado_envio_sahi, ['ENVIADO', 'ENVIANDO'], true))) {
+                return $this->error('No es posible anular una ecografía enviada o en proceso de envío a SAHI. Elimínela primero de SAHI.', 422);
+            }
+
             $ecografia->estado = 'ANULADO';
             $ecografia->motivo_anula = $motivo;
             $ecografia->usua_anula_id = auth()->id();
             $ecografia->fechor_anula = now();
             $ecografia->save();
 
-            EcografiaProducto::where('ecografia_id', $id)
-                ->where('estado', '!=', 'ANULADO')
-                ->update(['estado' => 'ANULADO']);
+            foreach ($productos as $prod) {
+                if ($prod->estado !== 'ANULADO') {
+                    $prod->estado = 'ANULADO';
+                    $prod->save();
+                }
+            }
 
             WorklistOrden::where('ecografia_id', $id)
                 ->where('estado', 'PENDIENTE')

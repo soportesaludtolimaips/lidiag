@@ -37,6 +37,19 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Visibilidad de Columna Acciones y Blindaje de Anulación en Ecografías Admisionadas (`ecografiasAdmisionadasComponent.vue`, `EcografiaService`):**
+  - **Diagnóstico (Auditoría):** Tras agregar la columna `Médico` y el botón de reasignación en horizontal (`text-nowrap`), la tabla `#tablaEcografiasAdmisionadas` superaba el ancho de escritorio (~1600px por `max-width` amplios y doble `.table-responsive`), desplazando el botón **Anular** fuera del borde derecho visible. Además, el botón de la tabla no validaba `can('ecografias.anular')`, el modal permitía cierre durante la petición, y [`EcografiaService::anular()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L504-L545) no validaba estado previo (`EN PROCESO`) ni envío a SAHI.
+  - **Solución Implementada:**
+    * **Frontend ([`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue)):**
+      - Eliminado el `.table-responsive` redundante del contenedor superior, ajustados `max-width` de Examen (`210px`), EPS/Contrato/Plan (`170px`), Ubicación (`120px`) y Médico (`135px`), y convertida la celda Acciones a una grilla compacta 2×2 (`.acciones-grid`, `max-width: 76px`) para mantener todos los botones visibles sin desbordamiento.
+      - Alineado el botón **Anular** con `can('ecografias.anular')` y exclusión de envíos SAHI (`ENVIADO`/`ENVIANDO`), protegido el cierre del modal mientras `isAnulandoAdmisionada` está activo, validado `can('ecografias.anular')` en `Ctrl+S` y propagado el mensaje real de error HTTP.
+    * **Backend ([`EcografiaService.php`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L504-L545)):** añadido `lockForUpdate()`, guardas estrictas para exigir estado `EN PROCESO`, sin lectura `LEIDO` ni envío SAHI (`ENVIADO`/`ENVIANDO`), y actualización por modelo de `EcografiaProducto` para preservar `LogsActivity`.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test app/Services/Ecografias/EcografiaService.php`: `passed`.
+    * `npx prettier --write` / `npx eslint` sobre `ecografiasAdmisionadasComponent.vue`: 0 errores.
+    * `npm run build`: compilado exitosamente (`2.37s`).
+    * Pruebas transaccionales con `DB::rollBack()`: inexistente (`404`), ya `ANULADO` (`422`), `LEIDO` (`422`) y anulación válida `EN PROCESO` (`200`, sincronizando `ecografias` + `ecografias_productos`).
+
 - [x] **2026-12-01 — Reasignación Segura de Médico Lector en Ecografías Admisionadas (`ecografiasAdmisionadasComponent.vue`, `EcografiaService`, `EcografiaController`):**
   - **Diagnóstico (Auditoría):** La funcionalidad de reasignación de médico no existía en Ecografías Admisionadas (solo quedaba el subtítulo heredado). Además, `EcografiaUpdateRequest` no validaba `exists:users,id`, `EcografiaService::update()` permitía mutar estudios `LEIDO`/`ANULADO` sin sincronizar `ecografias_productos.medico_id`, y `EcografiaLecturaService::leer()` no bloqueaba estudios `ANULADO`.
   - **Solución Implementada:**

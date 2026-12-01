@@ -173,7 +173,7 @@
         </div>
 
         <div class="row">
-            <div class="col-12 table-responsive">
+            <div class="col-12">
                 <div class="card">
                     <div class="card-body">
                         <h4 class="card-title">Listado de atenciones disponibles.</h4>
@@ -210,14 +210,16 @@
                                         <th style="width: 6%" class="text-center">Atención</th>
                                         <th style="width: 8%">Fecha / Hora</th>
                                         <th style="width: 14%">Paciente</th>
-                                        <th style="width: 17%">Examen / Procedimiento</th>
+                                        <th style="width: 16%">Examen / Procedimiento</th>
                                         <th style="width: 7%" class="text-center">Recaudo</th>
                                         <th style="width: 13%">Aseguramiento / EPS</th>
                                         <th style="width: 9%">Ubicación & Cama</th>
                                         <th style="width: 10%">Médico</th>
                                         <th style="width: 5%" class="text-center">Estado</th>
                                         <th style="width: 5%" class="text-center">SAHI</th>
-                                        <th style="width: 6%" class="text-center">Acciones</th>
+                                        <th style="width: 7%; min-width: 78px" class="text-center">
+                                            Acciones
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -373,7 +375,7 @@
                                         <td class="align-middle">
                                             <div
                                                 class="font-weight-bold text-dark text-truncate"
-                                                style="max-width: 220px"
+                                                style="max-width: 170px"
                                                 :title="
                                                     item.admin_salud?.nom_admin_salud ||
                                                     'Particular / Directo'
@@ -396,7 +398,7 @@
                                                 <div
                                                     v-if="item.contrato"
                                                     class="text-truncate"
-                                                    style="max-width: 220px"
+                                                    style="max-width: 170px"
                                                     :title="'Contrato: ' + item.contrato"
                                                 >
                                                     <strong>C:</strong> {{ item.contrato }}
@@ -404,7 +406,7 @@
                                                 <div
                                                     v-if="item.plan"
                                                     class="text-truncate"
-                                                    style="max-width: 220px"
+                                                    style="max-width: 170px"
                                                     :title="'Plan: ' + item.plan"
                                                 >
                                                     <strong>P:</strong> {{ item.plan }}
@@ -416,7 +418,7 @@
                                         <td class="align-middle">
                                             <div
                                                 class="text-truncate"
-                                                style="max-width: 140px"
+                                                style="max-width: 120px"
                                                 :title="item.ubicacion || 'Sin ubicación'"
                                             >
                                                 <i class="fa fa-hospital-o text-muted mr-1"></i>
@@ -447,7 +449,7 @@
                                             <div
                                                 v-if="item.medico?.name"
                                                 class="font-weight-bold text-dark text-truncate"
-                                                style="max-width: 160px; font-size: 12.5px"
+                                                style="max-width: 135px; font-size: 12px"
                                                 :title="item.medico.name"
                                             >
                                                 <i class="fa fa-user-md text-info mr-1"></i>
@@ -626,75 +628,82 @@
                                         </td>
 
                                         <!-- 10. Acciones -->
-                                        <td class="text-center align-middle text-nowrap">
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm mr-1"
-                                                @click="abrirModalWorklist(item)"
-                                                title="Enviar a Worklist DICOM"
-                                                aria-label="Enviar a Worklist DICOM"
-                                            >
-                                                <i class="fa fa-television"></i>
-                                            </button>
+                                        <td class="text-center align-middle">
+                                            <div class="acciones-grid">
+                                                <button
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm"
+                                                    @click="abrirModalWorklist(item)"
+                                                    title="Enviar a Worklist DICOM"
+                                                    aria-label="Enviar a Worklist DICOM"
+                                                >
+                                                    <i class="fa fa-television"></i>
+                                                </button>
 
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-warning btn-sm mr-1"
-                                                @click="abrirModalCambiarRecaudo(item)"
-                                                title="Cambiar forma de recaudo"
-                                                aria-label="Cambiar forma de recaudo"
-                                            >
-                                                <i class="fa fa-money"></i>
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-warning btn-sm"
+                                                    @click="abrirModalCambiarRecaudo(item)"
+                                                    title="Cambiar forma de recaudo"
+                                                    aria-label="Cambiar forma de recaudo"
+                                                >
+                                                    <i class="fa fa-money"></i>
+                                                </button>
 
-                                            <button
-                                                v-if="
-                                                    item.estado === 'EN PROCESO' &&
-                                                    can('ecografias.reasignar') &&
-                                                    item.estado_envio_sahi !== 'ENVIADO' &&
-                                                    item.estado_envio_sahi !== 'ENVIANDO'
-                                                "
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm mr-1"
-                                                @click="abrirDrawerReasignarMedico(item)"
-                                                title="Reasignar médico para lectura"
-                                                aria-label="Reasignar médico para lectura"
-                                            >
-                                                <i class="fa fa-user-md"></i>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm mr-1"
-                                                @click="
-                                                    actualizar = false;
-                                                    registroParaAnular(item);
-                                                "
-                                                title="Anular lectura"
-                                                v-if="item.estado === 'EN PROCESO'"
-                                                aria-label="Anular lectura"
-                                            >
-                                                <i class="fa fa-trash"></i>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-info btn-rounded btn-outline-primary btn-sm"
-                                                @click="imprimirReporte(item)"
-                                                title="Imprimir reporte"
-                                                aria-label="Imprimir reporte"
-                                                v-if="item.estado === 'LEIDO'"
-                                                :disabled="isImprimiendoReporte[item.id]"
-                                            >
-                                                <i
-                                                    class="fa"
-                                                    :class="
-                                                        isImprimiendoReporte[item.id]
-                                                            ? 'fa-spinner fa-spin'
-                                                            : 'fa-print'
+                                                <button
+                                                    v-if="
+                                                        item.estado === 'EN PROCESO' &&
+                                                        can('ecografias.reasignar') &&
+                                                        item.estado_envio_sahi !== 'ENVIADO' &&
+                                                        item.estado_envio_sahi !== 'ENVIANDO'
                                                     "
-                                                ></i>
-                                            </button>
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm"
+                                                    @click="abrirDrawerReasignarMedico(item)"
+                                                    title="Reasignar médico para lectura"
+                                                    aria-label="Reasignar médico para lectura"
+                                                >
+                                                    <i class="fa fa-user-md"></i>
+                                                </button>
+
+                                                <button
+                                                    v-if="
+                                                        item.estado === 'EN PROCESO' &&
+                                                        can('ecografias.anular') &&
+                                                        item.estado_envio_sahi !== 'ENVIADO' &&
+                                                        item.estado_envio_sahi !== 'ENVIANDO'
+                                                    "
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm"
+                                                    @click="
+                                                        actualizar = false;
+                                                        registroParaAnular(item);
+                                                    "
+                                                    title="Anular ecografía"
+                                                    aria-label="Anular ecografía"
+                                                >
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    class="btn waves-effect waves-info btn-rounded btn-outline-primary btn-sm"
+                                                    @click="imprimirReporte(item)"
+                                                    title="Imprimir reporte"
+                                                    aria-label="Imprimir reporte"
+                                                    v-if="item.estado === 'LEIDO'"
+                                                    :disabled="isImprimiendoReporte[item.id]"
+                                                >
+                                                    <i
+                                                        class="fa"
+                                                        :class="
+                                                            isImprimiendoReporte[item.id]
+                                                                ? 'fa-spinner fa-spin'
+                                                                : 'fa-print'
+                                                        "
+                                                    ></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -727,6 +736,7 @@
                             type="button"
                             class="close"
                             aria-label="Cerrar modal"
+                            :disabled="isAnulandoAdmisionada"
                             @click="cerrarModalAnular()"
                         >
                             ×
@@ -753,6 +763,7 @@
                             type="button"
                             class="btn btn-default waves-effect"
                             id="btnCerrarModalAunular"
+                            :disabled="isAnulandoAdmisionada"
                             @click="cerrarModalAnular()"
                             title="Cancelar y cerrar modal"
                         >
@@ -1403,6 +1414,7 @@ const worklistForm = ref({
 });
 
 function cerrarModalAnular() {
+    if (isAnulandoAdmisionada.value) return;
     modalAnularVisible.value = false;
     registroAnular.value.motivo_anula = "";
 }
@@ -1465,7 +1477,7 @@ useKeyboardShortcuts({
             guardarReasignacionMedico();
             return;
         }
-        if (modalAnularVisible.value) {
+        if (modalAnularVisible.value && can("ecografias.anular")) {
             anularEcografia();
         }
     },
@@ -1762,10 +1774,15 @@ async function anularEcografia() {
             registroAnular.value
         );
         alertSuccess("Ok!", response?.data?.message || "Ecografía anulada.", "success");
+        isAnulandoAdmisionada.value = false;
         cerrarModalAnular();
         await listarAtenciones();
-    } catch {
-        alertError("Error", "No fue posible anular la ecografía.", "error");
+    } catch (error) {
+        alertError(
+            "Error",
+            error?.response?.data?.message || "No fue posible anular la ecografía.",
+            "error"
+        );
     } finally {
         isAnulandoAdmisionada.value = false;
     }
@@ -2512,9 +2529,17 @@ onBeforeUnmount(() => {
 .examen-titulo {
     font-size: 12.5px;
     line-height: 1.3;
-    max-width: 280px;
+    max-width: 210px;
     word-break: break-word;
     color: #1a202c;
+}
+
+.acciones-grid {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-width: 76px;
 }
 
 :global(body.theme-dark) .examen-titulo,
