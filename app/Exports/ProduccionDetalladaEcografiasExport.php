@@ -525,7 +525,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     }
 
                     if ($numMov !== "" && ! isset($ordenesPorAtencion[$atencionKey])) {
-                        $ordenesPorAtencion[$atencionKey] = "Orden #{$numMov}";
+                        $ordenesPorAtencion[$atencionKey] = $numMov;
                     }
 
                     foreach ([$mv->CodLegal ?? "", $mv->CodProducto ?? ""] as $codigoRaw) {
@@ -535,7 +535,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                         }
                         $keyCups = "{$atencionKey}|{$cod}";
                         if ($numMov !== "" && ! isset($ordenesPorCups[$keyCups])) {
-                            $ordenesPorCups[$keyCups] = "Orden #{$numMov}";
+                            $ordenesPorCups[$keyCups] = $numMov;
                         }
                         if ($valVenta > 0 && ! isset($valoresPorCups[$keyCups])) {
                             $valoresPorCups[$keyCups] = $valVenta;
