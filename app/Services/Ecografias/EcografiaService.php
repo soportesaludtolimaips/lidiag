@@ -12,6 +12,7 @@ use App\Models\General\Paciente;
 use App\Models\User;
 use App\Models\Worklist\WorklistOrden;
 use App\Services\BaseService;
+use App\Services\Dcm4chee\WorklistService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -481,16 +482,18 @@ class EcografiaService extends BaseService
     }
 
     /**
-     * Anula una ecografía registrando el motivo y el usuario que anula.
+     * Anula una ecografía registrando el motivo y el usuario que anula, verificando y eliminando
+     * cualquier orden activa asociada en la Modality Worklist (Dcm4chee y LIDiag).
      *
      * Flujo del proceso:
      * 1. Bloquea la ecografía dentro de una transacción (`lockForUpdate`) y verifica su existencia.
      * 2. Valida que permanezca en estado 'EN PROCESO', sin productos con lectura cerrada ('LEIDO')
      *    ni transmisiones enviadas o en curso hacia SAHI.
-     * 3. Actualiza el estado de la ecografía a 'ANULADO', asignando motivo, usuario que anula y fecha/hora actual.
-     * 4. Actualiza los productos asociados en `ecografias_productos` a estado 'ANULADO' preservando auditoría.
-     * 5. Cancela las órdenes de Worklist pendientes asociadas.
-     * 6. Retorna respuesta exitosa.
+     * 3. Consulta órdenes activas en `worklist_ordenes` por `ecografia_id` o `ecografia_producto_id` y delega
+     *    su verificación y eliminación remota en Dcm4chee (`mwl_item`) a `WorklistService::cancelarOrdenWorklist()`.
+     *    Si alguna orden ya fue adquirida o procesada en PACS, aborta antes de mutar la ecografía.
+     * 4. Actualiza el estado de la ecografía y sus productos a 'ANULADO', registrando motivo, usuario y fecha/hora.
+     * 5. Retorna respuesta exitosa indicando si se retiraron órdenes de la Worklist.
      *
      * @param  int  $id  Identificador de la ecografía.
      * @param  string  $motivo  Motivo de la anulación.
@@ -525,6 +528,41 @@ class EcografiaService extends BaseService
                 return $this->error('No es posible anular una ecografía enviada o en proceso de envío a SAHI. Elimínela primero de SAHI.', 422);
             }
 
+            $productoIds = $productos->pluck('id')->filter()->values()->all();
+            $ordenesWorklist = WorklistOrden::query()
+                ->where(function ($q) use ($id, $productoIds) {
+                    $q->where('ecografia_id', $id);
+                    if (! empty($productoIds)) {
+                        $q->orWhereIn('ecografia_producto_id', $productoIds);
+                    }
+                })
+                ->where('estado', '!=', 'CANCELADO')
+                ->lockForUpdate()
+                ->get();
+
+            $worklistRetiradas = 0;
+            if ($ordenesWorklist->isNotEmpty()) {
+                $worklistService = app(WorklistService::class);
+                $usuarioId = (int) (auth()->id() ?: 0);
+
+                foreach ($ordenesWorklist as $orden) {
+                    $cancelRes = $worklistService->cancelarOrdenWorklist(
+                        $orden->id,
+                        $usuarioId,
+                        "Anulación de ecografía #{$id}: {$motivo}"
+                    );
+
+                    if (($cancelRes['status'] ?? 500) >= 400) {
+                        return $this->error(
+                            $cancelRes['message'] ?? "No es posible anular la ecografía porque la orden Worklist '{$orden->accession_no}' no pudo retirarse.",
+                            (int) ($cancelRes['status'] ?? 422)
+                        );
+                    }
+
+                    $worklistRetiradas++;
+                }
+            }
+
             $ecografia->estado = 'ANULADO';
             $ecografia->motivo_anula = $motivo;
             $ecografia->usua_anula_id = auth()->id();
@@ -538,11 +576,11 @@ class EcografiaService extends BaseService
                 }
             }
 
-            WorklistOrden::where('ecografia_id', $id)
-                ->where('estado', 'PENDIENTE')
-                ->update(['estado' => 'CANCELADO']);
+            $mensaje = $worklistRetiradas > 0
+                ? 'Ecografía anulada y orden retirada de la Worklist correctamente'
+                : 'Ecografía anulada correctamente';
 
-            return $this->success(null, 'Ecografía anulada correctamente');
+            return $this->success(null, $mensaje);
         });
     }
 }

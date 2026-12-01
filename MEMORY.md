@@ -37,6 +37,10 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Verificación y Eliminación en Worklist al Anular Ecografías ([`EcografiaService::anular()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L505-L580)):**
+  - **Diagnóstico:** La anulación previa solo ejecutaba `WorklistOrden::where('ecografia_id', $id)->where('estado', 'PENDIENTE')->update(['estado' => 'CANCELADO'])` sin consultar ni eliminar el registro remoto `mwl_item` en el PACS Dcm4chee ni cubrir órdenes asociadas por `ecografia_producto_id` o validar estados `ADQUIRIDO`/`COMPLETADO`.
+  - **Solución:** Antes de pasar la ecografía y sus productos a `ANULADO`, se consultan todas las órdenes activas (`estado != 'CANCELADO'`) por `ecografia_id` o `ecografia_producto_id` y se invoca `WorklistService::cancelarOrdenWorklist()`, validando en PACS (`study` y `mwl_item`), eliminando físicamente el registro `mwl_item` en Dcm4chee si no fue adquirido, marcando `worklist_ordenes.estado = 'CANCELADO'` y dejando auditoría. Si alguna orden ya fue adquirida (`422`), aborta la anulación sin mutar la ecografía.
+
 - [x] **2026-12-01 — Seeder Dedicado de Notificación de Ecografías ([`PermisionEcografiasNotificarSeeder.php`](file:///c:/laragon/www/lidiag/database/seeders/PermisionEcografiasNotificarSeeder.php)):**
   - Creado seeder independiente exclusivamente para el permiso `ecografias.notificar`, asignándolo a `Administrador`, `Administrativo`, `Transcriptor`, `Estadistico` y `Ecografias Transriptor`, y registrado en [`DatabaseSeeder.php`](file:///c:/laragon/www/lidiag/database/seeders/DatabaseSeeder.php#L60). Permite desplegar en producción sin tocar roles de otros permisos existentes.
   - Verificado con `db:seed --class=PermisionEcografiasNotificarSeeder`, `permissions:cache-reset` y `vendor\bin\pint.bat --test`: `passed`.
