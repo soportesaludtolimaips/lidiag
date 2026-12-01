@@ -464,7 +464,7 @@ async function guardarRegistro() {
         }
     } catch (error) {
         if (error.response?.status === 422) {
-            setErrors(error.response.data.errors || {});
+            setErrors(error.response.data?.errors || error.response.data?.data || {});
         } else {
             toastMessage({
                 heading: "Error",

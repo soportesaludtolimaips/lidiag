@@ -25,14 +25,14 @@ class ConfigProductoRequest extends FormRequest
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-11-11
+     * @date 2026-12-01
      */
     public function rules(): array
     {
-        $routeParam = $this->route('config.producto');
-        $productoId = is_object($routeParam) ? $routeParam->id : ($routeParam ?? $this->route('id'));
-        $uniqueCode = Rule::unique('config_producto', 'cod_cups');
-        $uniqueName = Rule::unique('config_producto', 'nom_produc');
+        $routeParam = $this->route('config_producto') ?? $this->route('config.producto') ?? $this->route('id');
+        $productoId = is_object($routeParam) ? $routeParam->id : $routeParam;
+        $uniqueCode = Rule::unique('config_productos', 'cod_cups');
+        $uniqueName = Rule::unique('config_productos', 'nom_produc');
 
         if ($productoId) {
             $uniqueCode->ignore($productoId);
