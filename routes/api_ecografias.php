@@ -39,6 +39,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('api.ecografias.cambiar.recaudo')
         ->middleware(['permission:ecografias.admision,web']);
 
+    Route::post('ecografia-reasignar-medico/{id}', [EcografiaController::class, 'reasignarMedico'])
+        ->name('api.ecografias.reasignar.medico')
+        ->middleware(['permission:ecografias.reasignar,web']);
+
     Route::put('ecografia-lectura/{ecografia_id}', [EcografiaLecturaController::class, 'leer'])
         ->middleware('throttle:api-lectura')
         ->name('api.ecografias.lectura')

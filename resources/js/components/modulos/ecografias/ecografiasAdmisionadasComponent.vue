@@ -648,6 +648,22 @@
                                             </button>
 
                                             <button
+                                                v-if="
+                                                    item.estado === 'EN PROCESO' &&
+                                                    can('ecografias.reasignar') &&
+                                                    item.estado_envio_sahi !== 'ENVIADO' &&
+                                                    item.estado_envio_sahi !== 'ENVIANDO'
+                                                "
+                                                type="button"
+                                                class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm mr-1"
+                                                @click="abrirDrawerReasignarMedico(item)"
+                                                title="Reasignar médico para lectura"
+                                                aria-label="Reasignar médico para lectura"
+                                            >
+                                                <i class="fa fa-user-md"></i>
+                                            </button>
+
+                                            <button
                                                 type="button"
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm mr-1"
                                                 @click="
@@ -1079,6 +1095,181 @@
                 </div>
             </div>
         </div>
+
+        <!-- ============================================================== -->
+        <!-- Backdrop y Drawer Lateral (.right-sidebar): Reasignar Médico   -->
+        <!-- ============================================================== -->
+        <transition name="fade">
+            <div
+                v-if="drawerReasignarVisible"
+                class="sidebar-backdrop"
+                @click="cerrarDrawerReasignar()"
+                aria-hidden="true"
+            ></div>
+        </transition>
+
+        <div
+            id="drawerReasignarMedico"
+            class="right-sidebar right-sidebar-sm sidebar-scroll"
+            role="dialog"
+            aria-labelledby="tituloDrawerReasignarMedico"
+            :class="{ 'shw-rside': drawerReasignarVisible }"
+        >
+            <div class="slimscrollright">
+                <div class="rpanel-title" id="tituloDrawerReasignarMedico">
+                    <i class="fa fa-user-md mr-2" aria-hidden="true"></i>
+                    Reasignar Médico para Lectura
+                    <button
+                        type="button"
+                        class="right-side-toggle"
+                        @click="cerrarDrawerReasignar()"
+                        :disabled="isReasignandoMedico"
+                        aria-label="Cerrar panel de reasignación"
+                    >
+                        <i class="ti-close" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="r-panel-body p-3">
+                    <!-- Resumen del estudio -->
+                    <div class="card bg-light border mb-3">
+                        <div class="card-body p-3" style="font-size: 13px">
+                            <div class="mb-2">
+                                <strong>Paciente:</strong>
+                                <div class="text-dark font-weight-bold">
+                                    {{ reasignarData.pacienteNombre }}
+                                </div>
+                                <small class="text-primary font-weight-bold">
+                                    <i class="fa fa-id-card-o mr-1"></i>
+                                    {{ reasignarData.numDocu || "—" }}
+                                </small>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Atención:</strong>
+                                <span class="badge badge-light border font-weight-bold ml-1">
+                                    {{ reasignarData.atencionId || "—" }}
+                                </span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Examen / Procedimiento:</strong>
+                                <div class="text-dark">{{ reasignarData.nomProduc || "—" }}</div>
+                            </div>
+                            <div>
+                                <strong>Médico Actual:</strong>
+                                <span class="badge badge-info ml-1">
+                                    <i class="fa fa-user-md mr-1"></i>
+                                    {{ reasignarData.medicoActualNombre || "Sin asignar" }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form @submit.prevent="guardarReasignacionMedico()">
+                        <div class="form-group">
+                            <label
+                                for="select-reasignar-medico"
+                                class="control-label font-weight-bold"
+                            >
+                                Nuevo Médico Lector <span class="text-danger">*</span>
+                            </label>
+                            <div v-if="loadingMedicos" class="py-2 text-muted">
+                                <i class="fa fa-spinner fa-spin mr-1"></i> Cargando médicos
+                                disponibles...
+                            </div>
+                            <select
+                                v-else
+                                id="select-reasignar-medico"
+                                class="form-control custom-select"
+                                v-model="reasignarForm.medico_id"
+                                :class="{ 'is-invalid': erroresReasignar.medico_id }"
+                                required
+                            >
+                                <option value="" disabled>
+                                    -- Seleccione el médico destino --
+                                </option>
+                                <option
+                                    v-for="med in medicos"
+                                    :key="med.id"
+                                    :value="String(med.id)"
+                                    :disabled="
+                                        Number(med.id) === Number(reasignarData.medicoActualId)
+                                    "
+                                >
+                                    {{ med.name
+                                    }}{{
+                                        Number(med.id) === Number(reasignarData.medicoActualId)
+                                            ? " (Médico actual)"
+                                            : ""
+                                    }}
+                                </option>
+                            </select>
+                            <span class="text-danger small" v-if="erroresReasignar.medico_id">
+                                {{ erroresReasignar.medico_id[0] }}
+                            </span>
+                        </div>
+
+                        <div class="form-group">
+                            <label
+                                for="motivo-reasignar-medico"
+                                class="control-label font-weight-bold"
+                            >
+                                Motivo de Reasignación (Opcional)
+                            </label>
+                            <textarea
+                                id="motivo-reasignar-medico"
+                                v-model="reasignarForm.motivo"
+                                class="form-control"
+                                rows="3"
+                                maxlength="255"
+                                placeholder="Ej: Cambio de turno, incapacidad o redistribución de carga..."
+                                :class="{ 'is-invalid': erroresReasignar.motivo }"
+                            ></textarea>
+                            <span class="text-danger small" v-if="erroresReasignar.motivo">
+                                {{ erroresReasignar.motivo[0] }}
+                            </span>
+                        </div>
+
+                        <div class="alert alert-info" style="font-size: 12px">
+                            <i class="fa fa-info-circle mr-1"></i>
+                            Al reasignar, el estudio desaparecerá de la bandeja de lectura del
+                            médico anterior y quedará disponible inmediatamente para el nuevo médico
+                            seleccionado.
+                        </div>
+
+                        <div class="form-actions mt-4 d-flex justify-content-end">
+                            <button
+                                type="button"
+                                class="btn btn-inverse waves-effect mr-2"
+                                @click="cerrarDrawerReasignar()"
+                                :disabled="isReasignandoMedico"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                class="btn btn-success waves-effect waves-light"
+                                :disabled="
+                                    isReasignandoMedico ||
+                                    !reasignarForm.medico_id ||
+                                    Number(reasignarForm.medico_id) ===
+                                        Number(reasignarData.medicoActualId)
+                                "
+                            >
+                                <i
+                                    class="fa mr-1"
+                                    :class="isReasignandoMedico ? 'fa-spinner fa-spin' : 'fa-check'"
+                                ></i>
+                                {{ isReasignandoMedico ? "Reasignando..." : "Reasignar Médico" }}
+                                <span
+                                    class="badge badge-light text-dark ml-1 d-none d-md-inline"
+                                    style="font-size: 10px; opacity: 0.9"
+                                    >Ctrl+S</span
+                                >
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
 <script setup>
@@ -1165,6 +1356,26 @@ const recaudoSeleccionadoObj = computed(
         ) || null
 );
 
+// Estado y variables para drawer lateral de Reasignar Médico
+const medicos = ref([]);
+const loadingMedicos = ref(false);
+const drawerReasignarVisible = ref(false);
+const isReasignandoMedico = ref(false);
+const erroresReasignar = ref({});
+const reasignarData = ref({
+    id: null,
+    pacienteNombre: "",
+    numDocu: "",
+    atencionId: "",
+    nomProduc: "",
+    medicoActualId: null,
+    medicoActualNombre: "",
+});
+const reasignarForm = ref({
+    medico_id: "",
+    motivo: "",
+});
+
 // Estado y variables para modal de Enviar a Worklist
 const modalWorklistVisible = ref(false);
 const loadingWorklist = ref(false);
@@ -1250,17 +1461,25 @@ function formatearMoneda(valor) {
 
 useKeyboardShortcuts({
     onSave: () => {
+        if (drawerReasignarVisible.value) {
+            guardarReasignacionMedico();
+            return;
+        }
         if (modalAnularVisible.value) {
             anularEcografia();
         }
     },
     onEscape: () => {
+        if (drawerReasignarVisible.value) {
+            cerrarDrawerReasignar();
+            return;
+        }
         if (modalAnularVisible.value) {
             cerrarModalAnular();
         }
     },
-    isActive: () => modalAnularVisible.value,
-    isLoading: isAnulandoAdmisionada,
+    isActive: () => modalAnularVisible.value || drawerReasignarVisible.value,
+    isLoading: computed(() => isAnulandoAdmisionada.value || isReasignandoMedico.value),
 });
 
 /**
@@ -2007,6 +2226,141 @@ async function guardarCambioRecaudo() {
 }
 
 /**
+ * Consulta los usuarios activos con rol de médico habilitados para el módulo de ecografías.
+ *
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-01
+ */
+async function listarMedicos() {
+    try {
+        loadingMedicos.value = true;
+        const res = await axios.get("/api/user.listarUsuarios/Medico/2");
+        medicos.value = res.data?.data || [];
+    } catch {
+        medicos.value = [];
+    } finally {
+        loadingMedicos.value = false;
+    }
+}
+
+/**
+ * Abre el cajón lateral para reasignar el médico lector de una ecografía en proceso.
+ *
+ * @param {Object} item Registro de la tabla de ecografías admisionadas.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-01
+ */
+async function abrirDrawerReasignarMedico(item) {
+    if (!item?.id) return;
+    if (!medicos.value.length) {
+        await listarMedicos();
+    }
+
+    const nombrePac = formatearNombrePaciente(
+        item.paciente || {
+            nombres: item.PrimerNombre,
+            seg_nom: item.SegundoNombre,
+            pri_ape: item.PrimerApellido,
+            seg_ape: item.SegundoApellido,
+        },
+        "Paciente"
+    );
+
+    reasignarData.value = {
+        id: item.id,
+        pacienteNombre: nombrePac || "Paciente",
+        numDocu: String(item.paciente?.num_docu || item.NumDocumento || ""),
+        atencionId: String(item.atencion_id || item.IdAtencion || ""),
+        nomProduc: item.nom_produc || item.NomProducto || "",
+        medicoActualId: item.medico_id || item.medico?.id || null,
+        medicoActualNombre: item.medico?.name || "Sin asignar",
+    };
+    reasignarForm.value = {
+        medico_id: "",
+        motivo: "",
+    };
+    erroresReasignar.value = {};
+    drawerReasignarVisible.value = true;
+}
+
+/**
+ * Cierra el cajón lateral de reasignación de médico y limpia su estado.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-01
+ */
+function cerrarDrawerReasignar() {
+    if (isReasignandoMedico.value) return;
+    drawerReasignarVisible.value = false;
+    erroresReasignar.value = {};
+    reasignarForm.value = { medico_id: "", motivo: "" };
+}
+
+/**
+ * Envía al backend la reasignación del estudio hacia el nuevo médico y actualiza la tabla local.
+ *
+ * @returns {Promise<void>}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-01
+ */
+async function guardarReasignacionMedico() {
+    if (!reasignarData.value.id || !reasignarForm.value.medico_id) return;
+    if (Number(reasignarForm.value.medico_id) === Number(reasignarData.value.medicoActualId)) {
+        toastMessage({
+            heading: "Atención",
+            text: "Seleccione un médico diferente al asignado actualmente.",
+            icon: "warning",
+        });
+        return;
+    }
+
+    try {
+        isReasignandoMedico.value = true;
+        erroresReasignar.value = {};
+        const res = await axios.post(`/api/ecografia-reasignar-medico/${reasignarData.value.id}`, {
+            medico_id: Number(reasignarForm.value.medico_id),
+            motivo: reasignarForm.value.motivo || null,
+        });
+
+        const ecoActualizada = res.data?.data;
+        if (ecoActualizada) {
+            safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
+            registros.value.forEach((r) => {
+                if (Number(r.id) === Number(reasignarData.value.id)) {
+                    r.medico_id = ecoActualizada.medico_id;
+                    r.medico = ecoActualizada.medico || r.medico;
+                }
+            });
+            safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
+        }
+
+        toastMessage({
+            heading: "Éxito",
+            text: res.data?.message || "Médico reasignado correctamente.",
+            icon: "success",
+        });
+
+        isReasignandoMedico.value = false;
+        cerrarDrawerReasignar();
+    } catch (error) {
+        erroresReasignar.value = error.response?.data?.errors || error.response?.data?.data || {};
+        toastMessage({
+            heading: "Error",
+            text:
+                error.response?.data?.message ||
+                "No fue posible reasignar la ecografía al médico seleccionado.",
+            icon: "error",
+        });
+    } finally {
+        isReasignandoMedico.value = false;
+    }
+}
+
+/**
  * Hook de ciclo de vida que inicializa la sede y sincroniza los eventos globales al montar el componente.
  *
  * @returns {void}
@@ -2024,6 +2378,7 @@ onMounted(async () => {
     }
     await initSede();
     await listarTiposRecaudo();
+    await listarMedicos();
     emitter.on("sedeSeleccionada", onSedeSeleccionada);
     emitter.on("medicoSeleccionado", onMedicoSeleccionado);
 });
@@ -2034,27 +2389,57 @@ onBeforeUnmount(() => {
 });
 </script>
 <style scoped>
+.sidebar-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1090;
+    cursor: pointer;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.25s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
 .right-sidebar {
     position: fixed;
     right: -80%;
     width: 80%;
     display: none;
-    z-index: 180;
+    z-index: 1100;
     background: #ffffff;
     top: 0px;
     padding-bottom: 20px;
-    height: 80%;
+    height: 100%;
     -webkit-box-shadow: 5px 1px 40px rgba(0, 0, 0, 0.1);
     box-shadow: 5px 1px 40px rgba(0, 0, 0, 0.1);
     -webkit-transition: all 0.3s ease;
     -o-transition: all 0.3s ease;
     transition: all 0.3s ease;
+    overflow-y: auto;
+}
+
+.right-sidebar-sm {
+    right: -500px;
+    width: 480px;
+    max-width: 95%;
 }
 
 @media (max-width: 767px) {
-    .right-sidebar {
+    .right-sidebar,
+    .right-sidebar-sm {
         right: -100%;
         width: 100%;
+        max-width: 100%;
     }
 }
 
@@ -2064,9 +2449,18 @@ onBeforeUnmount(() => {
     display: block;
 }
 
+.right-sidebar-sm.shw-rside {
+    right: 0px !important;
+    width: 480px;
+    max-width: 95%;
+    display: block;
+}
+
 @media (max-width: 767px) {
-    .shw-rside {
+    .shw-rside,
+    .right-sidebar-sm.shw-rside {
         width: 100% !important;
+        max-width: 100% !important;
     }
 }
 

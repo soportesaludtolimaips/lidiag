@@ -5,12 +5,15 @@ namespace App\Services\Ecografias;
 use App\Models\Configuracion\ConfigAdminSalud;
 use App\Models\Configuracion\ConfigProducto;
 use App\Models\Configuracion\ConfigTipoRecaudo;
+use App\Models\Consentimientos\EcografiaConsentimiento;
 use App\Models\Ecografias\Ecografia;
 use App\Models\Ecografias\EcografiaProducto;
 use App\Models\General\Paciente;
+use App\Models\User;
 use App\Models\Worklist\WorklistOrden;
 use App\Services\BaseService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class EcografiaService extends BaseService
@@ -350,6 +353,107 @@ class EcografiaService extends BaseService
         $ecografia->load('tipoRecaudo');
 
         return $this->success($ecografia, "Forma de recaudo actualizada a '{$tipoRecaudo->nombre}' correctamente.");
+    }
+
+    /**
+     * Reasigna una ecografía pendiente de lectura a otro médico radiólogo activo.
+     *
+     * Flujo del proceso:
+     * 1. Bloquea la fila de la ecografía dentro de una transacción para evitar condiciones de carrera con lecturas o envíos.
+     * 2. Verifica que la ecografía exista y permanezca en estado 'EN PROCESO' (sin lectura definitiva ni anulación).
+     * 3. Valida que ninguno de sus productos tenga lectura cerrada ('LEIDO') o transmisión en curso/completada hacia SAHI.
+     * 4. Verifica que no exista un consentimiento informado vigente ya firmado completamente por el médico anterior.
+     * 5. Valida que el nuevo médico exista, esté activo, posea el rol 'Medico' y no sea el mismo ya asignado.
+     * 6. Actualiza atómicamente `medico_id` en la cabecera (`ecografias`) y en los productos no anulados (`ecografias_productos`), registrando trazabilidad en logs.
+     *
+     * @param  int  $id  Identificador de la ecografía.
+     * @param  int  $medicoId  Identificador del nuevo médico lector.
+     * @param  string|null  $motivo  Motivo opcional de la reasignación.
+     *
+     * @returns array Respuesta estructurada con la ecografía actualizada y su nuevo médico.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-01
+     */
+    public function reasignarMedico(int $id, int $medicoId, ?string $motivo = null): array
+    {
+        return DB::transaction(function () use ($id, $medicoId, $motivo) {
+            $ecografia = Ecografia::with(['medico:id,name', 'ecografiaProductos'])
+                ->lockForUpdate()
+                ->find($id);
+
+            if (! $ecografia) {
+                return $this->notFound('Ecografía no encontrada.');
+            }
+
+            if ($ecografia->estado !== 'EN PROCESO') {
+                return $this->error("No es posible reasignar una ecografía en estado {$ecografia->estado}.", 422);
+            }
+
+            $productos = $ecografia->ecografiaProductos;
+            if ($productos->contains(fn (EcografiaProducto $p): bool => $p->estado === 'LEIDO')) {
+                return $this->error('No es posible reasignar un estudio que ya tiene lectura registrada.', 422);
+            }
+
+            if ($productos->contains(fn (EcografiaProducto $p): bool => in_array($p->estado_envio_sahi, ['ENVIADO', 'ENVIANDO'], true))) {
+                return $this->error('No es posible reasignar una ecografía enviada o en proceso de envío a SAHI.', 422);
+            }
+
+            $ecoProductoIds = $productos->pluck('id')->filter()->all();
+            if (! empty($ecoProductoIds)) {
+                $tieneConsentimientoCompleto = EcografiaConsentimiento::query()
+                    ->whereIn('ecografia_producto_id', $ecoProductoIds)
+                    ->where('vigente', true)
+                    ->where('estado', 'COMPLETO')
+                    ->exists();
+
+                if ($tieneConsentimientoCompleto) {
+                    return $this->error('El estudio cuenta con un consentimiento informado firmado completamente por el médico anterior. Anule ese consentimiento antes de reasignar.', 422);
+                }
+            }
+
+            $nuevoMedico = User::find($medicoId);
+            if (! $nuevoMedico || (int) $nuevoMedico->estado !== 1) {
+                return $this->error('El médico seleccionado no existe o se encuentra inactivo.', 422);
+            }
+
+            if (! $nuevoMedico->hasRole('Medico')) {
+                return $this->error('El usuario seleccionado no posee el rol de Médico.', 422);
+            }
+
+            if ((int) $ecografia->medico_id === $medicoId) {
+                return $this->error('La ecografía ya se encuentra asignada a este médico.', 422);
+            }
+
+            $medicoAnteriorId = $ecografia->medico_id;
+            $medicoAnteriorNombre = $ecografia->medico?->name;
+
+            $ecografia->medico_id = $medicoId;
+            $ecografia->save();
+
+            foreach ($productos as $prod) {
+                if ($prod->estado !== 'ANULADO') {
+                    $prod->medico_id = $medicoId;
+                    $prod->save();
+                }
+            }
+
+            Log::info('Ecografía reasignada a otro médico', [
+                'ecografia_id' => $ecografia->id,
+                'atencion_id' => $ecografia->atencion_id,
+                'medico_anterior_id' => $medicoAnteriorId,
+                'medico_anterior_nombre' => $medicoAnteriorNombre,
+                'medico_nuevo_id' => $nuevoMedico->id,
+                'medico_nuevo_nombre' => $nuevoMedico->name,
+                'usuario_reasigna_id' => auth()->id(),
+                'motivo' => $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
+            ]);
+
+            $ecografia->load('medico:id,name');
+
+            return $this->success($ecografia, "Estudio reasignado a {$nuevoMedico->name} correctamente.");
+        });
     }
 
     /**

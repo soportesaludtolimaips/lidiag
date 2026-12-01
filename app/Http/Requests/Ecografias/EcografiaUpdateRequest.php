@@ -28,7 +28,7 @@ class EcografiaUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'medico_id' => 'nullable|integer',
+            'medico_id' => 'nullable|integer|exists:users,id',
             'sede_id' => 'nullable|integer',
             'prioridad_id' => 'nullable|integer',
             'observaciones' => 'nullable|string',
@@ -46,6 +46,7 @@ class EcografiaUpdateRequest extends FormRequest
     {
         return [
             'medico_id.integer' => 'El médico debe ser un número entero.',
+            'medico_id.exists' => 'El médico seleccionado no existe en el sistema.',
             'sede_id.integer' => 'La sede debe ser un número entero.',
             'prioridad_id.integer' => 'La prioridad debe ser un número entero.',
             'observaciones.string' => 'Las observaciones deben ser texto.',

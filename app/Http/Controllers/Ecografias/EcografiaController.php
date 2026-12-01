@@ -7,6 +7,7 @@ use App\Http\Requests\Ecografias\EcografiaAnularRequest;
 use App\Http\Requests\Ecografias\EcografiaCambiarRecaudoRequest;
 use App\Http\Requests\Ecografias\EcografiaFiltroRequest;
 use App\Http\Requests\Ecografias\EcografiaGenerarReporteRequest;
+use App\Http\Requests\Ecografias\EcografiaReasignarMedicoRequest;
 use App\Http\Requests\Ecografias\EcografiaStoreRequest;
 use App\Http\Requests\Ecografias\EcografiaUpdateRequest;
 use App\Services\Ecografias\EcografiaService;
@@ -29,6 +30,7 @@ class EcografiaController extends Controller
         $this->middleware('auth');
         $this->middleware('permission:ecografias.index,web')->only(['index', 'show', 'filtarEcografias']);
         $this->middleware('permission:ecografias.admision,web')->only(['store', 'update', 'destroy', 'cambiarTipoRecaudo']);
+        $this->middleware('permission:ecografias.reasignar,web')->only(['reasignarMedico']);
         $this->middleware('permission:ecografias.anular,web')->only(['anularEcografia']);
         $this->middleware('permission:ecografias.reporte,web')->only(['generarReporte']);
     }
@@ -192,6 +194,27 @@ class EcografiaController extends Controller
     public function cambiarTipoRecaudo(EcografiaCambiarRecaudoRequest $request, int $id): JsonResponse
     {
         $result = $this->ecografiaService->cambiarTipoRecaudo($id, (int) $request->validated('tipo_recaudo_id'));
+
+        return response()->json($result, $result['status']);
+    }
+
+    /**
+     * Reasigna una ecografía pendiente de lectura a otro médico activo.
+     *
+     * @param  EcografiaReasignarMedicoRequest  $request  Solicitud validada con el nuevo médico y motivo opcional.
+     * @param  int  $id  Identificador de la ecografía.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-01
+     */
+    public function reasignarMedico(EcografiaReasignarMedicoRequest $request, int $id): JsonResponse
+    {
+        $result = $this->ecografiaService->reasignarMedico(
+            $id,
+            (int) $request->validated('medico_id'),
+            $request->validated('motivo')
+        );
 
         return response()->json($result, $result['status']);
     }

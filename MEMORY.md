@@ -37,6 +37,21 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Reasignación Segura de Médico Lector en Ecografías Admisionadas (`ecografiasAdmisionadasComponent.vue`, `EcografiaService`, `EcografiaController`):**
+  - **Diagnóstico (Auditoría):** La funcionalidad de reasignación de médico no existía en Ecografías Admisionadas (solo quedaba el subtítulo heredado). Además, `EcografiaUpdateRequest` no validaba `exists:users,id`, `EcografiaService::update()` permitía mutar estudios `LEIDO`/`ANULADO` sin sincronizar `ecografias_productos.medico_id`, y `EcografiaLecturaService::leer()` no bloqueaba estudios `ANULADO`.
+  - **Solución Implementada:**
+    * **Permisos ([`PermisionEcografiasSeeder.php`](file:///c:/laragon/www/lidiag/database/seeders/PermisionEcografiasSeeder.php#L26)):** añadido `'ecografias.reasignar' => ['Administrador', 'Transcriptor']` y aplicado en BD con `db:seed`.
+    * **Backend ([`EcografiaReasignarMedicoRequest.php`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/EcografiaReasignarMedicoRequest.php), [`EcografiaController.php`](file:///c:/laragon/www/lidiag/app/Http/Controllers/Ecografias/EcografiaController.php#L204-L216), [`EcografiaService.php`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L379-L454), [`routes/api_ecografias.php`](file:///c:/laragon/www/lidiag/routes/api_ecografias.php#L42-L44)):**
+      - Endpoint dedicado `POST /api/ecografia-reasignar-medico/{id}` protegido por `permission:ecografias.reasignar,web`.
+      - Transacción con `lockForUpdate()` que valida estado `EN PROCESO`, impide reasignar estudios con lectura cerrada (`LEIDO`), enviados/en envío a SAHI (`ENVIADO`/`ENVIANDO`) o con consentimiento informado `COMPLETO`, exige médico destino activo con rol `Medico` distinto al actual, actualiza sincronizadamente `ecografias.medico_id` y `ecografias_productos.medico_id`, y registra trazabilidad en `Log::info`.
+      - Endurecidos [`EcografiaUpdateRequest.php`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/EcografiaUpdateRequest.php#L31) (`exists:users,id`) y [`EcografiaLecturaService.php`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaLecturaService.php#L39-L41) (bloqueo de lectura si `estado === 'ANULADO'`).
+    * **Frontend ([`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue#L650-L662)):** botón `Reasignar médico para lectura` en estudios `EN PROCESO` sin envío SAHI y cajón lateral deslizante (`.right-sidebar` con `.sidebar-backdrop`) con selector de médicos activos de Ecografías (`/api/user.listarUsuarios/Medico/2`), motivo opcional y atajos `Ctrl+S`/`Esc`.
+    * **Docs:** actualizado [`docs/CONTROLLERS.md`](file:///c:/laragon/www/lidiag/docs/CONTROLLERS.md#L16-L19).
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test` `passed` en los 7 archivos PHP.
+    * `npx eslint` 0 errores y `npm run build` compilado exitosamente (`1.70s`).
+    * Pruebas transaccionales con `DB::rollBack()`: inexistente (`404`), `LEIDO` (`422`), `ANULADO` (`422`), mismo médico (`422`), usuario sin rol `Medico` (`422`), reasignación válida (`200`, sincronizando `ecografias` + `ecografias_productos` y reflejándose en `listarPendientesPorLectura()` del nuevo médico) y bloqueo de lectura en `ANULADO` (`422`).
+
 - [x] **2026-12-01 — Columna Médico en Listado de Ecografías Admisionadas (`ecografiasAdmisionadasComponent.vue`):**
   - **Diagnóstico:** [`EcografiaService::filtarEcografias()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L102) ya devolvía la relación `medico` (`medico.name`) en cada registro, pero la tabla `#tablaEcografiasAdmisionadas` en [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue#L208-L220) no incluía dicha columna.
   - **Solución Implementada:**

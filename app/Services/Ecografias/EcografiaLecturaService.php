@@ -36,6 +36,10 @@ class EcografiaLecturaService extends BaseService
                 return $this->notFound("El producto de la ecografía no se encontró");
             }
 
+            if ($producto->estado === "ANULADO") {
+                return $this->error("No es posible registrar lectura sobre una ecografía anulada.", 422);
+            }
+
             if ($accion === 'GUARDAR_BORRADOR') {
                 $producto->update([
                     'lectura' => $data['registro']['lectura'] ?? null,

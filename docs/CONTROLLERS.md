@@ -13,7 +13,10 @@ Gestión integral del ciclo de vida de ecografías.
 - **`show`**: Muestra el detalle de una ecografía específica.
 - **`update`**: Actualiza los datos de una ecografía.
 - **`destroy`**: Elimina de forma lógica o física una ecografía.
-- **`listarPendientesPorLectura`**: Lista ecografías pendientes asignadas a un médico radiólogo.
+- **`cambiarTipoRecaudo`**: Actualiza la forma de recaudo de una ecografía admisionada (`ecografias.admision`).
+- **`reasignarMedico`**: Reasigna una ecografía en estado `EN PROCESO` a otro médico radiólogo activo sincronizando cabecera y productos (`ecografias.reasignar`).
+- **`anularEcografia`**: Anula una ecografía registrando motivo, usuario y cancelando órdenes de Worklist pendientes (`ecografias.anular`).
+- **`generarReporte`**: Genera el informe de lectura de ecografía en Word/PDF (`ecografias.reporte`).
 
 ### `EcografiaLecturaController.php`
 Gestión de informes y lecturas del módulo de ecografías.

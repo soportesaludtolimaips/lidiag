@@ -23,6 +23,7 @@ class PermisionEcografiasSeeder extends Seeder
         $map = [
             'ecografias.index' => ['Administrador', 'Transcriptor', 'Administrativo'],
             'ecografias.admision' => ['Administrador', 'Transcriptor'],
+            'ecografias.reasignar' => ['Administrador', 'Transcriptor'],
             'ecografias.anular' => ['Administrador', 'Transcriptor'],
             'ecografias.leer' => ['Administrador', 'Medico'],
             'ecografias.reporte' => ['Administrador', 'Medico', 'Administrativo'],
