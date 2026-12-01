@@ -181,7 +181,9 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                 if ($atencionStr !== "" && ctype_digit($atencionStr)) {
                     $keyCupsFact = $codCups !== "" ? "{$atencionStr}|{$codCups}" : "";
                     $row->num_factura_sahi = ($keyCupsFact !== "" ? ($facturasSahi["por_cups"][$keyCupsFact] ?? null) : null)
-                        ?? ($facturasSahi["por_atencion"][$atencionStr] ?? null);
+                        ?? ($keyCupsFact !== "" ? ($facturasSahi["ordenes_por_cups"][$keyCupsFact] ?? null) : null)
+                        ?? ($facturasSahi["por_atencion"][$atencionStr] ?? null)
+                        ?? ($facturasSahi["ordenes_por_atencion"][$atencionStr] ?? null);
 
                     $infoCita = $citasSahi[$atencionStr] ?? null;
                     if (empty($row->fec_cita_sahi) && ! empty($infoCita["fec_cita"])) {
@@ -403,14 +405,20 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
     }
 
     /**
-     * Consulta en lote los números de factura habilitados y valores reales en SAHI
-     * (`facFacturaDet.ValTotal` y respaldo `facMovimientoDet.ValVenta`) para las atenciones
-     * numéricas de ecografía, priorizando cruce por CUPS y con respaldo por atención.
+     * Consulta en lote los números de factura habilitados (`facFactura.NumFactura`), números de orden/movimiento
+     * (`facMovimiento.NumMovimiento`) y valores reales en SAHI (`facFacturaDet.ValTotal` / `facMovimientoDet.ValVenta`)
+     * para las atenciones numéricas de ecografía, priorizando cruce por CUPS y con respaldo por atención.
      * Si el enlace SQL Server no está disponible, registra advertencia y devuelve mapas vacíos sin fallar.
      *
      * @param  array<int, int>  $atencionIds  IDs numéricos de atención (admAtencion.IdAtencion).
      *
-     * @returns array{por_cups: array<string, string>, por_atencion: array<string, string>, valores_por_cups: array<string, float>}
+     * @returns array{
+     *     por_cups: array<string, string>,
+     *     por_atencion: array<string, string>,
+     *     ordenes_por_cups: array<string, string>,
+     *     ordenes_por_atencion: array<string, string>,
+     *     valores_por_cups: array<string, float>
+     * }
      *
      * @author Jhon Javer Lozano Arce
      *
@@ -420,12 +428,16 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
     {
         $porCups = [];
         $porAtencion = [];
+        $ordenesPorCups = [];
+        $ordenesPorAtencion = [];
         $valoresPorCups = [];
 
         if (empty($atencionIds)) {
             return [
                 "por_cups" => $porCups,
                 "por_atencion" => $porAtencion,
+                "ordenes_por_cups" => $ordenesPorCups,
+                "ordenes_por_atencion" => $ordenesPorAtencion,
                 "valores_por_cups" => $valoresPorCups,
             ];
         }
@@ -488,35 +500,45 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     }
                 }
 
-                // Respaldo de valores reales desde facMovimientoDet para atenciones aún sin factura
+                // Respaldo de números de orden (NumMovimiento) y valores reales desde facMovimientoDet
                 $movimientosDetalle = DB::connection("sqlsrv")
                     ->table("facMovimiento as m")
                     ->join("facMovimientoDet as md", "md.IdMovimiento", "=", "m.IdMovimiento")
                     ->join("proProducto as p", "p.IdProducto", "=", "md.IdProducto")
                     ->whereIn("m.IdDestino", $chunk)
+                    ->where("m.IndHabilitado", 1)
                     ->where("md.Cantidad", ">", 0)
                     ->where(function ($q) {
                         $q->where("p.CodLegal", "like", "88%")
                             ->orWhere("p.CodProducto", "like", "88%");
                     })
-                    ->select("m.IdDestino", "p.CodLegal", "p.CodProducto", "md.ValVenta")
+                    ->select("m.IdDestino", "m.NumMovimiento", "p.CodLegal", "p.CodProducto", "md.ValVenta")
                     ->orderByDesc("m.IdMovimiento")
                     ->get();
 
                 foreach ($movimientosDetalle as $mv) {
                     $atencionKey = trim((string) $mv->IdDestino);
+                    $numMov = trim((string) ($mv->NumMovimiento ?? ""));
                     $valVenta = (float) ($mv->ValVenta ?? 0);
-                    if ($atencionKey === "" || $valVenta <= 0) {
+                    if ($atencionKey === "") {
                         continue;
+                    }
+
+                    if ($numMov !== "" && ! isset($ordenesPorAtencion[$atencionKey])) {
+                        $ordenesPorAtencion[$atencionKey] = "Orden #{$numMov}";
                     }
 
                     foreach ([$mv->CodLegal ?? "", $mv->CodProducto ?? ""] as $codigoRaw) {
                         $cod = trim((string) $codigoRaw);
-                        if ($cod !== "") {
-                            $keyCups = "{$atencionKey}|{$cod}";
-                            if (! isset($valoresPorCups[$keyCups])) {
-                                $valoresPorCups[$keyCups] = $valVenta;
-                            }
+                        if ($cod === "") {
+                            continue;
+                        }
+                        $keyCups = "{$atencionKey}|{$cod}";
+                        if ($numMov !== "" && ! isset($ordenesPorCups[$keyCups])) {
+                            $ordenesPorCups[$keyCups] = "Orden #{$numMov}";
+                        }
+                        if ($valVenta > 0 && ! isset($valoresPorCups[$keyCups])) {
+                            $valoresPorCups[$keyCups] = $valVenta;
                         }
                     }
                 }
@@ -530,6 +552,8 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
         return [
             "por_cups" => $porCups,
             "por_atencion" => $porAtencion,
+            "ordenes_por_cups" => $ordenesPorCups,
+            "ordenes_por_atencion" => $ordenesPorAtencion,
             "valores_por_cups" => $valoresPorCups,
         ];
     }

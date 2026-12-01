@@ -37,6 +37,14 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Número de Orden SAHI (`facMovimiento.NumMovimiento`) en Columna Factura/Orden de Ecografías:**
+  - **Diagnóstico:** En [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php), `obtenerMapaFacturasSahi()` consultaba únicamente `facFactura.NumFactura`, por lo que las atenciones institucionales aún sin factura (`IndFacturado = 0`) mostraban `"N/A"` en la columna `F` aunque contaban con número de orden/movimiento en SAHI (`facMovimiento.NumMovimiento`).
+  - **Solución Implementada:**
+    * [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php): extendido `obtenerMapaFacturasSahi()` para capturar `facMovimiento.NumMovimiento` (CUPS `88%`, `IndHabilitado = 1`) en `ordenes_por_cups` / `ordenes_por_atencion` formateado como `"Orden #{$numMov}"`, priorizando factura por CUPS → orden por CUPS → factura por atención → orden por atención.
+    * [`ProduccionDetalladaEcografiasDetalleSheet.php`](file:///c:/laragon/www/lidiag/app/Exports/Sheets/ProduccionDetalladaEcografiasDetalleSheet.php#L89): actualizado el encabezado de la columna `F` a `"N° Factura / Orden SAHI"`.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test` `passed` en ambos archivos PHP.
+    * Prueba real sobre BD + `sqlsrv` SAHI: `14 / 15` registros resuelven documento (`8` facturas `HSR-...` y `6` órdenes `Orden #...`, únicamente `PARTICULAR` queda `N/A`); `Excel::raw()` generó `17,727` bytes con `F3 = 'N° Factura / Orden SAHI'` y `F4 = 'Orden #14698809'`.
 - [x] **2026-11-30 — Corrección de Duplicación y Falsa Asociación de Productos al Transmitir Ecografías a SAHI (`SAHIEcografiasEnviarService.php`):**
   - **Diagnóstico:** Al enviar el resultado de una ecografía a SAHI, el reporte clínico mostraba dos estudios: el procedimiento real (ej. `ECOGRAFIA PERFIL BIOFISICO` CUPS `881434`) y un segundo producto completamente ajeno (ej. `MICROSCOPIO LUZ HALOGENA OLYMPUS MOD CH` con código `ACF416`). Esto ocurría en `SAHIEcografiasEnviarService::executeSahiInsert()` porque en la consulta a SAHI `ProProducto` se mezclaba `cupsList` con `productoIds` locales (`config_productos.id`, p. ej. `272`). Al ejecutar `whereIn('IdProducto', $productoIds)` sobre SAHI, el ID `272` local de LIDiag (que era una ecografía) coincidía con el ID `272` de SAHI (que correspondía al activo fijo de un microscopio). Además, el bucle posterior agregaba cualquier ID de `$productoIds` no contenido en `$productosSAHI`, insertando ambas filas en `hceEsquemaDetProc` del esquema `150`.
   - **Solución Implementada ([`SAHIEcografiasEnviarService.php`](file:///c:/laragon/www/lidiag/app/Services/Interfaces/SAHIEcografiasEnviarService.php)):**

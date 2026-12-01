@@ -86,7 +86,7 @@ class ProduccionDetalladaEcografiasDetalleSheet implements FromCollection, WithC
             "Fecha Registro",
             "Fecha Lectura",
             "Atención",
-            "Número Factura SAHI",
+            "N° Factura / Orden SAHI",
             "Quien Registró",
             "Médico",
             "Documento Paciente",
