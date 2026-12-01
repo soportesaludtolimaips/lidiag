@@ -37,6 +37,10 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Seeder Dedicado de Notificación de Ecografías ([`PermisionEcografiasNotificarSeeder.php`](file:///c:/laragon/www/lidiag/database/seeders/PermisionEcografiasNotificarSeeder.php)):**
+  - Creado seeder independiente exclusivamente para el permiso `ecografias.notificar`, asignándolo a `Administrador`, `Administrativo`, `Transcriptor`, `Estadistico` y `Ecografias Transriptor`, y registrado en [`DatabaseSeeder.php`](file:///c:/laragon/www/lidiag/database/seeders/DatabaseSeeder.php#L60). Permite desplegar en producción sin tocar roles de otros permisos existentes.
+  - Verificado con `db:seed --class=PermisionEcografiasNotificarSeeder`, `permissions:cache-reset` y `vendor\bin\pint.bat --test`: `passed`.
+
 - [x] **2026-12-01 — Módulo Notificar Ecografías (`notificarEcografiaComponent.vue`, `EcografiaNotificacionController`, `EcografiaNotificacionService`):**
   - **Objetivo:** Replicar la funcionalidad de [`notificarEstudioComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/estudios/notificarEstudioComponent.vue) adaptada al esquema de Ecografías (`ecografias`, `ecografias_productos`, `PlantillaEcografiaService` y `worklist_ordenes`).
   - **Implementación:**
