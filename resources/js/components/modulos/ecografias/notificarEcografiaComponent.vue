@@ -39,7 +39,7 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center m-b-15">
                             <div>
-                                <h4 class="card-title m-b-0">
+                                <h4 class="card-title m-b-5">
                                     <i class="fa fa-filter text-info m-r-5"></i>
                                     Filtros de Búsqueda
                                     <span
@@ -50,7 +50,7 @@
                                         {{ activeFiltersCount === 1 ? "activo" : "activos" }}
                                     </span>
                                 </h4>
-                                <h6 class="card-subtitle m-b-0">
+                                <h6 class="card-subtitle m-t-5 m-b-0">
                                     Consulte ecografías en estado LEIDO para imprimir, notificar por
                                     correo o enviar al portal de pacientes.
                                 </h6>
@@ -149,10 +149,10 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center m-b-15">
                             <div>
-                                <h4 class="card-title m-b-0">
+                                <h4 class="card-title m-b-5">
                                     Listado de Ecografías Disponibles para Notificar
                                 </h4>
-                                <h6 class="card-subtitle m-b-0">
+                                <h6 class="card-subtitle m-t-5 m-b-0">
                                     Total registros encontrados:
                                     <strong>{{ registros.length }}</strong>
                                 </h6>
@@ -168,13 +168,10 @@
                             subtitle="Ajuste el documento, nombre o rango de fechas y presione Buscar."
                         />
 
-                        <div
-                            v-show="!loadingBuscar && registros.length > 0"
-                            class="table-responsive"
-                        >
+                        <div v-show="!loadingBuscar && registros.length > 0">
                             <table
                                 id="tablaNotificarEcografia"
-                                class="display nowrap table table-hover table-striped table-bordered"
+                                class="display table table-hover table-striped table-bordered table-custom-compact"
                                 style="width: 100%"
                             >
                                 <thead>
@@ -193,7 +190,7 @@
                                         v-for="item in registros"
                                         :key="item.ecografia_producto_id || item.ecografia_id"
                                     >
-                                        <td>
+                                        <td class="text-nowrap">
                                             <div>
                                                 <i class="fa fa-calendar text-info m-r-5"></i>
                                                 {{
@@ -216,7 +213,7 @@
                                                 {{ item.atencion_id || "N/A" }}
                                             </span>
                                         </td>
-                                        <td>
+                                        <td class="text-nowrap">
                                             <strong>{{ item.num_docu }}</strong>
                                             <div v-if="item.sexo">
                                                 <span class="badge badge-secondary">
@@ -224,14 +221,14 @@
                                                 </span>
                                             </div>
                                         </td>
-                                        <td>
-                                            <div class="font-weight-bold">
+                                        <td class="col-wrap col-paciente">
+                                            <div class="font-weight-bold paciente-nombre">
                                                 {{ item.nom_pacien }}
                                             </div>
                                             <small
                                                 v-if="item.email"
                                                 class="text-muted d-block text-truncate"
-                                                style="max-width: 220px"
+                                                style="max-width: 200px"
                                                 :title="item.email"
                                             >
                                                 <i class="fa fa-envelope-o m-r-5 text-info"></i>
@@ -242,103 +239,114 @@
                                                 Sin correo registrado
                                             </small>
                                         </td>
-                                        <td>
-                                            <div class="text-wrap" style="max-width: 300px">
+                                        <td class="col-wrap col-procedimiento">
+                                            <div class="examen-titulo font-weight-medium">
                                                 {{ item.nom_produc }}
                                             </div>
-                                            <div class="m-t-5">
+                                            <div
+                                                class="m-t-5 d-flex flex-wrap align-items-center"
+                                                style="gap: 4px"
+                                            >
                                                 <span
                                                     v-if="item.cod_cups"
-                                                    class="badge badge-primary m-r-5"
+                                                    class="badge badge-primary"
                                                 >
                                                     CUPS: {{ item.cod_cups }}
                                                 </span>
-                                                <small v-if="item.admin_salud" class="text-muted">
+                                                <small
+                                                    v-if="item.admin_salud"
+                                                    class="text-muted eps-subtitulo"
+                                                >
                                                     {{ item.admin_salud }}
                                                 </small>
                                             </div>
                                         </td>
-                                        <td>
-                                            <div>{{ item.medico_nombre || "Sin médico" }}</div>
+                                        <td class="col-wrap col-medico">
+                                            <div class="font-weight-medium">
+                                                {{ item.medico_nombre || "Sin médico" }}
+                                            </div>
                                             <small class="text-muted">{{ item.nom_sede }}</small>
                                         </td>
                                         <td class="text-center">
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm m-r-5"
-                                                title="Imprimir reporte PDF"
-                                                :disabled="
-                                                    loadingImprimirEco ===
-                                                    item.ecografia_producto_id
-                                                "
-                                                @click="imprimirReporteEco(item)"
-                                            >
-                                                <i
-                                                    v-if="
+                                            <div class="acciones-grid">
+                                                <button
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm"
+                                                    title="Imprimir reporte PDF"
+                                                    :disabled="
                                                         loadingImprimirEco ===
                                                         item.ecografia_producto_id
                                                     "
-                                                    class="fa fa-spinner fa-spin"
-                                                ></i>
-                                                <i v-else class="fa fa-file-pdf-o"></i>
-                                            </button>
+                                                    @click="imprimirReporteEco(item)"
+                                                >
+                                                    <i
+                                                        v-if="
+                                                            loadingImprimirEco ===
+                                                            item.ecografia_producto_id
+                                                        "
+                                                        class="fa fa-spinner fa-spin"
+                                                    ></i>
+                                                    <i v-else class="fa fa-file-pdf-o"></i>
+                                                </button>
 
-                                            <button
-                                                v-if="item.study_iuid && item.url_oviyam"
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-primary btn-sm m-r-5"
-                                                title="Ver imágenes DICOM"
-                                                :disabled="
-                                                    loadingVerImagen === item.ecografia_producto_id
-                                                "
-                                                @click="
-                                                    verImagen(
-                                                        item.url_oviyam,
-                                                        item.num_docu,
-                                                        item.study_iuid,
-                                                        item.tap_oviyam,
-                                                        item.ecografia_producto_id
-                                                    )
-                                                "
-                                            >
-                                                <i
-                                                    v-if="
+                                                <button
+                                                    v-if="item.study_iuid && item.url_oviyam"
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-primary btn-sm"
+                                                    title="Ver imágenes DICOM"
+                                                    :disabled="
                                                         loadingVerImagen ===
                                                         item.ecografia_producto_id
                                                     "
-                                                    class="fa fa-spinner fa-spin"
-                                                ></i>
-                                                <i v-else class="fa fa-eye"></i>
-                                            </button>
+                                                    @click="
+                                                        verImagen(
+                                                            item.url_oviyam,
+                                                            item.num_docu,
+                                                            item.study_iuid,
+                                                            item.tap_oviyam,
+                                                            item.ecografia_producto_id
+                                                        )
+                                                    "
+                                                >
+                                                    <i
+                                                        v-if="
+                                                            loadingVerImagen ===
+                                                            item.ecografia_producto_id
+                                                        "
+                                                        class="fa fa-spinner fa-spin"
+                                                    ></i>
+                                                    <i v-else class="fa fa-eye"></i>
+                                                </button>
 
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-warning btn-sm m-r-5"
-                                                title="Notificar lectura por correo electrónico"
-                                                @click="btnNotificar(item)"
-                                            >
-                                                <i class="fa fa-envelope-o"></i>
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-warning btn-sm"
+                                                    title="Notificar lectura por correo electrónico"
+                                                    @click="btnNotificar(item)"
+                                                >
+                                                    <i class="fa fa-envelope-o"></i>
+                                                </button>
 
-                                            <button
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm"
-                                                title="Enviar lectura al portal de pacientes"
-                                                :disabled="
-                                                    loadingEnviarPortal ===
-                                                    item.ecografia_producto_id
-                                                "
-                                                @click="enviarPortalPacientes(item)"
-                                            >
-                                                <i
-                                                    v-if="
+                                                <button
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm"
+                                                    title="Enviar lectura al portal de pacientes"
+                                                    :disabled="
                                                         loadingEnviarPortal ===
                                                         item.ecografia_producto_id
                                                     "
-                                                    class="fa fa-spinner fa-spin"
-                                                ></i>
-                                                <i v-else class="fa fa-cloud-upload"></i>
-                                            </button>
+                                                    @click="enviarPortalPacientes(item)"
+                                                >
+                                                    <i
+                                                        v-if="
+                                                            loadingEnviarPortal ===
+                                                            item.ecografia_producto_id
+                                                        "
+                                                        class="fa fa-spinner fa-spin"
+                                                    ></i>
+                                                    <i v-else class="fa fa-cloud-upload"></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -645,6 +653,8 @@ function initDataTable() {
         dom: "Bfrtip",
         buttons: ["copy", "csv", "excel", "pdf", "print"],
         order: [[0, "desc"]],
+        autoWidth: false,
+        responsive: false,
         columnDefs: [{ orderable: false, targets: 6 }],
     });
 }
@@ -906,29 +916,105 @@ onBeforeUnmount(() => {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 1040;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1090;
+    cursor: pointer;
 }
 
 .right-sidebar {
     position: fixed;
     right: -80%;
     width: 80%;
+    display: none;
     top: 0;
-    z-index: 1050;
-    transition: right 0.25s ease-in-out;
+    background: #ffffff;
+    z-index: 1100;
+    height: 100%;
+    padding-bottom: 20px;
+    box-shadow: 5px 1px 40px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+    overflow-y: auto;
 }
 
 .right-sidebar.shw-rside {
     right: 0;
+    display: block;
 }
 
 @media (max-width: 767px) {
-    .right-sidebar {
+    .right-sidebar,
+    .right-sidebar.shw-rside {
         right: -100%;
         width: 100%;
     }
+    .right-sidebar.shw-rside {
+        right: 0;
+    }
+}
+
+.table-custom-compact {
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+.table-custom-compact thead th {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px 8px !important;
+    vertical-align: middle !important;
+}
+
+.table-custom-compact tbody td {
+    padding: 8px 8px !important;
+    vertical-align: middle !important;
+}
+
+.col-wrap {
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.col-paciente {
+    min-width: 170px;
+    max-width: 220px;
+}
+
+.col-procedimiento {
+    min-width: 210px;
+    max-width: 270px;
+}
+
+.col-medico {
+    min-width: 140px;
+    max-width: 195px;
+}
+
+.paciente-nombre {
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.examen-titulo {
+    font-size: 12.5px;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.eps-subtitulo {
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.acciones-grid {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    max-width: 76px;
 }
 </style>

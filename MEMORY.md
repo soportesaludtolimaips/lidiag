@@ -37,6 +37,9 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Ajuste Responsive/Wrap en Tabla de Notificar Ecografías ([`notificarEcografiaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/notificarEcografiaComponent.vue)):**
+  - Eliminada clase `nowrap` de `#tablaNotificarEcografia` y contenedor `.table-responsive` redundante; aplicadas clases `.table-custom-compact`, `.col-wrap` (`white-space: normal !important; word-break: break-word`) en Paciente, Procedimiento y Médico/Sede, y grilla `.acciones-grid` para evitar desbordamiento sobre Médico/Sede y Acciones. Corregido espaciado entre títulos y subtítulos y z-index/background del drawer `.right-sidebar`.
+
 - [x] **2026-12-01 — Retiro de Worklist y Reenvío Automático al Reasignar Médico ([`EcografiaService::reasignarMedico()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L401-L485), [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue#L2351-L2386)):**
   - Extraído helper privado compartido `EcografiaService::retirarOrdenesWorklistActivas()` reutilizado tanto por `anular()` como por `reasignarMedico()`.
   - Al reasignar médico, verifica y elimina previamente la orden activa en Dcm4chee (`mwl_item`) / `worklist_ordenes` (impidiendo reasignar si ya fue adquirida en consola PACS).
