@@ -251,6 +251,14 @@ const todosLosModulos = [
         permiso: "ecografias.leer",
     },
     {
+        id: "ecografias-notificar",
+        titulo: "Notificar Ecografías",
+        categoria: "Ecografías",
+        url: "/ecografias-notificar",
+        icono: "fa fa-paper-plane",
+        permiso: "ecografias.notificar",
+    },
+    {
         id: "ecografias-consentimientos",
         titulo: "Consentimientos Informados (Firmas/PDF)",
         categoria: "Ecografías",

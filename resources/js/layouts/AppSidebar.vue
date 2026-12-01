@@ -46,6 +46,7 @@
                                 'ecografias.anular',
                                 'ecografias.leer',
                                 'ecografias.reporte',
+                                'ecografias.notificar',
                                 'oftalmologia.index',
                                 'oftalmologia.admision',
                                 'oftalmologia.consulta',
@@ -298,6 +299,7 @@
                                 'ecografias.anular',
                                 'ecografias.leer',
                                 'ecografias.reporte',
+                                'ecografias.notificar',
                                 'ecografias.consentimientos.index',
                                 'ecografias.consentimientos.plantillas.index',
                             ])
@@ -355,6 +357,16 @@
                                     active-class="active"
                                 >
                                     <i class="fa fa-pencil text-info"></i> Realizar lectura
+                                </router-link>
+                            </li>
+                            <li
+                                v-if="can('ecografias.notificar')"
+                                :class="{
+                                    active: isRouteActive('/ecografias-notificar'),
+                                }"
+                            >
+                                <router-link to="/ecografias-notificar" active-class="active">
+                                    <i class="fa fa-paper-plane text-info"></i> Notificar
                                 </router-link>
                             </li>
                             <li
