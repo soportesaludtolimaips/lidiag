@@ -183,7 +183,7 @@
                         <table-skeleton-loader
                             :visible="isBuscandoAdmisionadas"
                             :rows="6"
-                            :columns="10"
+                            :columns="11"
                         />
                         <empty-state-component
                             v-if="!isBuscandoAdmisionadas && registros.length === 0"
@@ -207,16 +207,17 @@
                             >
                                 <thead class="thead-light">
                                     <tr>
-                                        <th style="width: 7%" class="text-center">Atención</th>
-                                        <th style="width: 10%">Fecha / Hora</th>
-                                        <th style="width: 17%">Paciente</th>
-                                        <th style="width: 21%">Examen / Procedimiento</th>
-                                        <th style="width: 9%" class="text-center">Recaudo</th>
-                                        <th style="width: 16%">Aseguramiento / EPS</th>
-                                        <th style="width: 10%">Ubicación & Cama</th>
-                                        <th style="width: 7%" class="text-center">Estado</th>
-                                        <th style="width: 6%" class="text-center">SAHI</th>
-                                        <th style="width: 8%" class="text-center">Acciones</th>
+                                        <th style="width: 6%" class="text-center">Atención</th>
+                                        <th style="width: 8%">Fecha / Hora</th>
+                                        <th style="width: 14%">Paciente</th>
+                                        <th style="width: 17%">Examen / Procedimiento</th>
+                                        <th style="width: 7%" class="text-center">Recaudo</th>
+                                        <th style="width: 13%">Aseguramiento / EPS</th>
+                                        <th style="width: 9%">Ubicación & Cama</th>
+                                        <th style="width: 10%">Médico</th>
+                                        <th style="width: 5%" class="text-center">Estado</th>
+                                        <th style="width: 5%" class="text-center">SAHI</th>
+                                        <th style="width: 6%" class="text-center">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -441,7 +442,27 @@
                                             </div>
                                         </td>
 
-                                        <!-- 7. Estado -->
+                                        <!-- 7. Médico -->
+                                        <td class="align-middle">
+                                            <div
+                                                v-if="item.medico?.name"
+                                                class="font-weight-bold text-dark text-truncate"
+                                                style="max-width: 160px; font-size: 12.5px"
+                                                :title="item.medico.name"
+                                            >
+                                                <i class="fa fa-user-md text-info mr-1"></i>
+                                                {{ item.medico.name }}
+                                            </div>
+                                            <span
+                                                v-else
+                                                class="text-muted font-italic"
+                                                style="font-size: 12px"
+                                            >
+                                                Sin asignar
+                                            </span>
+                                        </td>
+
+                                        <!-- 8. Estado -->
                                         <td class="text-center align-middle">
                                             <span
                                                 class="badge badge-info"
@@ -460,7 +481,7 @@
                                             >
                                         </td>
 
-                                        <!-- 8. SAHI -->
+                                        <!-- 9. SAHI -->
                                         <td class="text-center align-middle">
                                             <template v-if="sedeInterface">
                                                 <span
@@ -604,7 +625,7 @@
                                             </template>
                                         </td>
 
-                                        <!-- 9. Acciones -->
+                                        <!-- 10. Acciones -->
                                         <td class="text-center align-middle text-nowrap">
                                             <button
                                                 type="button"

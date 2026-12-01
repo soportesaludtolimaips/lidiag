@@ -37,6 +37,25 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Columna Médico en Listado de Ecografías Admisionadas (`ecografiasAdmisionadasComponent.vue`):**
+  - **Diagnóstico:** [`EcografiaService::filtarEcografias()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L102) ya devolvía la relación `medico` (`medico.name`) en cada registro, pero la tabla `#tablaEcografiasAdmisionadas` en [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue#L208-L220) no incluía dicha columna.
+  - **Solución Implementada:**
+    * [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue#L186-L465): añadida la columna **Médico** entre `Ubicación & Cama` y `Estado` (mostrando `item.medico.name` con ícono `fa-user-md` o `"Sin asignar"`), ajustados los porcentajes de ancho de columnas a 100% y actualizado `<table-skeleton-loader>` a `:columns="11"`.
+  - **Verificaciones:**
+    * `npx eslint resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue`: 0 errores.
+    * `npx prettier --check resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue`: pasó sin observaciones.
+    * `npm run build`: compilado exitosamente con Vite (`1.44s`).
+    * Prueba sobre [`EcografiaService::filtarEcografias()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php): los registros devuelven `medico.name` poblado (ej. `ALVARO ENRIQUE FOSSI DELGADO`).
+
+- [x] **2026-12-01 — Corrección de Error 500 al Crear y Actualizar Productos (`/api/config-productos`):**
+  - **Diagnóstico:** Al enviar `POST /api/config-productos`, [`ConfigProductoRequest::rules()`](file:///c:/laragon/www/lidiag/app/Http/Requests/Configuracion/ConfigProductoRequest.php#L30-L40) ejecutaba `Rule::unique('config_producto', ...)` apuntando a una tabla inexistente en singular (`config_producto` en vez de `config_productos`), provocando `SQLSTATE[42S02]` (500 Internal Server Error). Además, leía `$this->route('config.producto')` cuando el parámetro real de la ruta resource es `config_producto`, impidiendo ignorar el registro actual en `PUT`, y [`configProductoComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/configuracion/configProductoComponent.vue#L466-L468) leía únicamente `error.response.data.errors` en errores 422 mientras el manejador global envía los errores en `data`.
+  - **Solución Implementada:**
+    * [`ConfigProductoRequest.php`](file:///c:/laragon/www/lidiag/app/Http/Requests/Configuracion/ConfigProductoRequest.php#L30-L36): corregido el nombre de tabla a `config_productos` en ambas reglas `Rule::unique(...)` y resuelto `$routeParam` usando `$this->route('config_producto') ?? $this->route('config.producto') ?? $this->route('id')`.
+    * [`configProductoComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/configuracion/configProductoComponent.vue#L466-L468): ajustado a `setErrors(error.response.data?.errors || error.response.data?.data || {})`.
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test` `passed` en `ConfigProductoRequest.php`.
+    * `npx eslint` 0 errores en `configProductoComponent.vue` y `npm run build` compilado exitosamente.
+    * Prueba HTTP integral con `DB::beginTransaction()`/`rollBack()`: `POST /api/config-productos` → `201`, duplicado → `422`, `PUT /api/config-productos/{id}` con mismo código/nombre → `200`, `DELETE` → `200`.
 - [x] **2026-12-01 — Número de Orden SAHI (`facMovimiento.NumMovimiento`) en Columna Factura/Orden de Ecografías:**
   - **Diagnóstico:** En [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php), `obtenerMapaFacturasSahi()` consultaba únicamente `facFactura.NumFactura`, por lo que las atenciones institucionales aún sin factura (`IndFacturado = 0`) mostraban `"N/A"` en la columna `F` aunque contaban con número de orden/movimiento en SAHI (`facMovimiento.NumMovimiento`).
   - **Solución Implementada:**
