@@ -2120,6 +2120,14 @@ async function confirmarEnvioWorklist() {
 
         const res = await axios.post("/api/pacientes/enviar-worklist", payload);
 
+        if (res.data?.data && worklistForm.value.ecografia_id) {
+            registros.value.forEach((r) => {
+                if (Number(r.id) === Number(worklistForm.value.ecografia_id)) {
+                    r.orden_worklist = res.data.data;
+                }
+            });
+        }
+
         toastMessage({
             heading: "¡Enviado a Worklist!",
             text:
@@ -2349,15 +2357,22 @@ async function guardarReasignacionMedico() {
         });
 
         const ecoActualizada = res.data?.data;
+        const ecoIdReasignada = Number(reasignarData.value.id);
+        let itemReasignado = null;
+
         if (ecoActualizada) {
             safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
             registros.value.forEach((r) => {
-                if (Number(r.id) === Number(reasignarData.value.id)) {
+                if (Number(r.id) === ecoIdReasignada) {
                     r.medico_id = ecoActualizada.medico_id;
                     r.medico = ecoActualizada.medico || r.medico;
+                    r.orden_worklist = null;
+                    itemReasignado = r;
                 }
             });
             safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
+        } else {
+            itemReasignado = registros.value.find((r) => Number(r.id) === ecoIdReasignada) || null;
         }
 
         toastMessage({
@@ -2368,6 +2383,11 @@ async function guardarReasignacionMedico() {
 
         isReasignandoMedico.value = false;
         cerrarDrawerReasignar();
+
+        if (itemReasignado) {
+            await nextTick();
+            await abrirModalWorklist(itemReasignado);
+        }
     } catch (error) {
         erroresReasignar.value = error.response?.data?.errors || error.response?.data?.data || {};
         toastMessage({

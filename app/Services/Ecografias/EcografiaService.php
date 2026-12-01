@@ -377,6 +377,29 @@ class EcografiaService extends BaseService
      *
      * @date 2026-12-01
      */
+    /**
+     * Reasigna una ecografía pendiente de lectura a otro médico radiólogo activo,
+     * retirando cualquier orden previa activa en la Modality Worklist para evitar captura bajo el médico anterior.
+     *
+     * Flujo del proceso:
+     * 1. Bloquea la ecografía dentro de una transacción (`lockForUpdate`) y valida estado `EN PROCESO`.
+     * 2. Impide la reasignación si ya existe lectura cerrada (`LEIDO`), envío a SAHI (`ENVIADO`/`ENVIANDO`)
+     *    o consentimiento informado firmado por el médico anterior (`COMPLETO`).
+     * 3. Valida que el nuevo médico exista, esté activo, posea rol `Medico` y sea distinto al actual.
+     * 4. Verifica y elimina cualquier orden activa en la Worklist (Dcm4chee `mwl_item` y `worklist_ordenes`).
+     *    Si la orden ya fue adquirida o iniciada en consola PACS, aborta antes de reasignar.
+     * 5. Actualiza `medico_id` en `ecografias` y en `ecografias_productos` activos conservando trazabilidad.
+     * 6. Registra evento de auditoría en logs del sistema y retorna la ecografía actualizada con su relación `medico`.
+     *
+     * @param  int  $id  Identificador de la ecografía.
+     * @param  int  $medicoId  Identificador del nuevo médico asignado.
+     * @param  string|null  $motivo  Motivo opcional de la reasignación.
+     * @return array<string, mixed>
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-01
+     */
     public function reasignarMedico(int $id, int $medicoId, ?string $motivo = null): array
     {
         return DB::transaction(function () use ($id, $medicoId, $motivo) {
@@ -401,7 +424,7 @@ class EcografiaService extends BaseService
                 return $this->error('No es posible reasignar una ecografía enviada o en proceso de envío a SAHI.', 422);
             }
 
-            $ecoProductoIds = $productos->pluck('id')->filter()->all();
+            $ecoProductoIds = $productos->pluck('id')->filter()->values()->all();
             if (! empty($ecoProductoIds)) {
                 $tieneConsentimientoCompleto = EcografiaConsentimiento::query()
                     ->whereIn('ecografia_producto_id', $ecoProductoIds)
@@ -427,6 +450,20 @@ class EcografiaService extends BaseService
                 return $this->error('La ecografía ya se encuentra asignada a este médico.', 422);
             }
 
+            $motivoLimpio = $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null;
+            $motivoWorklist = "Reasignación de ecografía #{$id} a {$nuevoMedico->name}".($motivoLimpio ? " ({$motivoLimpio})" : '');
+
+            $worklistResult = $this->retirarOrdenesWorklistActivas(
+                $id,
+                $ecoProductoIds,
+                $motivoWorklist,
+                'reasignar la ecografía'
+            );
+
+            if (! $worklistResult['ok']) {
+                return $worklistResult['response'];
+            }
+
             $medicoAnteriorId = $ecografia->medico_id;
             $medicoAnteriorNombre = $ecografia->medico?->name;
 
@@ -447,13 +484,19 @@ class EcografiaService extends BaseService
                 'medico_anterior_nombre' => $medicoAnteriorNombre,
                 'medico_nuevo_id' => $nuevoMedico->id,
                 'medico_nuevo_nombre' => $nuevoMedico->name,
+                'worklist_retiradas' => $worklistResult['retiradas'],
                 'usuario_reasigna_id' => auth()->id(),
-                'motivo' => $motivo !== null && trim($motivo) !== '' ? trim($motivo) : null,
+                'motivo' => $motivoLimpio,
             ]);
 
             $ecografia->load('medico:id,name');
 
-            return $this->success($ecografia, "Estudio reasignado a {$nuevoMedico->name} correctamente.");
+            $mensaje = "Estudio reasignado a {$nuevoMedico->name} correctamente.";
+            if ($worklistResult['retiradas'] > 0) {
+                $mensaje .= ' La orden previa fue retirada de la Worklist.';
+            }
+
+            return $this->success($ecografia, $mensaje);
         });
     }
 
@@ -529,38 +572,15 @@ class EcografiaService extends BaseService
             }
 
             $productoIds = $productos->pluck('id')->filter()->values()->all();
-            $ordenesWorklist = WorklistOrden::query()
-                ->where(function ($q) use ($id, $productoIds) {
-                    $q->where('ecografia_id', $id);
-                    if (! empty($productoIds)) {
-                        $q->orWhereIn('ecografia_producto_id', $productoIds);
-                    }
-                })
-                ->where('estado', '!=', 'CANCELADO')
-                ->lockForUpdate()
-                ->get();
+            $worklistResult = $this->retirarOrdenesWorklistActivas(
+                $id,
+                $productoIds,
+                "Anulación de ecografía #{$id}: {$motivo}",
+                'anular la ecografía'
+            );
 
-            $worklistRetiradas = 0;
-            if ($ordenesWorklist->isNotEmpty()) {
-                $worklistService = app(WorklistService::class);
-                $usuarioId = (int) (auth()->id() ?: 0);
-
-                foreach ($ordenesWorklist as $orden) {
-                    $cancelRes = $worklistService->cancelarOrdenWorklist(
-                        $orden->id,
-                        $usuarioId,
-                        "Anulación de ecografía #{$id}: {$motivo}"
-                    );
-
-                    if (($cancelRes['status'] ?? 500) >= 400) {
-                        return $this->error(
-                            $cancelRes['message'] ?? "No es posible anular la ecografía porque la orden Worklist '{$orden->accession_no}' no pudo retirarse.",
-                            (int) ($cancelRes['status'] ?? 422)
-                        );
-                    }
-
-                    $worklistRetiradas++;
-                }
+            if (! $worklistResult['ok']) {
+                return $worklistResult['response'];
             }
 
             $ecografia->estado = 'ANULADO';
@@ -576,11 +596,74 @@ class EcografiaService extends BaseService
                 }
             }
 
-            $mensaje = $worklistRetiradas > 0
+            $mensaje = $worklistResult['retiradas'] > 0
                 ? 'Ecografía anulada y orden retirada de la Worklist correctamente'
                 : 'Ecografía anulada correctamente';
 
             return $this->success(null, $mensaje);
         });
+    }
+
+    /**
+     * Consulta las órdenes activas de Modality Worklist asociadas a una ecografía o a sus productos
+     * y las retira tanto en el PACS Dcm4chee (`mwl_item`) como en `worklist_ordenes`.
+     *
+     * @param  int  $ecografiaId  Identificador de la ecografía.
+     * @param  array<int>  $productoIds  Identificadores de los registros en `ecografias_productos`.
+     * @param  string  $motivo  Justificación registrada en observaciones y auditoría de Worklist.
+     * @param  string  $accionDescripcion  Descripción de la acción para mensajes de error en español.
+     * @return array{ok: bool, retiradas?: int, response?: array<string, mixed>}
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-01
+     */
+    private function retirarOrdenesWorklistActivas(
+        int $ecografiaId,
+        array $productoIds,
+        string $motivo,
+        string $accionDescripcion
+    ): array {
+        $ordenesWorklist = WorklistOrden::query()
+            ->where(function ($q) use ($ecografiaId, $productoIds) {
+                $q->where('ecografia_id', $ecografiaId);
+                if (! empty($productoIds)) {
+                    $q->orWhereIn('ecografia_producto_id', $productoIds);
+                }
+            })
+            ->where('estado', '!=', 'CANCELADO')
+            ->lockForUpdate()
+            ->get();
+
+        $retiradas = 0;
+        if ($ordenesWorklist->isNotEmpty()) {
+            $worklistService = app(WorklistService::class);
+            $usuarioId = (int) (auth()->id() ?: 0);
+
+            foreach ($ordenesWorklist as $orden) {
+                $cancelRes = $worklistService->cancelarOrdenWorklist(
+                    $orden->id,
+                    $usuarioId,
+                    $motivo
+                );
+
+                if (($cancelRes['status'] ?? 500) >= 400) {
+                    return [
+                        'ok' => false,
+                        'response' => $this->error(
+                            $cancelRes['message'] ?? "No es posible {$accionDescripcion} porque la orden Worklist '{$orden->accession_no}' no pudo retirarse.",
+                            (int) ($cancelRes['status'] ?? 422)
+                        ),
+                    ];
+                }
+
+                $retiradas++;
+            }
+        }
+
+        return [
+            'ok' => true,
+            'retiradas' => $retiradas,
+        ];
     }
 }

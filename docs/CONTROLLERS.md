@@ -14,7 +14,7 @@ Gestión integral del ciclo de vida de ecografías.
 - **`update`**: Actualiza los datos de una ecografía.
 - **`destroy`**: Elimina de forma lógica o física una ecografía.
 - **`cambiarTipoRecaudo`**: Actualiza la forma de recaudo de una ecografía admisionada (`ecografias.admision`).
-- **`reasignarMedico`**: Reasigna una ecografía en estado `EN PROCESO` a otro médico radiólogo activo sincronizando cabecera y productos (`ecografias.reasignar`).
+- **`reasignarMedico`**: Reasigna una ecografía en estado `EN PROCESO` a otro médico radiólogo activo sincronizando cabecera y productos, y retirando previamente cualquier orden activa en Worklist (`mwl_item` y `worklist_ordenes`) (`ecografias.reasignar`).
 - **`anularEcografia`**: Anula una ecografía registrando motivo, usuario y verificando/eliminando órdenes activas de Worklist (tanto `mwl_item` en Dcm4chee vía `WorklistService::cancelarOrdenWorklist` como `worklist_ordenes`) (`ecografias.anular`).
 - **`generarReporte`**: Genera el informe de lectura de ecografía en Word/PDF (`ecografias.reporte` o `ecografias.notificar`).
 

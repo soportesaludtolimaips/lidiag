@@ -37,6 +37,11 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-01 — Retiro de Worklist y Reenvío Automático al Reasignar Médico ([`EcografiaService::reasignarMedico()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L401-L485), [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue#L2351-L2386)):**
+  - Extraído helper privado compartido `EcografiaService::retirarOrdenesWorklistActivas()` reutilizado tanto por `anular()` como por `reasignarMedico()`.
+  - Al reasignar médico, verifica y elimina previamente la orden activa en Dcm4chee (`mwl_item`) / `worklist_ordenes` (impidiendo reasignar si ya fue adquirida en consola PACS).
+  - En `ecografiasAdmisionadasComponent.vue`, al guardar exitosamente la reasignación limpia `orden_worklist`, cierra el cajón de reasignación y abre automáticamente `abrirModalWorklist(itemReasignado)` para reenviar el estudio a la Worklist del nuevo médico.
+
 - [x] **2026-12-01 — Verificación y Eliminación en Worklist al Anular Ecografías ([`EcografiaService::anular()`](file:///c:/laragon/www/lidiag/app/Services/Ecografias/EcografiaService.php#L505-L580)):**
   - **Diagnóstico:** La anulación previa solo ejecutaba `WorklistOrden::where('ecografia_id', $id)->where('estado', 'PENDIENTE')->update(['estado' => 'CANCELADO'])` sin consultar ni eliminar el registro remoto `mwl_item` en el PACS Dcm4chee ni cubrir órdenes asociadas por `ecografia_producto_id` o validar estados `ADQUIRIDO`/`COMPLETADO`.
   - **Solución:** Antes de pasar la ecografía y sus productos a `ANULADO`, se consultan todas las órdenes activas (`estado != 'CANCELADO'`) por `ecografia_id` o `ecografia_producto_id` y se invoca `WorklistService::cancelarOrdenWorklist()`, validando en PACS (`study` y `mwl_item`), eliminando físicamente el registro `mwl_item` en Dcm4chee si no fue adquirido, marcando `worklist_ordenes.estado = 'CANCELADO'` y dejando auditoría. Si alguna orden ya fue adquirida (`422`), aborta la anulación sin mutar la ecografía.
