@@ -197,6 +197,7 @@ class SAHIEcografiasService extends BaseService
                 'ecografias.medico_id',
                 'ecografias.atencion_id',
                 'ecografias.estado as estado_ecografia',
+                'ecografias.created_at as eco_created_at',
                 'ep.producto_id',
                 'ep.id as ecografia_producto_id',
                 'ep.medico_id as prod_medico_id',
@@ -267,6 +268,7 @@ class SAHIEcografiasService extends BaseService
 
                 $row->id = $match?->ecografia_id ?? null;
                 $row->ecografia_id = $match?->ecografia_id ?? null;
+                $row->created_at = $match?->eco_created_at ?? null;
                 $row->medico_id = $match?->medico_id ?? $match?->prod_medico_id ?? null;
                 $row->estado_ecografia = $match?->estado_ecografia ?? null;
                 $row->lectura = $match?->lectura ?? null;

@@ -8,6 +8,7 @@ use App\Models\Configuracion\ConfigSede;
 use App\Models\Ecografias\Ecografia;
 use App\Models\Ecografias\EcografiaProducto;
 use App\Models\User;
+use App\Models\Worklist\WorklistOrden;
 use App\Services\BaseService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -77,6 +78,13 @@ class PlantillaEcografiaService extends BaseService
         $data['num_docu_medico'] = $medico->num_docu;
         $data['firma_medico'] = $medico->firma;
 
+        if (! empty($data['fehor_lectura']) && empty($data['fechor_lectura'])) {
+            $data['fechor_lectura'] = $data['fehor_lectura'];
+        }
+        if (! empty($data['fehor_trascrito']) && empty($data['fechor_trascrito'])) {
+            $data['fechor_trascrito'] = $data['fehor_trascrito'];
+        }
+
         // Si ubicación, cama, lectura u opinión no vinieron en el request, rescatarlas defensivamente de la ecografía en BD
         if (! empty($data['ecografia_id'])) {
             $ecografiaBd = $ecografiaBd ?? Ecografia::find($data['ecografia_id']);
@@ -89,28 +97,40 @@ class PlantillaEcografiaService extends BaseService
                 }
             }
 
-            if (empty($data['lectura']) || empty($data['opinion']) || empty($data['fechor_lectura'])) {
-                $prodQuery = EcografiaProducto::where('ecografia_id', $data['ecografia_id']);
-                $epProd = null;
-                if (! empty($data['cod_cups'])) {
-                    $epProd = (clone $prodQuery)->whereHas('productos', function ($q) use ($data) {
-                        $q->where('cod_cups', trim((string) $data['cod_cups']));
-                    })->first();
+            $prodQuery = EcografiaProducto::where('ecografia_id', $data['ecografia_id']);
+            $epProd = null;
+            if (! empty($data['cod_cups'])) {
+                $epProd = (clone $prodQuery)->whereHas('productos', function ($q) use ($data) {
+                    $q->where('cod_cups', trim((string) $data['cod_cups']));
+                })->first();
+            }
+            if (! $epProd) {
+                $epProd = (clone $prodQuery)->whereNotNull('lectura')->where('lectura', '!=', '')->first() ?? $prodQuery->first();
+            }
+            if ($epProd) {
+                if (empty($data['lectura']) && ! empty($epProd->lectura)) {
+                    $data['lectura'] = $epProd->lectura;
                 }
-                if (! $epProd) {
-                    $epProd = (clone $prodQuery)->whereNotNull('lectura')->where('lectura', '!=', '')->first() ?? $prodQuery->first();
+                if (empty($data['opinion']) && ! empty($epProd->opinion)) {
+                    $data['opinion'] = $epProd->opinion;
                 }
-                if ($epProd) {
-                    if (empty($data['lectura']) && ! empty($epProd->lectura)) {
-                        $data['lectura'] = $epProd->lectura;
-                    }
-                    if (empty($data['opinion']) && ! empty($epProd->opinion)) {
-                        $data['opinion'] = $epProd->opinion;
-                    }
-                    if (empty($data['fechor_lectura']) && ! empty($epProd->fechor_lectura)) {
-                        $data['fechor_lectura'] = $epProd->fechor_lectura;
-                    }
+                if (empty($data['fechor_lectura']) && ! empty($epProd->fechor_lectura)) {
+                    $data['fechor_lectura'] = $epProd->fechor_lectura;
                 }
+            }
+
+            // Resolver fecha y hora real de realización del estudio ecográfico:
+            // Prioridad: fecha/hora de lectura -> adquisición DICOM en Worklist -> admisión en ecografías -> payload solo si ya tiene hora
+            $adquiridoAt = WorklistOrden::where('ecografia_id', $data['ecografia_id'])
+                ->whereNotNull('adquirido_at')
+                ->value('adquirido_at');
+
+            if (! empty($data['fechor_lectura'])) {
+                $data['fec_estudio'] = $data['fechor_lectura'];
+            } elseif (! empty($adquiridoAt)) {
+                $data['fec_estudio'] = $adquiridoAt;
+            } elseif ($ecografiaBd && ! empty($ecografiaBd->created_at)) {
+                $data['fec_estudio'] = $ecografiaBd->created_at;
             }
 
             if (empty($data['nom_produc'])) {
@@ -208,9 +228,9 @@ class PlantillaEcografiaService extends BaseService
     {
         $templateProcessor = new TemplateProcessor($templatePath);
 
-        $fecEstudio = ! empty($data['fec_estudio']) ? Carbon::parse($data['fec_estudio'])->format('d/m/Y') : '';
+        $fecEstudio = ! empty($data['fec_estudio']) ? Carbon::parse($data['fec_estudio'])->format('d/m/Y H:i') : '';
         $fecLectura = ! empty($data['fechor_lectura']) ? Carbon::parse($data['fechor_lectura'])->format('d/m/Y H:i') : '';
-        $fecTrascrito = ! empty($data['fechor_trascrito']) ? Carbon::parse($data['fechor_trascrito'])->format('d/m/Y H:i') : '';
+        $fecTrascrito = ! empty($data['fechor_trascrito']) ? Carbon::parse($data['fechor_trascrito'])->format('d/m/Y H:i') : $fecLectura;
         $fecImpresion = Carbon::now()->format('d/m/Y H:i');
 
         $productosEcografia = EcografiaProducto::where('ecografia_id', $data['ecografia_id'] ?? null)
@@ -231,6 +251,7 @@ class PlantillaEcografiaService extends BaseService
         $templateProcessor->setValue('fechor_transcripcion', $fecTrascrito);
         $templateProcessor->setValue('fechor_transcipcion', $fecTrascrito);
         $templateProcessor->setValue('fecha_hora_transcripcion', $fecTrascrito);
+        $templateProcessor->setValue(' fecha_hora_transcripcion', $fecTrascrito);
         $templateProcessor->setValue('fecha_hora_impresion', $fecImpresion);
         $templateProcessor->setValue('fechor_impresion', $fecImpresion);
         $templateProcessor->setValue('atencion', $data['atencion'] ?? '');

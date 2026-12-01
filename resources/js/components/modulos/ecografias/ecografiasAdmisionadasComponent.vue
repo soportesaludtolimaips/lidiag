@@ -1674,8 +1674,13 @@ async function imprimirReporte(item) {
             tipo_estudio: item.tipo_estudio || "ECOGRAFIA",
             lectura: item.lectura || "",
             opinion: item.opinion || "",
-            fec_estudio: item.fec_cita_sahi || item.FecIngreso || null,
-            fehor_lectura: item.fechor_lectura || null,
+            fec_estudio:
+                item.fechor_lectura ||
+                item.created_at ||
+                item.fec_cita_sahi ||
+                item.FecIngreso ||
+                null,
+            fechor_lectura: item.fechor_lectura || null,
             cod_cups: item.cod_cups || "",
             nom_produc: item.nom_produc || item.NomProducto || "",
             nom_sede: item.nom_sede || "",

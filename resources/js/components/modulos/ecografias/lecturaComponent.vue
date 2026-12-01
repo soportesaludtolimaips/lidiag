@@ -2020,7 +2020,7 @@ function mostrarRegistro(data = {}) {
     registro.value.cama = data.cama || "";
     registro.value.quien_ordena = data.quien_ordena || "";
 
-    registro.value.fec_estudio = data.fec_cita_sahi || "";
+    registro.value.fec_estudio = data.fechor_lectura || data.created_at || data.fec_cita_sahi || "";
     registro.value.nom_produc = data.nom_produc || "";
     registro.value.cod_cups = data.cod_cups || "";
     registro.value.nom_sede = sedeNombre.value || "";
