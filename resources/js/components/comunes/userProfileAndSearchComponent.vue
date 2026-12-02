@@ -977,7 +977,9 @@ async function Logout() {
  */
 async function listarSedes() {
     try {
-        const res = await axios.get("/api/config-sedes/listar/sedes/activas");
+        const res = await axios.get("/api/config-sedes/listar/sedes/activas", {
+            params: { solo_usuario: 1 },
+        });
         const listaSedes = Array.isArray(res?.data?.data) ? res.data.data : [];
         sedes.value = listaSedes;
 

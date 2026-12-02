@@ -3,6 +3,7 @@
 namespace App\Services\Configuracion;
 
 use App\Models\Configuracion\ConfigSede;
+use App\Models\User;
 use App\Services\BaseService;
 use App\Services\Contracts\FileServiceInterface;
 use Illuminate\Http\UploadedFile;
@@ -115,14 +116,24 @@ class ConfigSedeService extends BaseService
      *
      * @date 2026-10-27
      */
-    public function listarActivas(): array
+    public function listarActivas(?User $user = null): array
     {
         try {
-            $sedes = ConfigSede::query()
+            $query = ConfigSede::query()
                 ->select(['id', 'nom_sede', 'estado'])
                 ->where(function ($q) {
                     $q->where('estado', 1)->orWhere('estado', true);
-                })
+                });
+
+            if ($user !== null) {
+                $sedeIds = $user->sedes()->pluck('config_sedes.id');
+                if ($sedeIds->isEmpty()) {
+                    return $this->success([]);
+                }
+                $query->whereIn('id', $sedeIds);
+            }
+
+            $sedes = $query
                 ->orderBy('nom_sede')
                 ->get()
                 ->map(function ($sede) {

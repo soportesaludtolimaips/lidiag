@@ -93,10 +93,11 @@ class ConfigSedeController extends Controller
      *
      * @date 2024-04-04
      */
-    public function listarSedesActivas(): JsonResponse
+    public function listarSedesActivas(Request $request): JsonResponse
     {
         try {
-            $result = $this->configSedeService->listarActivas();
+            $user = $request->boolean('solo_usuario') ? $request->user() : null;
+            $result = $this->configSedeService->listarActivas($user);
 
             return response()->json($result, (int) ($result["status"] ?? 200));
         } catch (\Throwable $e) {
