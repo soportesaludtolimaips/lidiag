@@ -122,7 +122,10 @@
                                     <tr
                                         v-for="item in registros"
                                         :key="item.estudio_producto_id"
-                                        :class="{ 'text-info': item.visto === 1 }"
+                                        :class="{
+                                            'text-info':
+                                                Number(item.visto) === 1 || item.visto === true,
+                                        }"
                                         :id="'row-' + item.estudio_producto_id"
                                     >
                                         <td width="2%">
@@ -2241,6 +2244,20 @@ onBeforeUnmount(() => {
 });
 </script>
 <style scoped>
+tr.text-info,
+tr.text-info td,
+tr.text-info td .text-dark,
+tr.text-info td .text-primary {
+    color: #1976d2 !important;
+}
+
+:global(body.theme-dark) tr.text-info,
+:global(body.theme-dark) tr.text-info td,
+:global(body.theme-dark) tr.text-info td .text-dark,
+:global(body.theme-dark) tr.text-info td .text-primary {
+    color: #38bdf8 !important;
+}
+
 .pulse-animation {
     animation: pulse 1s infinite;
 }
