@@ -7,6 +7,7 @@ use App\Http\Requests\Configuracion\StoreConfigSedeRequest;
 use App\Http\Requests\Configuracion\UpdateConfigSedeRequest;
 use App\Services\Configuracion\ConfigSedeService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class ConfigSedeController extends Controller
