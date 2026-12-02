@@ -725,13 +725,20 @@ async function buscarEcografias() {
         return;
     }
 
+    const sedeActual =
+        sessionStorage.getItem("ST-sede") ||
+        localStorage.getItem("ST-sede") ||
+        busqueda.value.sede_id ||
+        null;
+    busqueda.value.sede_id = sedeActual || "";
+
     guardarFiltros();
     loadingBuscar.value = true;
     destroyDataTable();
 
     try {
         const res = await axios.post("/api/listar.ecografias.notificaciones", {
-            sede_id: busqueda.value.sede_id || null,
+            sede_id: sedeActual,
             bus_num_docu: busqueda.value.bus_num_docu || null,
             bus_nom: busqueda.value.bus_nom || null,
             bus_fech_ini: busqueda.value.bus_fech_ini || null,

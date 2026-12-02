@@ -12,7 +12,7 @@ class ProtectFiles
         'firmas_consntimientos' => 'ecografias.consentimientos.show',
         'files_consentimientos' => 'ecografias.consentimientos.pdf.descargar',
         'reporte_lecturas' => 'ecografias.reporte',
-        'reporte_lecturas_ecografias' => 'ecografias.reporte',
+        'reporte_lecturas_ecografias' => ['ecografias.reporte', 'ecografias.notificar'],
         'firmas_medicos' => 'ecografias.index',
         'img_dicom' => 'ecografias.leer',
         'plantillas_lecturas' => 'ecografias.reporte',
@@ -46,7 +46,8 @@ class ProtectFiles
         }
 
         if (isset($this->diskPermissions[$disk])) {
-            if (! $request->user()?->can($this->diskPermissions[$disk])) {
+            $required = (array) $this->diskPermissions[$disk];
+            if (! $request->user()?->hasAnyPermission($required)) {
                 abort(403, 'Forbidden');
             }
         } elseif (! in_array($disk, $this->authOnlyDisks, true)) {
