@@ -2,7 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Helpers\SahiConnectionHelper;
 use App\Models\Ecografias\EcografiaProducto;
+use App\Models\Interface\Sahi\ProProducto;
+use App\Services\Interfaces\SAHIEcografiasEnviarService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -30,12 +33,11 @@ class EcografiasSahiReconcileCommand extends Command
      * 2. Consulta registros en estado ENVIANDO con tiempo mayor al umbral.
      * 3. Si hay registros, realiza una comprobación de conectividad preventiva con SQL Server (SAHI).
      * 4. Si SQL Server está caído o inalcanzable, aborta la ejecución con advertencia para evitar marcar errores falsos.
-     * 5. Para cada registro, verifica si ya existe el esquema 150 en SAHI y actualiza a ENVIADO o ERROR de forma idónea.
-     *
+     * 5. Para cada registro, configura la sede en SAHI, resuelve el IdProducto por CUPS y delega a `SAHIEcografiasEnviarService::findExistingEsquemaParaEcografia()` para marcar ENVIADO o ERROR sin colisionar entre ecografías de la misma atención.
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-10-21
+     * @date 2026-12-03
      */
     public function handle(): int
     {
@@ -45,6 +47,7 @@ class EcografiasSahiReconcileCommand extends Command
         $cutoff = now()->subMinutes($minutes);
 
         $stuck = EcografiaProducto::query()
+            ->with(['ecografia.sede', 'configProducto:id,cod_cups'])
             ->select(['id', 'ecografia_id', 'producto_id', 'estado_envio_sahi', 'fechor_envio_sahi'])
             ->where('estado_envio_sahi', '=', 'ENVIANDO')
             ->whereNotNull('fechor_envio_sahi')
@@ -71,13 +74,14 @@ class EcografiasSahiReconcileCommand extends Command
 
         $this->info("Procesando {$stuck->count()} ecografias_productos ENVIANDO (cutoff: {$cutoff}).");
 
+        $enviarService = app(SAHIEcografiasEnviarService::class);
         $updatedSent = 0;
         $updatedError = 0;
 
         foreach ($stuck as $ep) {
             try {
                 // Resolver atención desde ecografias (MySQL)
-                $atencionId = DB::table('ecografias')->where('id', $ep->ecografia_id)->value('atencion_id');
+                $atencionId = $ep->ecografia?->atencion_id;
                 if (! $atencionId) {
                     $this->markError($ep->id, 'No se pudo resolver atencion_id para reconciliar SAHI.');
                     $updatedError++;
@@ -92,8 +96,29 @@ class EcografiasSahiReconcileCommand extends Command
                     continue;
                 }
 
-                // Verificar si ya existe el esquema 150 para (atención, producto) en SAHI
-                $existing = $this->findExistingEsquema150ForAtencionProducto((int) $atencionId, (int) $ep->producto_id);
+                if ($ep->ecografia?->sede) {
+                    SahiConnectionHelper::configureForSede($ep->ecografia->sede);
+                }
+
+                // Resolver IdProducto real en SAHI por CUPS (con fallback a producto_id local)
+                $sahiProductoId = (int) $ep->producto_id;
+                $codCups = trim((string) ($ep->configProducto?->cod_cups ?? ''));
+                if ($codCups !== '') {
+                    $pro = ProProducto::select('IdProducto')
+                        ->where('CodProducto', $codCups)
+                        ->orWhere('CodLegal', $codCups)
+                        ->first();
+                    if ($pro && (int) $pro->IdProducto > 0) {
+                        $sahiProductoId = (int) $pro->IdProducto;
+                    }
+                }
+
+                // Verificar si ya existe un esquema 150 propio de esta ecografía en SAHI
+                $existing = $enviarService->findExistingEsquemaParaEcografia(
+                    (int) $ep->ecografia_id,
+                    (int) $atencionId,
+                    $sahiProductoId
+                );
 
                 if ($existing) {
                     DB::transaction(function () use ($ep, $existing) {
@@ -110,7 +135,7 @@ class EcografiasSahiReconcileCommand extends Command
                     });
                     $updatedSent++;
                 } else {
-                    $this->markError($ep->id, 'No se encontró evidencia en SAHI para (atención, producto) tras ENVIANDO.');
+                    $this->markError($ep->id, 'No se encontró evidencia propia en SAHI para esta ecografía tras ENVIANDO.');
                     $updatedError++;
                 }
             } catch (\Throwable $e) {
@@ -126,53 +151,6 @@ class EcografiasSahiReconcileCommand extends Command
         $this->info("Listo. Marcados ENVIADO: {$updatedSent}. Marcados ERROR: {$updatedError}.");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Replica el check de idempotencia real: existe esquema 150 para (atención, producto).
-     *
-     * @return array{IdEsquemaEncabezado149:int,IdEsquemaEncabezado150:int}|null
-     */
-    private function findExistingEsquema150ForAtencionProducto(int $atencionId, int $productoId): ?array
-    {
-        $row = DB::connection('sqlsrv')
-            ->table('hceEsquemaEncabeza as e150')
-            ->join('hceEsquemaDetProc as d', 'd.IdEsquemaEncabezado', '=', 'e150.IdEsquemaEncabezado')
-            ->where('e150.IdEsquema', 150)
-            ->where('e150.idAtencion', $atencionId)
-            ->where('d.IdDetalleValor', 1)
-            ->where('d.ValNroRegistro', 1)
-            ->where('d.ValVarChar1', (string) $productoId)
-            ->orderByDesc('e150.IdEsquemaEncabezado')
-            ->first([
-                'e150.IdEsquemaEncabezado as IdEsquemaEncabezado150',
-                'e150.idEncabezadoPadre as IdEsquemaEncabezado149',
-            ]);
-
-        if (! $row) {
-            return null;
-        }
-
-        $id149 = (int) ($row->IdEsquemaEncabezado149 ?? 0);
-        $id150 = (int) ($row->IdEsquemaEncabezado150 ?? 0);
-        if ($id149 <= 0 || $id150 <= 0) {
-            return null;
-        }
-
-        $parentOk = DB::connection('sqlsrv')
-            ->table('hceEsquemaEncabeza')
-            ->where('IdEsquemaEncabezado', $id149)
-            ->where('IdEsquema', 149)
-            ->exists();
-
-        if (! $parentOk) {
-            return null;
-        }
-
-        return [
-            'IdEsquemaEncabezado149' => $id149,
-            'IdEsquemaEncabezado150' => $id150,
-        ];
     }
 
     /**

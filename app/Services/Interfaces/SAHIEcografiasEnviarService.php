@@ -17,6 +17,7 @@ use App\Models\Interface\Sahi\sisTabla;
 use App\Models\User;
 use App\Services\BaseService;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -33,19 +34,61 @@ class SAHIEcografiasEnviarService extends BaseService
      *
      * @date 2026-01-29
      */
+    /**
+     * Construye el identificador único de estudio almacenado en `hceEsquemaEncabeza.IdEstudio` para evitar
+     * colisiones entre múltiples ecografías de una misma atención hospitalaria.
+     *
+     * @param  int  $ecografiaId  Identificador de la ecografía en LIDiag.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
+    private function formatEstudioTag(int $ecografiaId): string
+    {
+        return "LID-ECO-{$ecografiaId}";
+    }
+
+    /**
+     * Retorna el estado de envío a SAHI de un producto de ecografía, limpiando automáticamente vínculos
+     * compartidos heredados si el esquema almacenado pertenece legítimamente a otra ecografía.
+     *
+     * @param  int  $ecografiaProductoId  Identificador del producto de ecografía.
+     *
+     * @returns {array}
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
     public function estadoPorEcografiaProducto(int $ecografiaProductoId): array
     {
-        $ecoProd = EcografiaProducto::select([
-            'id',
-            'estado_envio_sahi',
-            'fechor_envio_sahi',
-            'error_envio_sahi',
-            'sahi_esquema_149',
-            'sahi_esquema_150',
-        ])->find($ecografiaProductoId);
+        $ecoProd = EcografiaProducto::with('ecografia.sede')
+            ->select([
+                'id',
+                'ecografia_id',
+                'fechor_lectura',
+                'estado_envio_sahi',
+                'fechor_envio_sahi',
+                'error_envio_sahi',
+                'sahi_esquema_149',
+                'sahi_esquema_150',
+            ])->find($ecografiaProductoId);
 
         if (! $ecoProd) {
             return $this->notFound('No se encontró el producto de ecografía en LIDiag.');
+        }
+
+        if ($ecoProd->sahi_esquema_150) {
+            $duenoReal = $this->resolverDuenoLegitimoEsquema(
+                (int) $ecoProd->sahi_esquema_150,
+                $ecoProd->ecografia?->sede
+            );
+
+            if ($duenoReal !== null && $duenoReal !== (int) $ecoProd->ecografia_id) {
+                $this->desvincularFalsoEnvioSahi((int) $ecoProd->ecografia_id, (int) $ecoProd->sahi_esquema_150);
+                $ecoProd->refresh();
+            }
         }
 
         return $this->success([
@@ -71,7 +114,7 @@ class SAHIEcografiasEnviarService extends BaseService
      */
     public function enviarPorEcografiaProducto(int $ecografiaProductoId, bool $force = false): array
     {
-        $ecoProd = EcografiaProducto::with('ecografia.tipoRecaudo')->where('id', $ecografiaProductoId)->first();
+        $ecoProd = EcografiaProducto::with(['ecografia.tipoRecaudo', 'ecografia.sede'])->where('id', $ecografiaProductoId)->first();
 
         if (! $ecoProd) {
             return $this->notFound('No se encontró el producto de ecografía en LIDiag.');
@@ -88,6 +131,19 @@ class SAHIEcografiasEnviarService extends BaseService
                 'omitido_sahi' => true,
                 'tipo_recaudo' => $tipoRecaudo->nombre,
             ], "Procedimiento con recaudo '{$tipoRecaudo->nombre}' configurado para envío exclusivo al portal paciente (no transmite a SAHI).");
+        }
+
+        // Si este producto heredó erróneamente un esquema perteneciente a otra ecografía, limpiarlo antes de evaluar
+        if ($ecoProd->sahi_esquema_150) {
+            $duenoReal = $this->resolverDuenoLegitimoEsquema(
+                (int) $ecoProd->sahi_esquema_150,
+                $ecoProd->ecografia?->sede
+            );
+
+            if ($duenoReal !== null && $duenoReal !== (int) $ecoProd->ecografia_id) {
+                $this->desvincularFalsoEnvioSahi((int) $ecoProd->ecografia_id, (int) $ecoProd->sahi_esquema_150);
+                $ecoProd->refresh();
+            }
         }
 
         if (! $force && $ecoProd->estado_envio_sahi === 'ENVIADO') {
@@ -164,10 +220,32 @@ class SAHIEcografiasEnviarService extends BaseService
         }
 
         $sede = $ecoProd->ecografia?->sede ?? null;
+
+        // Protección: si este esquema fue asignado por colisión y le pertenece a otra ecografía,
+        // desvincularlo localmente sin borrar el estudio de la otra fecha en SAHI.
+        if ($id150) {
+            $duenoReal = $this->resolverDuenoLegitimoEsquema($id150, $sede);
+            if ($duenoReal !== null && $duenoReal !== (int) $ecoProd->ecografia_id) {
+                $this->desvincularFalsoEnvioSahi((int) $ecoProd->ecografia_id, $id150);
+
+                Log::warning("Se desvinculó esquema SAHI compartido sin eliminar estudio de otra ecografía.", [
+                    "ecografia_producto_id" => $ecografiaProductoId,
+                    "ecografia_id" => $ecoProd->ecografia_id,
+                    "dueno_real_ecografia_id" => $duenoReal,
+                    "esquema_ids" => $ids,
+                    "motivo" => $motivo,
+                ]);
+
+                return $this->success(null, "El registro local apuntaba a un esquema de otra ecografía (ID #{$duenoReal}) y fue desvinculado de forma segura sin eliminar el estudio ajeno en SAHI.");
+            }
+        }
+
         SahiConnectionHelper::configureForSede($sede);
+        $atencionSahi = $ecoProd->ecografia?->atencion_id;
+        $tieneAtencionNum = ! empty($atencionSahi) && is_numeric($atencionSahi) && (int) $atencionSahi > 0;
 
         try {
-            DB::connection("sqlsrv")->transaction(function () use ($ids) {
+            DB::connection("sqlsrv")->transaction(function () use ($ids, $tieneAtencionNum, $atencionSahi) {
                 DB::connection("sqlsrv")
                     ->table("hceEsquemaDetProc")
                     ->whereIn("IdEsquemaEncabezado", $ids)
@@ -178,15 +256,23 @@ class SAHIEcografiasEnviarService extends BaseService
                     ->whereIn("IdEsquemaEncabezado", $ids)
                     ->delete();
 
-                DB::connection("sqlsrv")
+                $qAte = DB::connection("sqlsrv")
                     ->table("hceEsquemasdeAte")
                     ->whereIn("IdEsquemadeAtencion", $ids)
-                    ->delete();
+                    ->whereIn("IdEsquema", [149, 150]);
+                if ($tieneAtencionNum) {
+                    $qAte->where("IdAtencion", (int) $atencionSahi);
+                }
+                $qAte->delete();
 
-                DB::connection("sqlsrv")
+                $qEnc = DB::connection("sqlsrv")
                     ->table("hceEsquemaEncabeza")
                     ->whereIn("IdEsquemaEncabezado", $ids)
-                    ->delete();
+                    ->whereIn("IdEsquema", [149, 150]);
+                if ($tieneAtencionNum) {
+                    $qEnc->where("idAtencion", (int) $atencionSahi);
+                }
+                $qEnc->delete();
             });
         } catch (\Throwable $e) {
             Log::error("Error eliminando ecografía de SAHI.", [
@@ -402,8 +488,12 @@ class SAHIEcografiasEnviarService extends BaseService
             return ['ok' => false, 'status' => 422, 'message' => 'El médico no tiene interface_id (SAHI) configurado. Verifique el usuario.'];
         }
 
-        // Formato ISO 8601 con 'T' para evitar errores de conversión en SQL Server con dateformat dmy / Español
-        $fecRegistro = Carbon::now()->format('Y-m-d\TH:i:s');
+        // Formato ISO 8601 con 'T' para evitar errores de conversión en SQL Server con dateformat dmy / Español.
+        // Se prioriza la fecha/hora real de lectura del estudio para preservar orden cronológico en la HC de SAHI.
+        $fecLecturaCarbon = ! empty($ecoProd->fechor_lectura)
+            ? Carbon::parse($ecoProd->fechor_lectura)
+            : Carbon::now();
+        $fecRegistro = $fecLecturaCarbon->format('Y-m-d\TH:i:s');
 
         return [
             'ok' => true,
@@ -491,10 +581,11 @@ class SAHIEcografiasEnviarService extends BaseService
         }
 
         $sahiProductoIds = $productosSAHI->keys()->all();
+        $estudioTag = $this->formatEstudioTag($ecografiaId);
 
         $existingMap = [];
         foreach ($sahiProductoIds as $pid) {
-            $ex = $this->findExistingEsquema150ForAtencionProducto((int) $atencionId, (int) $pid);
+            $ex = $this->findExistingEsquemaParaEcografia($ecografiaId, (int) $atencionId, (int) $pid);
             if ($ex) {
                 $existingMap[(int) $pid] = $ex;
             }
@@ -505,6 +596,12 @@ class SAHIEcografiasEnviarService extends BaseService
             if ($force) {
                 $ids149 = collect($existingMap)
                     ->pluck('IdEsquemaEncabezado149')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+                $ids150 = collect($existingMap)
+                    ->pluck('IdEsquemaEncabezado150')
                     ->filter()
                     ->unique()
                     ->values()
@@ -524,6 +621,18 @@ class SAHIEcografiasEnviarService extends BaseService
                             'DesMemo' => $memo,
                         ]);
                     }
+                }
+
+                // Etiquetar esquemas históricos propios con su IdEstudio para futuras validaciones inequívocas
+                $idsEtiquetar = array_values(array_unique(array_merge($ids149, $ids150)));
+                if (! empty($idsEtiquetar)) {
+                    DB::connection('sqlsrv')
+                        ->table('hceEsquemaEncabeza')
+                        ->whereIn('IdEsquemaEncabezado', $idsEtiquetar)
+                        ->where(function ($q) {
+                            $q->whereNull('IdEstudio')->orWhere('IdEstudio', '');
+                        })
+                        ->update(['IdEstudio' => $estudioTag]);
                 }
 
                 return [
@@ -569,13 +678,25 @@ class SAHIEcografiasEnviarService extends BaseService
         $idPersonal = (int) $usuarioSAHI->IdPersonal;
         $nomMedico = trim(($usuarioSAHI->Nompersonal ?? '').' '.($usuarioSAHI->ApePersonal ?? ''));
 
-        $ubicacion = Atencion::select('IdUbicacionActual')
+        $ubicacion = Atencion::select('IdUbicacionActual', 'FecIngreso')
             ->where('idAtencion', $atencionId)
             ->first();
         if (! $ubicacion || ! $ubicacion->IdUbicacionActual) {
             return ['ok' => false, 'status' => 422, 'message' => 'No se pudo obtener la ubicación actual (IdUbicacionActual) de la atención en SAHI.'];
         }
         $idUbicacionActual = (int) $ubicacion->IdUbicacionActual;
+
+        if (! empty($ubicacion->FecIngreso)) {
+            try {
+                $fecIngreso = Carbon::parse($ubicacion->FecIngreso);
+                $fecRegCarbon = Carbon::parse(str_replace('T', ' ', $fecRegistro));
+                if ($fecRegCarbon->lt($fecIngreso)) {
+                    $fecRegistro = Carbon::now()->format('Y-m-d\TH:i:s');
+                }
+            } catch (\Throwable) {
+                // Conservar $fecRegistro si FecIngreso no es parseable
+            }
+        }
 
         $consec1 = $this->incrementSisTablaConsecutivo('hceEsquemaEncabeza');
         $this->incrementHceEsquemaConsecutivo(149);
@@ -588,6 +709,7 @@ class SAHIEcografiasEnviarService extends BaseService
             'idAtencion' => $atencionId,
             'IdUsuarioR' => $idUsuario,
             'FecRegistro' => $fecRegistro,
+            'IdEstudio' => $estudioTag,
         ]);
 
         $this->insertEsquemaAtencion([
@@ -623,6 +745,7 @@ class SAHIEcografiasEnviarService extends BaseService
             'idAtencion' => $atencionId,
             'IdUsuarioR' => $idUsuario,
             'FecRegistro' => $fecRegistro,
+            'IdEstudio' => $estudioTag,
         ]);
 
         $i = 0;
@@ -801,7 +924,7 @@ class SAHIEcografiasEnviarService extends BaseService
         $row->IdProductoR = 0;
         $row->NomProducto = '';
         $row->CodProducto = '';
-        $row->IdEstudio = '';
+        $row->IdEstudio = (string) ($data['IdEstudio'] ?? '');
         $row->save();
 
         return $row;
@@ -941,22 +1064,29 @@ class SAHIEcografiasEnviarService extends BaseService
     }
 
     /**
-     * Busca si ya existe un esquema 150 en SAHI para la atención y producto indicados.
+     * Busca si ya existe en SAHI un esquema 150 perteneciente específicamente a la ecografía indicada,
+     * evitando colisiones con otros estudios del mismo procedimiento dentro de la misma atención.
      *
-     * @param  int  $atencionId  Identificador de la atención en SAHI
-     * @param  int  $productoId  Identificador del producto a buscar
+     * @param  int  $ecografiaId  Identificador de la ecografía en LIDiag.
+     * @param  int  $atencionId  Identificador de la atención en SAHI.
+     * @param  int  $productoId  Identificador del producto en SAHI (`ProProducto.IdProducto`).
+     * @return array{IdEsquemaEncabezado149:int,IdEsquemaEncabezado150:int}|null
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-10-13
+     * @date 2026-12-03
      */
-    private function findExistingEsquema150ForAtencionProducto(int $atencionId, int $productoId): ?array
+    public function findExistingEsquemaParaEcografia(int $ecografiaId, int $atencionId, int $productoId): ?array
     {
+        $estudioTag = $this->formatEstudioTag($ecografiaId);
+
+        // 1. Búsqueda inequívoca por etiqueta IdEstudio asignada a esta ecografía
         $row = DB::connection('sqlsrv')
             ->table('hceEsquemaEncabeza as e150')
             ->join('hceEsquemaDetProc as d', 'd.IdEsquemaEncabezado', '=', 'e150.IdEsquemaEncabezado')
             ->where('e150.IdEsquema', 150)
             ->where('e150.idAtencion', $atencionId)
+            ->where('e150.IdEstudio', $estudioTag)
             ->where('d.IdDetalleValor', 1)
             ->where('d.ValNroRegistro', 1)
             ->where('d.ValVarChar1', (string) $productoId)
@@ -965,6 +1095,36 @@ class SAHIEcografiasEnviarService extends BaseService
                 'e150.IdEsquemaEncabezado as IdEsquemaEncabezado150',
                 'e150.idEncabezadoPadre as IdEsquemaEncabezado149',
             ]);
+
+        // 2. Fallback para registros históricos sin IdEstudio, excluyendo esquemas de otras ecografías
+        if (! $row) {
+            $ocupadosPorOtras = $this->obtenerEsquemasOcupadosPorOtrasEcografias($ecografiaId, $atencionId);
+
+            $query = DB::connection('sqlsrv')
+                ->table('hceEsquemaEncabeza as e150')
+                ->join('hceEsquemaDetProc as d', 'd.IdEsquemaEncabezado', '=', 'e150.IdEsquemaEncabezado')
+                ->where('e150.IdEsquema', 150)
+                ->where('e150.idAtencion', $atencionId)
+                ->where(function ($q) use ($estudioTag) {
+                    $q->whereNull('e150.IdEstudio')
+                        ->orWhere('e150.IdEstudio', '')
+                        ->orWhere('e150.IdEstudio', $estudioTag);
+                })
+                ->where('d.IdDetalleValor', 1)
+                ->where('d.ValNroRegistro', 1)
+                ->where('d.ValVarChar1', (string) $productoId);
+
+            if (! empty($ocupadosPorOtras)) {
+                $query->whereNotIn('e150.IdEsquemaEncabezado', $ocupadosPorOtras);
+            }
+
+            $row = $query
+                ->orderByDesc('e150.IdEsquemaEncabezado')
+                ->first([
+                    'e150.IdEsquemaEncabezado as IdEsquemaEncabezado150',
+                    'e150.idEncabezadoPadre as IdEsquemaEncabezado149',
+                ]);
+        }
 
         if (! $row) {
             return null;
@@ -990,6 +1150,166 @@ class SAHIEcografiasEnviarService extends BaseService
             'IdEsquemaEncabezado149' => $id149,
             'IdEsquemaEncabezado150' => $id150,
         ];
+    }
+
+    /**
+     * Obtiene los IDs de `sahi_esquema_150` en la atención que pertenecen legítimamente a otras ecografías,
+     * resolviendo colisiones heredadas por timestamp respecto a `FecRegistro` en SAHI.
+     *
+     * @param  int  $ecografiaId  Ecografía actual que solicita el envío.
+     * @param  int  $atencionId  Atención de SAHI compartida.
+     * @return array<int>
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
+    private function obtenerEsquemasOcupadosPorOtrasEcografias(int $ecografiaId, int $atencionId): array
+    {
+        $filas = EcografiaProducto::query()
+            ->join('ecografias as e', 'e.id', '=', 'ecografias_productos.ecografia_id')
+            ->where('e.atencion_id', (string) $atencionId)
+            ->whereNotNull('ecografias_productos.sahi_esquema_150')
+            ->get([
+                'ecografias_productos.ecografia_id',
+                'ecografias_productos.sahi_esquema_150',
+                'ecografias_productos.fechor_envio_sahi',
+                'ecografias_productos.fechor_lectura',
+            ]);
+
+        $porEsquema = $filas->groupBy('sahi_esquema_150');
+        $ocupados = [];
+
+        foreach ($porEsquema as $esquema150 => $grupo) {
+            $ecoIds = $grupo->pluck('ecografia_id')->map(fn ($id) => (int) $id)->unique()->values();
+            if ($ecoIds->count() === 1) {
+                $unicoDueno = $ecoIds->first();
+                if ($unicoDueno !== $ecografiaId) {
+                    $ocupados[] = (int) $esquema150;
+                }
+
+                continue;
+            }
+
+            if ($ecoIds->contains($ecografiaId)) {
+                $duenoReal = $this->resolverDuenoLegitimoDesdeGrupo((int) $esquema150, $grupo);
+                if ($duenoReal !== null && $duenoReal !== $ecografiaId) {
+                    $ocupados[] = (int) $esquema150;
+                }
+            } else {
+                $ocupados[] = (int) $esquema150;
+            }
+        }
+
+        return array_values(array_unique($ocupados));
+    }
+
+    /**
+     * Determina la ecografía legítimamente dueña de un `sahi_esquema_150` cuando existen múltiples registros
+     * locales apuntando al mismo esquema en MySQL.
+     *
+     * @param  int  $esquema150  ID del esquema 150 en SAHI.
+     * @param  ConfigSede|null  $sede  Sede para configurar conexión `sqlsrv`.
+     * @return int|null Identificador de la `ecografia_id` dueña o null si no fue posible determinarlo.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
+    private function resolverDuenoLegitimoEsquema(int $esquema150, ?ConfigSede $sede = null): ?int
+    {
+        $grupo = EcografiaProducto::query()
+            ->where('sahi_esquema_150', $esquema150)
+            ->get(['ecografia_id', 'fechor_envio_sahi', 'fechor_lectura']);
+
+        $ecoIds = $grupo->pluck('ecografia_id')->map(fn ($id) => (int) $id)->unique()->values();
+        if ($ecoIds->count() <= 1) {
+            return $ecoIds->first();
+        }
+
+        try {
+            SahiConnectionHelper::configureForSede($sede);
+
+            return $this->resolverDuenoLegitimoDesdeGrupo($esquema150, $grupo);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Resuelve el dueño legítimo comparando `IdEstudio` y proximidad de `FecRegistro` en `sqlsrv`
+     * frente a `fechor_envio_sahi`/`fechor_lectura` del grupo candidato.
+     *
+     * @param  int  $esquema150  ID del esquema 150.
+     * @param  Collection<int, object>  $grupo  Registros candidatos en MySQL.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
+    private function resolverDuenoLegitimoDesdeGrupo(int $esquema150, $grupo): ?int
+    {
+        $encabezado = DB::connection('sqlsrv')
+            ->table('hceEsquemaEncabeza')
+            ->where('IdEsquemaEncabezado', $esquema150)
+            ->where('IdEsquema', 150)
+            ->first(['IdEstudio', 'FecRegistro']);
+
+        if (! $encabezado) {
+            return null;
+        }
+
+        $idEstudio = trim((string) ($encabezado->IdEstudio ?? ''));
+        if (preg_match('/^LID-ECO-(\d+)$/', $idEstudio, $m)) {
+            return (int) $m[1];
+        }
+
+        if (empty($encabezado->FecRegistro)) {
+            return null;
+        }
+
+        $fecSahi = Carbon::parse($encabezado->FecRegistro);
+        $mejorEcoId = null;
+        $menorDiferencia = PHP_INT_MAX;
+
+        foreach ($grupo as $cand) {
+            $fechaCandidato = $cand->fechor_envio_sahi ?: $cand->fechor_lectura;
+            if (empty($fechaCandidato)) {
+                continue;
+            }
+            $diff = abs($fecSahi->diffInSeconds(Carbon::parse($fechaCandidato), false));
+            if ($diff < $menorDiferencia) {
+                $menorDiferencia = $diff;
+                $mejorEcoId = (int) $cand->ecografia_id;
+            }
+        }
+
+        return $mejorEcoId;
+    }
+
+    /**
+     * Limpia localmente en MySQL un vínculo SAHI heredado por error para una ecografía que no es su dueña.
+     *
+     * @param  int  $ecografiaId  Identificador de la ecografía a desvincular.
+     * @param  int  $esquema150  Identificador del esquema 150 compartido erróneamente.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
+    private function desvincularFalsoEnvioSahi(int $ecografiaId, int $esquema150): void
+    {
+        DB::transaction(function () use ($ecografiaId, $esquema150) {
+            EcografiaProducto::where('ecografia_id', $ecografiaId)
+                ->where('sahi_esquema_150', $esquema150)
+                ->update([
+                    'estado_envio_sahi' => null,
+                    'fechor_envio_sahi' => null,
+                    'sahi_esquema_149' => null,
+                    'sahi_esquema_150' => null,
+                    'error_envio_sahi' => null,
+                ]);
+        });
     }
 
     /**
