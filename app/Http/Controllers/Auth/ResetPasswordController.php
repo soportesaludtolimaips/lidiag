@@ -15,16 +15,13 @@ class ResetPasswordController extends Controller
     protected $redirectTo = '/dashboard';
 
     /**
-     * Restringe el acceso a invitados.
+     * Inicializa el controlador permitiendo el restablecimiento incluso con sesión activa.
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-10-13
+     * @date 2026-12-03
      */
-    public function __construct()
-    {
-        $this->middleware('guest');
-    }
+    public function __construct() {}
 
     /**
      * Reglas de validación para el restablecimiento de contraseñas.
