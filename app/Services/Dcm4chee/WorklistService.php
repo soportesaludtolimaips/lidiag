@@ -304,7 +304,7 @@ class WorklistService extends BaseService
             return $this->error("El Accession Number '{$accessionNo}' ya se encuentra activo en la Worklist de esta sede.", 422);
         }
 
-        $stationAetInput = strtoupper(trim($data['station_aet'] ?? ''));
+        $stationAetInput = trim((string) ($data['station_aet'] ?? ''));
         $studyIuid = $this->generarStudyIuid();
         $mwlItemPk = null;
 
@@ -446,10 +446,23 @@ class WorklistService extends BaseService
                 ->exists();
 
             if ($existeMwl) {
-                return $this->error(
-                    "El estudio con Accession No. {$accessionNo} y procedimiento {$reqProcId} ya se encuentra registrado en la Worklist del PACS.",
-                    422
-                );
+                $ordenActiva = WorklistOrden::where('sede_id', $sedeId)
+                    ->where('accession_no', $accessionNo)
+                    ->whereIn('estado', ['PENDIENTE', 'ADQUIRIDO', 'COMPLETADO'])
+                    ->exists();
+
+                if ($ordenActiva) {
+                    return $this->error(
+                        "El estudio con Accession No. {$accessionNo} y procedimiento {$reqProcId} ya se encuentra registrado en la Worklist del PACS.",
+                        422
+                    );
+                }
+
+                // Si la orden previa estaba CANCELADA o es un registro huérfano en PACS, limpiarlo antes de reenviar
+                $pacsConn->table('mwl_item')
+                    ->where('sps_id', $accessionNo)
+                    ->where('req_proc_id', $reqProcId)
+                    ->delete();
             }
 
             $mwlItemPk = $pacsConn->table('mwl_item')->insertGetId([
@@ -622,7 +635,7 @@ class WorklistService extends BaseService
                 DB::purge('mysql_sucursal');
                 $pacsConn = DB::connection('mysql_sucursal');
 
-                // 1. Verificar si el estudio ya tiene imágenes recibidas en el PACS
+                // 1. Si el estudio ya tiene imágenes recibidas en el PACS, limpiar mwl_item y continuar con el retiro
                 $estudioEnPacs = $pacsConn->table('study')
                     ->where(function ($q) use ($orden) {
                         if (! empty($orden->study_iuid)) {
@@ -635,12 +648,11 @@ class WorklistService extends BaseService
                     ->first();
 
                 if ($estudioEnPacs) {
-                    $orden->estado = 'ADQUIRIDO';
-                    $orden->study_pk = $estudioEnPacs->pk ?? null;
-                    $orden->adquirido_at = now();
-                    $orden->save();
-
-                    return $this->error("No es posible retirar la orden del WorkFlow porque las imágenes ya fueron adquiridas y recibidas en el PACS (Study IUID: {$orden->study_iuid}).", 422);
+                    $orden->study_pk = $estudioEnPacs->pk ?? $orden->study_pk;
+                    if (! $orden->adquirido_at) {
+                        $orden->adquirido_at = now();
+                    }
+                    $this->eliminarMwlItemEnPacs($pacsConn, $orden);
                 }
 
                 // 2. Verificar estado en mwl_item de Dcm4chee (sps_status != 0 indica toma iniciada/completada)
