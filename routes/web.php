@@ -58,11 +58,10 @@ Route::post('/activar-cuenta', [AccountActivationController::class, 'activate'])
     ->middleware(['guest', 'throttle:5,1']);
 
 Route::get('/password/reset/{token}', [ResetPasswordController::class, 'showResetForm'])
-    ->name('password.reset')
-    ->middleware(['guest']);
+    ->name('password.reset');
 Route::post('/password/reset', [ResetPasswordController::class, 'reset'])
     ->name('password.update')
-    ->middleware(['guest', 'throttle:5,1']);
+    ->middleware(['throttle:5,1']);
 
 // Password Change (authenticated — must change password before accessing dashboard)
 Route::get('/password/cambiar', [PasswordChangeController::class, 'showForm'])
