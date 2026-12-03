@@ -37,6 +37,11 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-03 — Eliminación Automática de Worklist al Tomar Estudio (RX y Ecografías) ([`WorklistService::reconciliarOrdenes()`](file:///c:/laragon/www/lidiag/app/Services/Dcm4chee/WorklistService.php#L713)):**
+  - Extraído helper privado `WorklistService::eliminarMwlItemEnPacs()` que elimina físicamente el registro en `pacsdb.mwl_item` (por `mwl_item_pk` o `accession_no`) cuando el estudio ya fue adquirido en PACS (`study.num_instances > 0`) o completado/leído en LIDiag (RX o Ecografías).
+  - Ejecutado automáticamente cada 5 minutos mediante el comando programado `worklist:reconcile` en [`routes/console.php`](file:///c:/laragon/www/lidiag/routes/console.php#L46-L48).
+  - Verificado con `php -l` y `vendor\bin\pint.bat --test app\Services\Dcm4chee\WorklistService.php` (`passed`).
+
 - [x] **2026-12-01 — Ajuste Responsive/Wrap en Tabla de Notificar Ecografías ([`notificarEcografiaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/notificarEcografiaComponent.vue)):**
   - Eliminada clase `nowrap` de `#tablaNotificarEcografia` y contenedor `.table-responsive` redundante; aplicadas clases `.table-custom-compact`, `.col-wrap` (`white-space: normal !important; word-break: break-word`) en Paciente, Procedimiento y Médico/Sede, y grilla `.acciones-grid` para evitar desbordamiento sobre Médico/Sede y Acciones. Corregido espaciado entre títulos y subtítulos y z-index/background del drawer `.right-sidebar`.
 

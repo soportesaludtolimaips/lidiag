@@ -16,6 +16,7 @@ use App\Services\Admisiones\AdminAdmisionService;
 use App\Services\BaseService;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -785,6 +786,7 @@ class WorklistService extends BaseService
                             ->first(["id", "estado"]);
 
                         if ($ecoLidiag && $orden->estado !== "COMPLETADO") {
+                            $this->eliminarMwlItemEnPacs($pacsConn, $orden);
                             $orden->estado = "COMPLETADO";
                             $orden->save();
                             $resumen["completadas"]++;
@@ -793,7 +795,7 @@ class WorklistService extends BaseService
                                 "accession_no" => $orden->accession_no,
                                 "sede" => $sede->nom_sede,
                                 "nuevo_estado" => "COMPLETADO",
-                                "motivo" => "Ecografía #{$ecoLidiag->id} ya informada/leída en LIDiag.",
+                                "motivo" => "Ecografía #{$ecoLidiag->id} ya informada/leída en LIDiag (eliminada de Worklist PACS).",
                             ];
 
                             continue;
@@ -801,6 +803,8 @@ class WorklistService extends BaseService
                     }
 
                     if ($estudioLidiag) {
+                        $this->eliminarMwlItemEnPacs($pacsConn, $orden);
+
                         if ($orden->estado !== "COMPLETADO") {
                             $orden->estado = "COMPLETADO";
                             $orden->estudio_id = $estudioLidiag->id;
@@ -879,31 +883,17 @@ class WorklistService extends BaseService
                                 );
                             }
 
-                            if ($eraPendiente) {
-                                // Actualizar status en mwl_item de Dcm4chee para limpiar la consola de la sala
-                                try {
-                                    if ($orden->mwl_item_pk) {
-                                        $pacsConn->table("mwl_item")->where("pk", $orden->mwl_item_pk)->update([
-                                            "sps_status" => 1, // 1 = COMPLETED
-                                            "updated_time" => now(),
-                                        ]);
-                                    } else {
-                                        $pacsConn->table("mwl_item")->where("accession_no", $orden->accession_no)->update([
-                                            "sps_status" => 1,
-                                            "updated_time" => now(),
-                                        ]);
-                                    }
-                                } catch (\Throwable $e) {
-                                    Log::warning("No se pudo actualizar sps_status en mwl_item Dcm4chee: {$e->getMessage()}");
-                                }
+                            // Eliminar el ítem de mwl_item en Dcm4chee para limpiar la worklist de las consolas
+                            $this->eliminarMwlItemEnPacs($pacsConn, $orden);
 
+                            if ($eraPendiente) {
                                 $resumen["adquiridas"]++;
                                 $resumen["detalles"][] = [
                                     "orden_id" => $orden->id,
                                     "accession_no" => $orden->accession_no,
                                     "sede" => $sede->nom_sede,
                                     "nuevo_estado" => "ADQUIRIDO",
-                                    "motivo" => "Imágenes detectadas en PACS ({$estudioPacs->num_instances} instancias) -> PENDIENTE LECTURA",
+                                    "motivo" => "Imágenes detectadas en PACS ({$estudioPacs->num_instances} instancias) -> Eliminado de Worklist y marcado PENDIENTE LECTURA",
                                 ];
                             }
                         } elseif (! $orden->ecografia_id) {
@@ -957,5 +947,36 @@ class WorklistService extends BaseService
         $mensaje = "Reconciliación completada: {$resumen['adquiridas']} orden(es) detectada(s) en PACS, {$resumen['completadas']} completada(s) por asignación.";
 
         return $this->success($resumen, $mensaje);
+    }
+
+    /**
+     * Elimina el registro de la Worklist (mwl_item) en el PACS Dcm4chee de la sede
+     * cuando el estudio ya fue tomado/adquirido o completado.
+     *
+     * @param  ConnectionInterface  $pacsConn
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-03
+     */
+    private function eliminarMwlItemEnPacs($pacsConn, WorklistOrden $orden): void
+    {
+        try {
+            $eliminados = 0;
+
+            if ($orden->mwl_item_pk) {
+                $eliminados = $pacsConn->table("mwl_item")
+                    ->where("pk", $orden->mwl_item_pk)
+                    ->delete();
+            }
+
+            if ($eliminados === 0 && ! empty($orden->accession_no)) {
+                $pacsConn->table("mwl_item")
+                    ->where("accession_no", $orden->accession_no)
+                    ->delete();
+            }
+        } catch (\Throwable $e) {
+            Log::warning("No se pudo eliminar mwl_item en Dcm4chee (orden #{$orden->id}, accession {$orden->accession_no}): {$e->getMessage()}");
+        }
     }
 }
