@@ -1303,8 +1303,39 @@ async function guardarRegistro() {
         return;
     }
 
-    cerrarSidebar();
-    await prepararModalWorklist(registro.value);
+    isGuardandoAdmision.value = true;
+    try {
+        worklistForm.value.paciente_id = registro.value.paciente_id || null;
+        worklistForm.value.sede_id =
+            sessionStorage.getItem("ST-sede") ||
+            localStorage.getItem("ST-sede") ||
+            busqueda.value.sede_id;
+        worklistForm.value.producto_id = registro.value.producto_id;
+        worklistForm.value.numero_atencion = registro.value.atencion_id
+            ? String(registro.value.atencion_id)
+            : "";
+        worklistForm.value.atencion = registro.value.atencion_id
+            ? String(registro.value.atencion_id)
+            : "";
+        worklistForm.value.sexo = registro.value.sexo || "M";
+        worklistForm.value.ubicacion = registro.value.ubicacion || "";
+        worklistForm.value.cama = registro.value.cama || "";
+        worklistForm.value.medico_ordena = registro.value.quien_ordeno || "";
+        worklistForm.value.observaciones = registro.value.observaciones || "";
+        worklistForm.value.station_aet = registro.value.station_aet || "";
+        worklistForm.value.modality = "DX";
+
+        if (registro.value.atencion_id) {
+            worklistForm.value.accession_no = String(registro.value.atencion_id);
+        } else {
+            await generarAccessionSugerido();
+        }
+
+        await confirmarEnvioWorklist();
+        cerrarSidebar();
+    } finally {
+        isGuardandoAdmision.value = false;
+    }
 }
 
 /**
