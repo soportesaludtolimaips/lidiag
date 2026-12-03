@@ -378,7 +378,7 @@ class WorklistService extends BaseService
 
             // Mapear número de atención en el campo de ID de la Worklist (en lugar del documento/ID numérico previo)
             $numeroAtencion = trim((string) ($data['numero_atencion'] ?? $data['atencion'] ?? ''));
-            $worklistPatId = ! empty($numeroAtencion) ? $numeroAtencion : trim((string) $paciente->num_docu);
+            $worklistPatId = trim((string) $paciente->num_docu);
             if (! empty($numeroAtencion)) {
                 $data['atencion'] = $numeroAtencion;
             }
