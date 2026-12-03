@@ -73,7 +73,7 @@ class AdminAdmisionStoreRequest extends FormRequest
         return [
             "paciente_id" => "nullable|integer|exists:pacientes,id|required_without:paciente_interfaz",
             "paciente_interfaz" => "nullable|array|required_without:paciente_id",
-            "paciente_interfaz.tipo_documento_id" => "nullable|integer|exists:config_tipos_documento,id",
+            'paciente_interfaz.tipo_documento_id' => 'nullable|integer|exists:config_tipos_documentos,id',
             "paciente_interfaz.num_docu" => "required_with:paciente_interfaz|string|max:30",
             "paciente_interfaz.nombres" => "required_with:paciente_interfaz|string|max:150",
             "paciente_interfaz.seg_nom" => "nullable|string|max:100",
