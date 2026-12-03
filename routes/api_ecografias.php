@@ -82,12 +82,12 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/interface-sahi-ecografias/enviar/ecografia-producto', [SAHIEcografiasEnviarController::class, 'enviarPorEcografiaProducto'])
         ->middleware('throttle:api-sahi')
         ->name('api.sahi.ecografias.enviar.ecografiaProducto')
-        ->middleware(['permission:ecografias.leer|ecografias.reporte,web']);
+        ->middleware(['permission:ecografias.leer|ecografias.reporte|ecografias.index|ecografias.admision,web']);
 
     Route::get('/interface-sahi-ecografias/estado/ecografia-producto/{ecografia_producto_id}', [SAHIEcografiasEnviarController::class, 'estadoPorEcografiaProducto'])
         ->middleware('throttle:api-sahi')
         ->name('api.sahi.ecografias.estado.ecografiaProducto')
-        ->middleware(['permission:ecografias.admision|ecografias.index|ecografias.leer,web']);
+        ->middleware(['permission:ecografias.admision|ecografias.index|ecografias.leer|ecografias.reporte,web']);
 
     Route::post('/interface-sahi-ecografias/eliminar/ecografia-producto', [SAHIEcografiasEnviarController::class, 'eliminarDeSahi'])
         ->middleware('throttle:api-sahi')

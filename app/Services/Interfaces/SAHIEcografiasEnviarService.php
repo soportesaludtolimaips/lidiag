@@ -14,6 +14,7 @@ use App\Models\Interface\Sahi\hceEsquemaEncabeza;
 use App\Models\Interface\Sahi\hceEsquemasdeAte;
 use App\Models\Interface\Sahi\ProProducto;
 use App\Models\Interface\Sahi\sisTabla;
+use App\Models\User;
 use App\Services\BaseService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +99,11 @@ class SAHIEcografiasEnviarService extends BaseService
             ], 'La ecografía ya fue enviada a SAHI.');
         }
 
-        if ($ecoProd->estado_envio_sahi === 'ENVIANDO') {
+        $enProcesoReciente = $ecoProd->estado_envio_sahi === 'ENVIANDO'
+            && $ecoProd->fechor_envio_sahi
+            && Carbon::parse($ecoProd->fechor_envio_sahi)->gt(now()->subMinutes(2));
+
+        if (! $force && $enProcesoReciente) {
             return $this->error('La ecografía ya está en proceso de envío a SAHI.', 409, [
                 'ecografia_producto_id' => $ecoProd->id,
                 'fechor_envio_sahi' => $ecoProd->fechor_envio_sahi,
@@ -194,18 +199,18 @@ class SAHIEcografiasEnviarService extends BaseService
             return $this->error("Error al eliminar el estudio de SAHI: ".$e->getMessage(), 500);
         }
 
-        $this->transaction(function () use ($ecoProd, $ids) {
-            EcografiaProducto::where("ecografia_id", $ecoProd->ecografia_id)
+        DB::transaction(function () use ($ecoProd, $ids) {
+            EcografiaProducto::where('ecografia_id', $ecoProd->ecografia_id)
                 ->where(function ($q) use ($ids) {
-                    $q->whereIn("sahi_esquema_149", $ids)
-                        ->orWhereIn("sahi_esquema_150", $ids);
+                    $q->whereIn('sahi_esquema_149', $ids)
+                        ->orWhereIn('sahi_esquema_150', $ids);
                 })
                 ->update([
-                    "estado_envio_sahi" => null,
-                    "fechor_envio_sahi" => null,
-                    "sahi_esquema_149" => null,
-                    "sahi_esquema_150" => null,
-                    "error_envio_sahi" => null,
+                    'estado_envio_sahi' => null,
+                    'fechor_envio_sahi' => null,
+                    'sahi_esquema_149' => null,
+                    'sahi_esquema_150' => null,
+                    'error_envio_sahi' => null,
                 ]);
         });
 
@@ -233,10 +238,10 @@ class SAHIEcografiasEnviarService extends BaseService
         $ecoProd = null;
         $ecoProds = collect();
 
-        $txResult = $this->transaction(function () use ($ecografiaProductoId) {
+        $txResult = DB::transaction(function () use ($ecografiaProductoId) {
             $row = EcografiaProducto::where('id', $ecografiaProductoId)
                 ->lockForUpdate()
-                ->with(['ecografia.medico', 'configProducto'])
+                ->with(['ecografia.medico', 'medico', 'configProducto'])
                 ->first();
 
             if (! $row) {
@@ -250,10 +255,6 @@ class SAHIEcografiasEnviarService extends BaseService
 
             return [$row, $all];
         });
-
-        if (isset($txResult['success']) && ! $txResult['success']) {
-            return $txResult;
-        }
 
         [$ecoProd, $ecoProds] = $txResult;
 
@@ -277,7 +278,7 @@ class SAHIEcografiasEnviarService extends BaseService
             SahiConnectionHelper::configureForSede($sedeEco);
 
             $result = DB::connection('sqlsrv')->transaction(
-                fn () => $this->executeSahiInsert($medico, $atencionId, (int) $ecografia->id, $productoIds, $cupsList, $fecRegistro, $memo)
+                fn () => $this->executeSahiInsert($medico, $atencionId, (int) $ecografia->id, $productoIds, $cupsList, $fecRegistro, $memo, $force)
             );
 
             if (! ($result['ok'] ?? false)) {
@@ -319,13 +320,28 @@ class SAHIEcografiasEnviarService extends BaseService
         $ecoProdIds = $ecoProds->pluck('id')->filter()->values()->all();
 
         // Extraer códigos CUPS e IDs de productos para resolver en SAHI
-        $cupsList = $ecoProds->map(fn ($p) => $p->configProducto?->cod_cups)->filter()->unique()->values()->all();
+        $cupsList = $ecoProds
+            ->map(fn ($p) => trim((string) ($p->configProducto?->cod_cups ?? '')))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         $productoIds = $ecoProds->pluck('producto_id')->filter()->unique()->values()->all();
 
         if (empty($ecoProdIds) || (empty($cupsList) && empty($productoIds))) {
             $this->markEnvioErrorMany($ecoProdIds ?: [$ecoProd->id], 'La ecografía no tiene productos válidos para enviar a SAHI.');
 
             return ['ok' => false, 'status' => 422, 'message' => 'La ecografía no tiene productos válidos para enviar a SAHI.'];
+        }
+
+        $lecturaPlano = $this->normalizeHtmlToText($ecoProd->lectura ?? '');
+        $opinionPlano = $this->normalizeHtmlToText($ecoProd->opinion ?? '');
+        $memo = trim($lecturaPlano)."\n\nOpinion:\n".trim($opinionPlano);
+
+        if ($ecoProd->estado !== 'LEIDO' && trim($lecturaPlano.$opinionPlano) === '') {
+            $this->markEnvioErrorMany($ecoProdIds, 'La ecografía aún no tiene lectura registrada para enviar a SAHI.');
+
+            return ['ok' => false, 'status' => 422, 'message' => 'La ecografía aún no tiene lectura registrada para enviar a SAHI.'];
         }
 
         $allSent = $ecoProds->every(function ($p) {
@@ -346,7 +362,7 @@ class SAHIEcografiasEnviarService extends BaseService
             ];
         }
 
-        $this->transaction(function () use ($ecoProdIds, $force) {
+        DB::transaction(function () use ($ecoProdIds, $force) {
             $query = EcografiaProducto::whereIn('id', $ecoProdIds);
             if (! $force) {
                 $query->where(function ($q) {
@@ -375,7 +391,11 @@ class SAHIEcografiasEnviarService extends BaseService
             return ['ok' => false, 'status' => 422, 'message' => 'La ecografía no tiene atencion_id para enviar a SAHI.'];
         }
 
-        $medico = $ecografia->medico;
+        $medico = ($ecoProd->medico && $ecoProd->medico->interface_id)
+            ? $ecoProd->medico
+            : (($ecografia->medico && $ecografia->medico->interface_id)
+                ? $ecografia->medico
+                : ($ecoProd->usua_regis_id ? User::find($ecoProd->usua_regis_id) : null));
         if (! $medico || ! $medico->interface_id) {
             $this->markEnvioErrorMany($ecoProdIds, 'El médico no tiene interface_id (SAHI) configurado. Verifique el usuario.');
 
@@ -384,10 +404,6 @@ class SAHIEcografiasEnviarService extends BaseService
 
         // Formato ISO 8601 con 'T' para evitar errores de conversión en SQL Server con dateformat dmy / Español
         $fecRegistro = Carbon::now()->format('Y-m-d\TH:i:s');
-
-        $lecturaPlano = $this->normalizeHtmlToText($ecoProd->lectura ?? '');
-        $opinionPlano = $this->normalizeHtmlToText($ecoProd->opinion ?? '');
-        $memo = trim($lecturaPlano)."\n\nOpinion:\n".trim($opinionPlano);
 
         return [
             'ok' => true,
@@ -417,7 +433,7 @@ class SAHIEcografiasEnviarService extends BaseService
      *
      * @date 2026-10-13
      */
-    private function executeSahiInsert($medico, int $atencionId, int $ecografiaId, array $productoIds, array $cupsList, string $fecRegistro, string $memo): array
+    private function executeSahiInsert($medico, int $atencionId, int $ecografiaId, array $productoIds, array $cupsList, string $fecRegistro, string $memo, bool $force = false): array
     {
         $lockKey = "LIDiag:SAHI:Atencion:{$atencionId}:Ecografia:{$ecografiaId}";
         $lockRow = DB::connection('sqlsrv')->selectOne(
@@ -485,6 +501,46 @@ class SAHIEcografiasEnviarService extends BaseService
         }
         if (count($existingMap) === count($sahiProductoIds) && count($sahiProductoIds) > 0) {
             $first = array_values($existingMap)[0];
+
+            if ($force) {
+                $ids149 = collect($existingMap)
+                    ->pluck('IdEsquemaEncabezado149')
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                foreach ($ids149 as $idPadre149) {
+                    $updatedMemo = DB::connection('sqlsrv')
+                        ->table('hceEsquemaDetMemo')
+                        ->where('IdEsquemaEncabezado', (int) $idPadre149)
+                        ->where('IdMemo', 1)
+                        ->update(['DesMemo' => $memo]);
+
+                    if ($updatedMemo === 0) {
+                        $this->insertMemo([
+                            'IdMemo' => 1,
+                            'IdEsquemaEncabezado' => (int) $idPadre149,
+                            'DesMemo' => $memo,
+                        ]);
+                    }
+                }
+
+                return [
+                    'ok' => true,
+                    'status' => 200,
+                    'message' => 'Lectura actualizada y reenviada en SAHI correctamente.',
+                    'data' => [
+                        'IdEsquemaEncabezado149' => $first['IdEsquemaEncabezado149'],
+                        'IdEsquemaEncabezado150' => $first['IdEsquemaEncabezado150'],
+                        'IdAtencion' => $atencionId,
+                        'IdProductos' => $sahiProductoIds,
+                        'already_exists' => true,
+                        'updated_memo' => true,
+                        'existing_map' => $existingMap,
+                    ],
+                ];
+            }
 
             return [
                 'ok' => true,
@@ -611,7 +667,7 @@ class SAHIEcografiasEnviarService extends BaseService
      */
     private function updateProductsAfterSahiSend(array $ecoProdIds, $ecoProds, array $result): void
     {
-        $this->transaction(function () use ($ecoProdIds, $ecoProds, $result) {
+        DB::transaction(function () use ($ecoProdIds, $ecoProds, $result) {
             $data = $result['data'] ?? [];
             $id149 = $data['IdEsquemaEncabezado149'] ?? null;
             $id150 = $data['IdEsquemaEncabezado150'] ?? null;
@@ -661,7 +717,7 @@ class SAHIEcografiasEnviarService extends BaseService
         }
 
         try {
-            $this->transaction(function () use ($ids, $error) {
+            DB::transaction(function () use ($ids, $error) {
                 EcografiaProducto::whereIn('id', $ids)
                     ->where(function ($q) {
                         $q->whereNull('estado_envio_sahi')

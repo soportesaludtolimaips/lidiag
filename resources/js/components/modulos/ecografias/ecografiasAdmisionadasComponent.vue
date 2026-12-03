@@ -797,6 +797,129 @@
         </div>
 
         <!-- ============================================================== -->
+        <!-- Modal Confirmación: Eliminar Lectura de SAHI                   -->
+        <!-- ============================================================== -->
+        <div
+            v-if="modalEliminarSahiVisible"
+            id="modalEliminarSahi"
+            class="modal show"
+            tabindex="-1"
+            role="dialog"
+            aria-labelledby="tituloModalEliminarSahi"
+            aria-hidden="true"
+            style="display: block; background: rgba(0, 0, 0, 0.5); z-index: 1050"
+            @click.self="cerrarModalEliminarSahi()"
+        >
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h4 class="modal-title font-weight-bold" id="tituloModalEliminarSahi">
+                            <i class="fa fa-exclamation-triangle mr-2"></i>
+                            Confirmar Eliminación en SAHI
+                        </h4>
+                        <button
+                            type="button"
+                            class="close text-white"
+                            aria-label="Cerrar modal"
+                            :disabled="isEliminandoSahiModal"
+                            @click="cerrarModalEliminarSahi()"
+                        >
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-danger py-2 px-3 mb-3">
+                            <i class="fa fa-warning mr-1"></i>
+                            Esta acción eliminará permanentemente los registros de lectura enviados
+                            a la Historia Clínica Electrónica (SAHI) y no se puede deshacer.
+                        </div>
+
+                        <div class="p-3 mb-3 border rounded">
+                            <div class="font-weight-bold">
+                                {{ registroEliminarSahi.pacienteNombre }}
+                            </div>
+                            <small class="text-muted d-block mt-1">
+                                <strong>Documento:</strong>
+                                {{ registroEliminarSahi.numDocu || "N/A" }}
+                                <span class="mx-1">|</span>
+                                <strong>Atención:</strong>
+                                {{ registroEliminarSahi.atencionId || "N/A" }}
+                            </small>
+                            <small class="text-muted d-block mt-1">
+                                <strong>Procedimiento:</strong>
+                                {{ registroEliminarSahi.nomProduc || "Ecografía" }}
+                            </small>
+                            <small
+                                v-if="
+                                    registroEliminarSahi.esquema149 ||
+                                    registroEliminarSahi.esquema150
+                                "
+                                class="text-info d-block mt-1"
+                            >
+                                <strong>Esquemas SAHI:</strong>
+                                149: {{ registroEliminarSahi.esquema149 || "—" }} / 150:
+                                {{ registroEliminarSahi.esquema150 || "—" }}
+                            </small>
+                        </div>
+
+                        <form @submit.prevent="confirmarEliminarSahi()">
+                            <div class="form-group mb-0">
+                                <label
+                                    for="motivo-eliminar-sahi"
+                                    class="control-label font-weight-bold"
+                                >
+                                    Motivo de eliminación en SAHI:
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <textarea
+                                    id="motivo-eliminar-sahi"
+                                    v-model="registroEliminarSahi.motivo"
+                                    class="form-control"
+                                    rows="3"
+                                    placeholder="Indique el motivo por el cual se elimina el resultado de SAHI..."
+                                    :disabled="isEliminandoSahiModal"
+                                ></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button
+                            type="button"
+                            class="btn btn-default waves-effect"
+                            :disabled="isEliminandoSahiModal"
+                            @click="cerrarModalEliminarSahi()"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            v-if="can('ecografias.eliminar_sahi')"
+                            type="button"
+                            class="btn btn-danger waves-effect waves-light"
+                            :disabled="
+                                isEliminandoSahiModal ||
+                                !(registroEliminarSahi.motivo && registroEliminarSahi.motivo.trim())
+                            "
+                            @click="confirmarEliminarSahi()"
+                        >
+                            <i
+                                class="fa mr-1"
+                                :class="isEliminandoSahiModal ? 'fa-spinner fa-spin' : 'fa-trash'"
+                            ></i>
+                            {{
+                                isEliminandoSahiModal ? "Eliminando de SAHI..." : "Eliminar de SAHI"
+                            }}
+                            <span
+                                class="badge badge-light text-dark ml-1 d-none d-md-inline"
+                                style="font-size: 10px; opacity: 0.9"
+                                >Ctrl+S</span
+                            >
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
         <!-- Modal: Cambiar Forma de Recaudo                                -->
         <!-- ============================================================== -->
         <div
@@ -1312,6 +1435,19 @@ const isAnulandoAdmisionada = ref(false);
 const isConsultandoSahi = ref({});
 const isEnviandoSahi = ref({});
 const isEliminandoSahi = ref({});
+const modalEliminarSahiVisible = ref(false);
+const isEliminandoSahiModal = ref(false);
+const registroEliminarSahi = ref({
+    item: null,
+    ecografia_producto_id: null,
+    pacienteNombre: "",
+    numDocu: "",
+    atencionId: "",
+    nomProduc: "",
+    esquema149: null,
+    esquema150: null,
+    motivo: "",
+});
 const modalAnularVisible = ref(false);
 
 // Estado y variables para modal de Cambiar Forma de Recaudo
@@ -1452,6 +1588,10 @@ useKeyboardShortcuts({
             guardarReasignacionMedico();
             return;
         }
+        if (modalEliminarSahiVisible.value && can("ecografias.eliminar_sahi")) {
+            confirmarEliminarSahi();
+            return;
+        }
         if (modalAnularVisible.value && can("ecografias.anular")) {
             anularEcografia();
         }
@@ -1461,12 +1601,20 @@ useKeyboardShortcuts({
             cerrarDrawerReasignar();
             return;
         }
+        if (modalEliminarSahiVisible.value) {
+            cerrarModalEliminarSahi();
+            return;
+        }
         if (modalAnularVisible.value) {
             cerrarModalAnular();
         }
     },
-    isActive: () => modalAnularVisible.value || drawerReasignarVisible.value,
-    isLoading: computed(() => isAnulandoAdmisionada.value || isReasignandoMedico.value),
+    isActive: () =>
+        modalAnularVisible.value || drawerReasignarVisible.value || modalEliminarSahiVisible.value,
+    isLoading: computed(
+        () =>
+            isAnulandoAdmisionada.value || isReasignandoMedico.value || isEliminandoSahiModal.value
+    ),
 });
 
 /**
@@ -1819,17 +1967,51 @@ async function consultarEstadoSahi(item) {
 async function reenviarASahi(item) {
     if (!sedeInterface.value) return;
     if (!item?.ecografia_producto_id) return;
+    if (item.estado !== "LEIDO" && !item.lectura) {
+        toastMessage({
+            heading: "SAHI",
+            text: "Solo es posible enviar a SAHI ecografías que ya tengan lectura registrada (estado LEIDO).",
+            icon: "warning",
+        });
+        return;
+    }
 
     const id = item.ecografia_producto_id;
-    const force = item.estado_envio_sahi === "ENVIADO";
+    const estadoAnterior = item.estado_envio_sahi || null;
+    const force = estadoAnterior === "ENVIADO" || estadoAnterior === "ENVIANDO";
     try {
         isEnviandoSahi.value[id] = true;
         item.estado_envio_sahi = "ENVIANDO";
         item.error_envio_sahi = null;
 
-        await enviarEcografiaProducto(id, force);
+        const res = await enviarEcografiaProducto(id, force);
+        const resData = res?.data?.data || {};
+        const mensaje = res?.data?.message || "Ecografía enviada a SAHI correctamente.";
 
-        toastMessage({ heading: "SAHI", text: "Envío a SAHI encolado.", icon: "info" });
+        if (resData.omitido_sahi) {
+            item.estado_envio_sahi = estadoAnterior;
+            toastMessage({
+                heading: "SAHI",
+                text: mensaje,
+                icon: "warning",
+                hideAfter: 5000,
+            });
+            return;
+        }
+
+        item.estado_envio_sahi = "ENVIADO";
+        if (resData.IdEsquemaEncabezado149 || resData.sahi_esquema_149) {
+            item.sahi_esquema_149 = resData.IdEsquemaEncabezado149 || resData.sahi_esquema_149;
+        }
+        if (resData.IdEsquemaEncabezado150 || resData.sahi_esquema_150) {
+            item.sahi_esquema_150 = resData.IdEsquemaEncabezado150 || resData.sahi_esquema_150;
+        }
+        if (resData.fechor_envio_sahi) {
+            item.fechor_envio_sahi = resData.fechor_envio_sahi;
+        }
+        item.error_envio_sahi = null;
+
+        toastMessage({ heading: "SAHI", text: mensaje, icon: "success" });
 
         safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
         safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
@@ -1839,8 +2021,8 @@ async function reenviarASahi(item) {
         toastMessage({
             heading: "SAHI",
             text: item.error_envio_sahi,
-            icon: "warning",
-            hideAfter: 4500,
+            icon: "error",
+            hideAfter: 5500,
         });
     } finally {
         isEnviandoSahi.value[id] = false;
@@ -1848,44 +2030,118 @@ async function reenviarASahi(item) {
 }
 
 /**
- * Elimina un estudio de ecografía previamente enviado a SAHI tras confirmación del usuario.
+ * Abre el modal de confirmación para eliminar de SAHI la lectura de un producto de ecografía.
  *
  * @param {Object} item Registro de la ecografía producto que se desea eliminar de SAHI.
+ *
+ * @returns {void}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-03
+ */
+function eliminarEstudioDeSahi(item) {
+    if (!sedeInterface.value) return;
+    if (!item?.ecografia_producto_id) return;
+
+    const nombrePaciente = formatearNombrePaciente(
+        item.paciente || {
+            nombres: item.PrimerNombre,
+            seg_nom: item.SegundoNombre,
+            pri_ape: item.PrimerApellido,
+            seg_ape: item.SegundoApellido,
+        },
+        "Paciente"
+    );
+
+    registroEliminarSahi.value = {
+        item,
+        ecografia_producto_id: item.ecografia_producto_id,
+        pacienteNombre: nombrePaciente || "Paciente",
+        numDocu: String(item.paciente?.num_docu || item.NumDocumento || ""),
+        atencionId: String(item.atencion_id || item.IdAtencion || ""),
+        nomProduc: item.nom_produc || item.NomProducto || "Ecografía",
+        esquema149: item.sahi_esquema_149 || null,
+        esquema150: item.sahi_esquema_150 || null,
+        motivo: "",
+    };
+    modalEliminarSahiVisible.value = true;
+
+    nextTick(() => {
+        const textarea = document.getElementById("motivo-eliminar-sahi");
+        if (textarea && typeof textarea.focus === "function") {
+            textarea.focus();
+        }
+    });
+}
+
+/**
+ * Cierra el modal de confirmación de eliminación en SAHI y limpia su estado.
+ *
+ * @returns {void}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-03
+ */
+function cerrarModalEliminarSahi() {
+    if (isEliminandoSahiModal.value) return;
+    modalEliminarSahiVisible.value = false;
+    registroEliminarSahi.value = {
+        item: null,
+        ecografia_producto_id: null,
+        pacienteNombre: "",
+        numDocu: "",
+        atencionId: "",
+        nomProduc: "",
+        esquema149: null,
+        esquema150: null,
+        motivo: "",
+    };
+}
+
+/**
+ * Ejecuta la eliminación en SAHI tras confirmar el motivo en el modal y actualiza la fila en tabla.
  *
  * @returns {Promise<void>}
  *
  * @author Jhon Javer Lozano Arce
- *
- * @date 2026-11-30
+ * @date 2026-12-03
  */
-async function eliminarEstudioDeSahi(item) {
-    if (!sedeInterface.value) return;
-    if (!item?.ecografia_producto_id) return;
+async function confirmarEliminarSahi() {
+    const id = registroEliminarSahi.value.ecografia_producto_id;
+    const item = registroEliminarSahi.value.item;
+    const motivo = String(registroEliminarSahi.value.motivo || "").trim();
 
-    const id = item.ecografia_producto_id;
-    const ok = await confirmAction({
-        title: "¿Eliminar estudio de SAHI?",
-        text: `Esta acción eliminará los registros de este estudio en la Historia Clínica (SAHI) del paciente ${item.nombre_completo || ""}. ¡No se puede deshacer!`,
-        icon: "warning",
-    });
-
-    if (!ok) return;
+    if (!id || !motivo) {
+        toastMessage({
+            heading: "Motivo requerido",
+            text: "Indique el motivo por el cual elimina la lectura de SAHI.",
+            icon: "warning",
+        });
+        return;
+    }
 
     try {
+        isEliminandoSahiModal.value = true;
         isEliminandoSahi.value[id] = true;
-        const resp = await eliminarDeSahi(id, "Eliminación manual desde ecografías admisionadas");
 
-        item.estado_envio_sahi = null;
-        item.fechor_envio_sahi = null;
-        item.sahi_esquema_149 = null;
-        item.sahi_esquema_150 = null;
-        item.error_envio_sahi = null;
+        const resp = await eliminarDeSahi(id, motivo);
+
+        if (item) {
+            item.estado_envio_sahi = null;
+            item.fechor_envio_sahi = null;
+            item.sahi_esquema_149 = null;
+            item.sahi_esquema_150 = null;
+            item.error_envio_sahi = null;
+        }
 
         toastMessage({
             heading: "SAHI",
             text: resp?.message || "Estudio eliminado de SAHI correctamente.",
             icon: "success",
         });
+
+        isEliminandoSahiModal.value = false;
+        cerrarModalEliminarSahi();
 
         safeDestroyDataTable(dt.value || "#tablaEcografiasAdmisionadas");
         safeInitDataTableCustom(dt.value || "#tablaEcografiasAdmisionadas");
@@ -1897,6 +2153,7 @@ async function eliminarEstudioDeSahi(item) {
             hideAfter: 5000,
         });
     } finally {
+        isEliminandoSahiModal.value = false;
         isEliminandoSahi.value[id] = false;
     }
 }
