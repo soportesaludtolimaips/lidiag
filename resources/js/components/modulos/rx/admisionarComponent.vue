@@ -1558,4 +1558,23 @@ onMounted(async () => {
 .fade-leave-to {
     opacity: 0;
 }
+.right-sidebar {
+    width: 55% !important;
+    max-width: 780px;
+    right: -55%;
+    z-index: 1100;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.right-sidebar.shw-rside {
+    right: 0 !important;
+}
+@media (max-width: 767px) {
+    .right-sidebar {
+        width: 100% !important;
+        max-width: 100%;
+        right: -100%;
+    }
+}
 </style>
