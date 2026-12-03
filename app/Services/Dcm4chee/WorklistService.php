@@ -438,7 +438,20 @@ class WorklistService extends BaseService
                 'sps_time' => date('His'),
             ]);
 
-            // 3. Insertar en tabla 'mwl_item' de Dcm4chee
+            // 3. Verificar duplicado en mwl_item (llave única mwl_sps_id: sps_id + req_proc_id) e insertar
+            $reqProcId = $producto->cod_cups ?: (string) $producto->id;
+            $existeMwl = $pacsConn->table('mwl_item')
+                ->where('sps_id', $accessionNo)
+                ->where('req_proc_id', $reqProcId)
+                ->exists();
+
+            if ($existeMwl) {
+                return $this->error(
+                    "El estudio con Accession No. {$accessionNo} y procedimiento {$reqProcId} ya se encuentra registrado en la Worklist del PACS.",
+                    422
+                );
+            }
+
             $mwlItemPk = $pacsConn->table('mwl_item')->insertGetId([
                 'patient_fk' => $patientFk,
                 'sps_status' => 0, // 0 = SCHEDULED
@@ -452,7 +465,7 @@ class WorklistService extends BaseService
                 'perf_phys_gn_sx' => '*',
                 'perf_phys_i_name' => null,
                 'perf_phys_p_name' => null,
-                'req_proc_id' => $producto->cod_cups ?: (string) $producto->id,
+                'req_proc_id' => $reqProcId,
                 'accession_no' => $accessionNo,
                 'study_iuid' => $studyIuid,
                 'created_time' => now(),
@@ -467,7 +480,14 @@ class WorklistService extends BaseService
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            return $this->error('No fue posible conectar con el PACS Dcm4chee de la sede ('.$e->getMessage().'). Verifique la conexión de red.', 500);
+            if (str_contains($e->getMessage(), '1062')) {
+                return $this->error(
+                    "El estudio con Accession No. {$accessionNo} ya se encuentra registrado en la Worklist del PACS.",
+                    422
+                );
+            }
+
+            return $this->error('No fue posible conectar con el PACS Dcm4chee de la sede. Verifique la conexión de red.', 500);
         } finally {
             Config::set('database.default', $conexionOriginal);
         }
