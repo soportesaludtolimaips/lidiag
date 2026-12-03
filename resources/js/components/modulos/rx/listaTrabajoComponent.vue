@@ -743,29 +743,34 @@
 
                             <!-- Procedimiento de Rayos X -->
                             <h5 class="card-title text-info mt-3">
-                                <i class="fa fa-stethoscope"></i> Procedimiento de Rayos X
+                                <i class="fa fa-desktop"></i> Equipo / Dispositivo Worklist
                             </h5>
                             <hr />
 
                             <div class="form-group">
-                                <label class="control-label font-weight-bold" for="rx_producto_sel">
-                                    Estudio / Procedimiento <span class="text-danger">*</span>
+                                <label
+                                    class="control-label font-weight-bold"
+                                    for="rx_dispositivo_sel"
+                                >
+                                    Dispositivo de Rayos X <span class="text-danger">*</span>
                                 </label>
+                                <div v-if="loadingDispositivos" class="py-2 text-muted">
+                                    <i class="fa fa-spinner fa-spin mr-1"></i> Cargando equipos...
+                                </div>
                                 <select
-                                    id="rx_producto_sel"
-                                    v-model="registro.producto_id"
+                                    v-else
+                                    id="rx_dispositivo_sel"
+                                    v-model="registro.station_aet"
                                     class="form-control"
                                     required
                                 >
-                                    <option :value="null" disabled>
-                                        -- Seleccione Procedimiento --
-                                    </option>
+                                    <option value="" disabled>-- Seleccione Dispositivo --</option>
                                     <option
-                                        v-for="prod in productosRx"
-                                        :key="prod.id"
-                                        :value="prod.id"
+                                        v-for="disp in dispositivosWorklist"
+                                        :key="disp.aet"
+                                        :value="disp.aet"
                                     >
-                                        {{ prod.nom_produc }} (CUPS: {{ prod.cod_cups }})
+                                        {{ disp.nombre }}
                                     </option>
                                 </select>
                             </div>
@@ -798,7 +803,7 @@
                                 class="btn btn-success waves-effect waves-light"
                                 :disabled="
                                     isGuardandoAdmision ||
-                                    !registro.producto_id ||
+                                    !registro.station_aet ||
                                     !registro.num_docu
                                 "
                             >
@@ -1048,6 +1053,7 @@ const registro = ref({
     atencion_id: null,
     tipo_recaudo_id: 1, // 1 = Por Atención, 2 = Particular, 3 = Cortesía
     producto_id: null,
+    station_aet: "",
     contrato: null,
     plan: null,
     admin_salud: null,
@@ -1312,10 +1318,10 @@ async function guardarRegistro() {
         return;
     }
 
-    if (!registro.value.producto_id) {
+    if (!registro.value.station_aet) {
         toastMessage({
-            heading: "Procedimiento Requerido",
-            text: "Debe seleccionar un procedimiento de Rayos X a realizar.",
+            heading: "Dispositivo Requerido",
+            text: "Debe seleccionar un dispositivo de Rayos X.",
             icon: "warning",
         });
         return;
@@ -1349,6 +1355,7 @@ async function prepararModalWorklist(data) {
     worklistForm.value.cama = data.cama || "";
     worklistForm.value.medico_ordena = data.quien_ordeno || "";
     worklistForm.value.observaciones = data.observaciones || "";
+    worklistForm.value.station_aet = data.station_aet || "";
     worklistForm.value.modality = "DX";
 
     modalWorklistVisible.value = true;
@@ -1387,7 +1394,12 @@ async function cargarEquiposWorklist() {
         }));
 
         if (dispositivosWorklist.value.length > 0) {
-            worklistForm.value.station_aet = dispositivosWorklist.value[0].aet;
+            if (!registro.value.station_aet) {
+                registro.value.station_aet = dispositivosWorklist.value[0].aet;
+            }
+            if (!worklistForm.value.station_aet) {
+                worklistForm.value.station_aet = dispositivosWorklist.value[0].aet;
+            }
         }
     } catch {
         dispositivosWorklist.value = [];
@@ -1525,7 +1537,7 @@ async function cargarCatalogos() {
 
 onMounted(async () => {
     await establecerSede();
-    await cargarCatalogos();
+    await Promise.all([cargarCatalogos(), cargarEquiposWorklist()]);
     await listarAtenciones();
 });
 </script>

@@ -31,12 +31,12 @@ export const routes = [
         },
     },
     {
-        path: "/rx.admisiones",
-        alias: ["/rx/admision", "/rx/admisiones"],
-        name: "rx.admisiones",
-        component: () => import("../components/modulos/rx/admisionarComponent.vue"),
+        path: "/rx.lista-trabajo",
+        alias: ["/rx/lista-trabajo", "/rx.admisiones", "/rx/admision", "/rx/admisiones"],
+        name: "rx.lista-trabajo",
+        component: () => import("../components/modulos/rx/listaTrabajoComponent.vue"),
         meta: {
-            title: "Admisión Rayos X",
+            title: "Lista de Trabajo Rayos X",
             permission: "estudio.asignar",
             auth: true,
         },

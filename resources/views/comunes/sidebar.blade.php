@@ -49,9 +49,9 @@
                                 </a>
                                 <ul aria-expanded="{{ request()->routeIs('estudios.*') ? 'true' : 'false' }}" class="collapse {{ request()->routeIs('estudios.*') ? 'in' : '' }}">
                                     @can('estudio.asignar')
-                                        <li class="{{ request()->routeIs('rx.admisiones') ? 'active' : '' }}">
-                                            <a class="{{ request()->routeIs('rx.admisiones') ? 'active' : '' }}" href="{{ route('rx.admisiones') }}">
-                                                <i class="fa fa-user-plus text-info"></i> Admisionar Paciente (RX)
+                                        <li class="{{ request()->routeIs('rx.lista-trabajo') || request()->routeIs('rx.admisiones') ? 'active' : '' }}">
+                                            <a class="{{ request()->routeIs('rx.lista-trabajo') || request()->routeIs('rx.admisiones') ? 'active' : '' }}" href="{{ route('rx.lista-trabajo') }}">
+                                                <i class="fa fa-list-alt text-info"></i> Lista de Trabajo (RX)
                                             </a>
                                         </li>
                                         <li class="{{ request()->routeIs('estudios.pendientes.*') ? 'active' : '' }}">

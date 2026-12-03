@@ -67,8 +67,8 @@ const AdmisionComponent = defineAsyncComponent(
 );
 app.component("AdmisionPacienteComponent", AdmisionComponent);
 app.component(
-    "RxAdmisionesComponent",
-    defineAsyncComponent(() => import("./components/modulos/rx/admisionarComponent.vue"))
+    "RxListaTrabajoComponent",
+    defineAsyncComponent(() => import("./components/modulos/rx/listaTrabajoComponent.vue"))
 );
 
 /**

@@ -106,7 +106,11 @@ Route::get('/pacientes/admision', fn () => view('layouts.app'))
     ->name('gestion.pacientes.admision')
     ->middleware(['auth', 'permission:gestion.pacientes.index']);
 
-Route::get('/rx.admisiones', fn () => view('layouts.app'))
+Route::get('/rx.lista-trabajo', fn () => view('layouts.app'))
+    ->name('rx.lista-trabajo')
+    ->middleware(['auth', 'permission:estudio.asignar']);
+
+Route::get('/rx.admisiones', fn () => redirect()->route('rx.lista-trabajo'))
     ->name('rx.admisiones')
     ->middleware(['auth', 'permission:estudio.asignar']);
 

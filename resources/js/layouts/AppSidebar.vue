@@ -125,11 +125,14 @@
                         >
                             <li
                                 v-if="can('estudio.asignar')"
-                                :class="{ active: isRouteActive('/rx.admisiones') }"
+                                :class="{
+                                    active:
+                                        isRouteActive('/rx.lista-trabajo') ||
+                                        isRouteActive('/rx.admisiones'),
+                                }"
                             >
-                                <router-link to="/rx.admisiones" active-class="active">
-                                    <i class="fa fa-user-plus text-info"></i> Admisionar Paciente
-                                    (RX)
+                                <router-link to="/rx.lista-trabajo" active-class="active">
+                                    <i class="fa fa-list-alt text-info"></i> Lista de Trabajo (RX)
                                 </router-link>
                             </li>
                             <li
