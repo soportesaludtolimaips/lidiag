@@ -387,17 +387,25 @@ class WorklistService extends BaseService
             $studyDesc = ! empty($producto->nom_produc) ? trim((string) $producto->nom_produc) : 'ESTUDIO RADIOLOGICO';
 
             // 1. Sincronizar o crear en tabla 'patient' de Dcm4chee
+            $patAttrsBinary = DicomDatasetBuilder::buildPatientAttrs([
+                'pat_name' => $patName,
+                'pat_id' => $worklistPatId,
+                'pat_birthdate' => $patBirthdate,
+                'pat_sex' => $patSex,
+            ]);
+
             $pacienteDcm = $pacsConn->table('patient')
                 ->where('pat_id', $worklistPatId)
                 ->first();
 
             if ($pacienteDcm) {
                 $patientFk = $pacienteDcm->pk;
-                // Actualizar datos si han cambiado
+                // Actualizar datos si han cambiado (y asegurar pat_attrs no nulo)
                 $pacsConn->table('patient')->where('pk', $patientFk)->update([
                     'pat_name' => $patName,
                     'pat_birthdate' => $patBirthdate ?: null,
                     'pat_sex' => $patSex,
+                    'pat_attrs' => $patAttrsBinary,
                     'updated_time' => now(),
                 ]);
             } else {
@@ -406,6 +414,7 @@ class WorklistService extends BaseService
                     'pat_name' => $patName,
                     'pat_birthdate' => $patBirthdate ?: null,
                     'pat_sex' => $patSex,
+                    'pat_attrs' => $patAttrsBinary,
                     'created_time' => now(),
                     'updated_time' => now(),
                 ]);
