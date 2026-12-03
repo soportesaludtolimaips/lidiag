@@ -37,6 +37,12 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-03 — Combo Centralizado de Dispositivos Worklist (`WorklistDispositivoSelect.vue`, `useWorklistDispositivos.js`, `listaTrabajoComponent.vue`):**
+  - **Diagnóstico:** En `/rx/lista-trabajo` ([`listaTrabajoComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/rx/listaTrabajoComponent.vue)), el selector de dispositivos en el cajón lateral aparecía vacío cuando `config_worklist_dispositivos` no tenía registros locales para `modulo_id=1` (Rayos X), porque `cargarEquiposWorklist()` no filtraba por `estado`, no resolvía correctamente `sede_id` antes de abrir el modal ni aplicaba fallback a `/api/pacientes/worklist-estaciones` (`modality=DX`), y el `<select>` no tenía entrada manual de respaldo.
+  - **Solución Centralizada:**
+    * Creados [`useWorklistDispositivos.js`](file:///c:/laragon/www/lidiag/resources/js/composables/useWorklistDispositivos.js) (consulta `/api/config-worklist-dispositivos` activos + fallback automático a `/api/pacientes/worklist-estaciones` + `resolverStationAet()`) y [`WorklistDispositivoSelect.vue`](file:///c:/laragon/www/lidiag/resources/js/components/comunes/WorklistDispositivoSelect.vue) (spinner + `<select>` + fallback `<input>` manual).
+    * Unificado su uso en [`listaTrabajoComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/rx/listaTrabajoComponent.vue) (drawer + modal Worklist + recarga reactiva por sede), [`admisionarComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/admisionarComponent.vue) y [`ecografiasAdmisionadasComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/ecografiasAdmisionadasComponent.vue), eliminando la duplicación de código.
+
 - [x] **2026-12-03 — Eliminación Automática de Worklist al Tomar Estudio (RX y Ecografías) ([`WorklistService::reconciliarOrdenes()`](file:///c:/laragon/www/lidiag/app/Services/Dcm4chee/WorklistService.php#L713)):**
   - Extraído helper privado `WorklistService::eliminarMwlItemEnPacs()` que elimina físicamente el registro en `pacsdb.mwl_item` (por `mwl_item_pk` o `accession_no`) cuando el estudio ya fue adquirido en PACS (`study.num_instances > 0`) o completado/leído en LIDiag (RX o Ecografías).
   - Ejecutado automáticamente cada 5 minutos mediante el comando programado `worklist:reconcile` en [`routes/console.php`](file:///c:/laragon/www/lidiag/routes/console.php#L46-L48).

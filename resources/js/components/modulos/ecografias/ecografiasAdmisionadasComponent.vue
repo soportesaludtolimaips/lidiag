@@ -1015,52 +1015,17 @@
                                 </small>
                             </div>
 
-                            <div class="form-group">
-                                <label
-                                    class="control-label font-weight-bold"
-                                    for="wl_adm_dispositivo"
-                                >
-                                    Ecógrafo / Dispositivo de Destino
-                                    <span class="text-danger">*</span>
-                                </label>
-                                <div v-if="loadingDispositivos" class="py-2 text-muted">
-                                    <i class="fa fa-spinner fa-spin mr-1"></i> Cargando dispositivos
-                                    configurados...
-                                </div>
-                                <select
-                                    v-else-if="dispositivosWorklist.length > 0"
-                                    id="wl_adm_dispositivo"
-                                    v-model="worklistForm.station_aet"
-                                    class="form-control"
-                                    required
-                                >
-                                    <option value="" disabled>
-                                        -- Seleccione el ecógrafo / sala --
-                                    </option>
-                                    <option
-                                        v-for="disp in dispositivosWorklist"
-                                        :key="disp.aet"
-                                        :value="disp.aet"
-                                    >
-                                        {{ disp.nombre }}
-                                    </option>
-                                </select>
-                                <div v-else>
-                                    <input
-                                        type="text"
-                                        id="wl_adm_dispositivo"
-                                        v-model="worklistForm.station_aet"
-                                        class="form-control"
-                                        placeholder="AE Title del equipo (Ej: VOLUSON, LOGIQ)"
-                                        required
-                                    />
-                                    <small class="text-warning d-block mt-1">
-                                        <i class="fa fa-exclamation-triangle mr-1"></i>
-                                        No hay ecógrafos activos registrados en esta sede. Ingrese
-                                        el AE Title manualmente.
-                                    </small>
-                                </div>
-                            </div>
+                            <WorklistDispositivoSelect
+                                v-model="worklistForm.station_aet"
+                                :dispositivos="dispositivosWorklist"
+                                :loading="loadingDispositivos"
+                                input-id="wl_adm_dispositivo"
+                                label="Ecógrafo / Dispositivo de Destino"
+                                select-placeholder="-- Seleccione el ecógrafo / sala --"
+                                manual-placeholder="AE Title del equipo (Ej: VOLUSON, LOGIQ)"
+                                loading-message="Cargando dispositivos configurados..."
+                                empty-message="No hay ecógrafos activos registrados en esta sede. Ingrese el AE Title manualmente."
+                            />
 
                             <div class="form-group mb-0">
                                 <label class="control-label" for="wl_adm_obs"
@@ -1290,9 +1255,11 @@ import usePermissions from "@/helpers/permissions.js";
 import { formatearNombrePaciente, formatoMoneda } from "@/helpers/funciones.js";
 import { alertError, alertSuccess, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
+import WorklistDispositivoSelect from "@/components/comunes/WorklistDispositivoSelect.vue";
 import { useSede } from "@/composables/useSede.js";
 import { useSahiInterface } from "@/composables/useSahiInterface.js";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts.js";
+import { useWorklistDispositivos } from "@/composables/useWorklistDispositivos.js";
 import axios from "axios";
 
 const props = defineProps({
@@ -1389,9 +1356,17 @@ const reasignarForm = ref({
 
 // Estado y variables para modal de Enviar a Worklist
 const modalWorklistVisible = ref(false);
+const {
+    dispositivosWorklist,
+    loadingDispositivos,
+    cargarDispositivosWorklist: cargarDispositivosWorklistComposable,
+    resolverStationAet,
+} = useWorklistDispositivos({
+    moduloId: 2,
+    modality: "US",
+    ubicacionFallback: "Consultorio",
+});
 const loadingWorklist = ref(false);
-const loadingDispositivos = ref(false);
-const dispositivosWorklist = ref([]);
 const worklistData = ref({
     pacienteId: null,
     pacienteNombre: "",
@@ -2003,54 +1978,8 @@ async function abrirModalWorklist(item) {
  * @date 2026-11-18
  */
 async function cargarDispositivosWorklist(sedeId) {
-    loadingDispositivos.value = true;
-    dispositivosWorklist.value = [];
-    try {
-        const idSede =
-            sedeId || sessionStorage.getItem("ST-sede") || localStorage.getItem("ST-sede");
-
-        if (!idSede) return;
-
-        // Módulo 2 = Ecografías
-        const res = await axios.get("/api/config-worklist-dispositivos", {
-            params: { sede_id: idSede, modulo_id: 2 },
-        });
-
-        const items = res.data?.data || res.data || [];
-        if (Array.isArray(items) && items.length > 0) {
-            dispositivosWorklist.value = items
-                .filter((d) => d.estado)
-                .map((d) => ({
-                    aet: d.ae_title || d.codigo,
-                    nombre: `${d.nombre} (${d.ae_title || d.codigo}) — ${d.ubicacion || "Consultorio"}`,
-                    station_name: d.nombre,
-                    ip: d.ip_address,
-                }));
-
-            if (dispositivosWorklist.value.length > 0) {
-                worklistForm.value.station_aet = dispositivosWorklist.value[0].aet;
-            }
-        } else {
-            // Fallback: consultar estaciones del PACS directamente si no hay dispositivos en la tabla local
-            const resPacs = await axios.get("/api/pacientes/worklist-estaciones", {
-                params: { sede_id: idSede, modality: "US" },
-            });
-            if (resPacs.data?.status === 200 && Array.isArray(resPacs.data?.data)) {
-                dispositivosWorklist.value = resPacs.data.data.map((e) => ({
-                    aet: e.aet,
-                    nombre: e.nombre || e.aet,
-                    station_name: e.station_name || e.aet,
-                }));
-                if (dispositivosWorklist.value.length > 0) {
-                    worklistForm.value.station_aet = dispositivosWorklist.value[0].aet;
-                }
-            }
-        }
-    } catch {
-        dispositivosWorklist.value = [];
-    } finally {
-        loadingDispositivos.value = false;
-    }
+    await cargarDispositivosWorklistComposable(sedeId);
+    worklistForm.value.station_aet = resolverStationAet(worklistForm.value.station_aet);
 }
 
 /**

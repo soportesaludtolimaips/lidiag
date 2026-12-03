@@ -747,33 +747,17 @@
                             </h5>
                             <hr />
 
-                            <div class="form-group">
-                                <label
-                                    class="control-label font-weight-bold"
-                                    for="rx_dispositivo_sel"
-                                >
-                                    Dispositivo de Rayos X <span class="text-danger">*</span>
-                                </label>
-                                <div v-if="loadingDispositivos" class="py-2 text-muted">
-                                    <i class="fa fa-spinner fa-spin mr-1"></i> Cargando equipos...
-                                </div>
-                                <select
-                                    v-else
-                                    id="rx_dispositivo_sel"
-                                    v-model="registro.station_aet"
-                                    class="form-control"
-                                    required
-                                >
-                                    <option value="" disabled>-- Seleccione Dispositivo --</option>
-                                    <option
-                                        v-for="disp in dispositivosWorklist"
-                                        :key="disp.aet"
-                                        :value="disp.aet"
-                                    >
-                                        {{ disp.nombre }}
-                                    </option>
-                                </select>
-                            </div>
+                            <WorklistDispositivoSelect
+                                v-model="registro.station_aet"
+                                :dispositivos="dispositivosWorklist"
+                                :loading="loadingDispositivos"
+                                input-id="rx_dispositivo_sel"
+                                label="Dispositivo de Rayos X"
+                                select-placeholder="-- Seleccione Dispositivo --"
+                                manual-placeholder="AE Title del equipo (Ej: RXSALA01, CARESTREAM)"
+                                loading-message="Cargando equipos..."
+                                empty-message="No hay equipos activos registrados en esta sede. Ingrese el AE Title manualmente."
+                            />
 
                             <div class="form-group">
                                 <label class="control-label" for="rx_observaciones"
@@ -918,49 +902,17 @@
                                 </small>
                             </div>
 
-                            <div class="form-group">
-                                <label class="control-label font-weight-bold" for="wl_equipo_sel">
-                                    Equipo / Sala de Rayos X de Destino
-                                    <span class="text-danger">*</span>
-                                </label>
-                                <div v-if="loadingDispositivos" class="py-2 text-muted">
-                                    <i class="fa fa-spinner fa-spin mr-1"></i> Cargando equipos
-                                    configurados...
-                                </div>
-                                <select
-                                    v-else-if="dispositivosWorklist.length > 0"
-                                    id="wl_equipo_sel"
-                                    v-model="worklistForm.station_aet"
-                                    class="form-control"
-                                    required
-                                >
-                                    <option value="" disabled>
-                                        -- Seleccione el equipo / sala --
-                                    </option>
-                                    <option
-                                        v-for="disp in dispositivosWorklist"
-                                        :key="disp.aet"
-                                        :value="disp.aet"
-                                    >
-                                        {{ disp.nombre }}
-                                    </option>
-                                </select>
-                                <div v-else>
-                                    <input
-                                        type="text"
-                                        id="wl_equipo_sel"
-                                        v-model="worklistForm.station_aet"
-                                        class="form-control"
-                                        placeholder="AE Title del equipo (Ej: RXSALA01, CARESTREAM)"
-                                        required
-                                    />
-                                    <small class="text-warning d-block mt-1">
-                                        <i class="fa fa-exclamation-triangle mr-1"></i>
-                                        No hay equipos activos registrados en esta sede. Ingrese el
-                                        AE Title manualmente.
-                                    </small>
-                                </div>
-                            </div>
+                            <WorklistDispositivoSelect
+                                v-model="worklistForm.station_aet"
+                                :dispositivos="dispositivosWorklist"
+                                :loading="loadingDispositivos"
+                                input-id="wl_equipo_sel"
+                                label="Equipo / Sala de Rayos X de Destino"
+                                select-placeholder="-- Seleccione el equipo / sala --"
+                                manual-placeholder="AE Title del equipo (Ej: RXSALA01, CARESTREAM)"
+                                loading-message="Cargando equipos configurados..."
+                                empty-message="No hay equipos activos registrados en esta sede. Ingrese el AE Title manualmente."
+                            />
 
                             <div class="form-group mb-0">
                                 <label class="control-label" for="wl_observaciones"
@@ -1010,12 +962,14 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from "vue";
+import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import WorklistDispositivoSelect from "@/components/comunes/WorklistDispositivoSelect.vue";
 import { calcularValorTotal, formatearCantidad, formatoMoneda } from "@/helpers/funciones.js";
 import { alertError, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts";
+import { useWorklistDispositivos } from "@/composables/useWorklistDispositivos";
 import axios from "axios";
 
 const props = defineProps({
@@ -1023,7 +977,20 @@ const props = defineProps({
     permisos: { type: Array, default: () => [] },
 });
 
+const { appContext } = getCurrentInstance();
+const emitter = appContext?.config?.globalProperties?.emitter;
+
 const { sedeActual, sedeInterface, establecerSede } = useSede();
+const {
+    dispositivosWorklist,
+    loadingDispositivos,
+    cargarDispositivosWorklist,
+    resolverStationAet,
+} = useWorklistDispositivos({
+    moduloId: 1,
+    modality: "DX",
+    ubicacionFallback: "Sala RX",
+});
 
 const dt = ref(null);
 const tituloModal = ref("Admisionar Paciente — Rayos X");
@@ -1072,8 +1039,6 @@ const sidebarVisible = ref(false);
 // Modal de envío a Worklist
 const modalWorklistVisible = ref(false);
 const loadingWorklist = ref(false);
-const loadingDispositivos = ref(false);
-const dispositivosWorklist = ref([]);
 const worklistData = ref({
     pacienteId: null,
     pacienteNombre: "",
@@ -1267,6 +1232,12 @@ function mostrarRegistro(data = {}) {
         registro.value.producto_id = null;
     }
 
+    if (dispositivosWorklist.value.length === 0) {
+        cargarEquiposWorklist();
+    } else {
+        registro.value.station_aet = resolverStationAet(registro.value.station_aet);
+    }
+
     sidebarVisible.value = true;
 }
 
@@ -1275,6 +1246,11 @@ function abrirAdmisionDirecta(tipo) {
     tituloModal.value =
         tipo === "PARTICULAR" ? "Nueva Admisión — Particular" : "Nueva Admisión — Cortesía";
     registro.value.tipo_recaudo_id = tipo === "PARTICULAR" ? 2 : 3;
+    if (dispositivosWorklist.value.length === 0) {
+        cargarEquiposWorklist();
+    } else {
+        registro.value.station_aet = resolverStationAet(registro.value.station_aet);
+    }
     sidebarVisible.value = true;
 }
 
@@ -1379,33 +1355,18 @@ async function generarAccessionSugerido() {
     }
 }
 
-async function cargarEquiposWorklist() {
-    loadingDispositivos.value = true;
-    try {
-        const idSede = worklistForm.value.sede_id || sessionStorage.getItem("ST-sede");
-        const res = await axios.get("/api/config-worklist-dispositivos", {
-            params: { sede_id: idSede, modulo_id: 1 }, // Módulo 1 = Rayos X
-        });
+async function cargarEquiposWorklist(sedeId = null) {
+    const idSede =
+        sedeId ||
+        worklistForm.value.sede_id ||
+        busqueda.value.sede_id ||
+        sedeActual.value ||
+        sessionStorage.getItem("ST-sede") ||
+        localStorage.getItem("ST-sede");
 
-        const dispositivos = res.data?.data || [];
-        dispositivosWorklist.value = dispositivos.map((d) => ({
-            aet: d.ae_title || d.codigo,
-            nombre: `${d.nombre} (${d.ae_title || d.codigo}) — ${d.ubicacion || "Sala RX"}`,
-        }));
-
-        if (dispositivosWorklist.value.length > 0) {
-            if (!registro.value.station_aet) {
-                registro.value.station_aet = dispositivosWorklist.value[0].aet;
-            }
-            if (!worklistForm.value.station_aet) {
-                worklistForm.value.station_aet = dispositivosWorklist.value[0].aet;
-            }
-        }
-    } catch {
-        dispositivosWorklist.value = [];
-    } finally {
-        loadingDispositivos.value = false;
-    }
+    await cargarDispositivosWorklist(idSede);
+    registro.value.station_aet = resolverStationAet(registro.value.station_aet);
+    worklistForm.value.station_aet = resolverStationAet(worklistForm.value.station_aet);
 }
 
 function cerrarModalWorklist() {
@@ -1535,10 +1496,31 @@ async function cargarCatalogos() {
     }
 }
 
+async function onSedeCambiada(nuevaSede) {
+    if (nuevaSede?.id) {
+        sedeActual.value = String(nuevaSede.id);
+    } else if (typeof nuevaSede === "string" || typeof nuevaSede === "number") {
+        sedeActual.value = String(nuevaSede);
+    }
+    await establecerSede();
+    await cargarEquiposWorklist(sedeActual.value);
+}
+
 onMounted(async () => {
     await establecerSede();
-    await Promise.all([cargarCatalogos(), cargarEquiposWorklist()]);
+    await Promise.all([cargarCatalogos(), cargarEquiposWorklist(sedeActual.value)]);
     await listarAtenciones();
+    if (emitter) {
+        emitter.on("sedeSeleccionada", onSedeCambiada);
+        emitter.on("sede-cambiada", onSedeCambiada);
+    }
+});
+
+onBeforeUnmount(() => {
+    if (emitter) {
+        emitter.off("sedeSeleccionada", onSedeCambiada);
+        emitter.off("sede-cambiada", onSedeCambiada);
+    }
 });
 </script>
 
