@@ -119,7 +119,7 @@
                                                 <samp>Está en sus manos para los fines pertinentes.</samp>
                                             </p>
                                             <p style="margin: 0 0 24px;">
-                                                Para descargar el reporte de la lectura y las imágenes puede acceder al siguiente link {{ config('app.URL_API_REPORTES') }}
+                                                Para descargar el reporte de la lectura y las imágenes puede acceder al siguiente link <a href="{{ config('app.URL_PORTAL_REPORTES') }}">{{ config('app.URL_PORTAL_REPORTES') }}</a>
                                             </p>
                                             <p style="margin: 0 0 24px;">
                                                 <span style="font-weight: 600;">Usuario: {{ $estudio->num_docu }}</span>

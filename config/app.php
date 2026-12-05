@@ -50,6 +50,7 @@ return [
     |
     */
     'URL_API_REPORTES' => env('URL_API_REPORTES'),
+    'URL_PORTAL_REPORTES' => env('URL_PORTAL_REPORTES', 'https://lidiag-reportes.com/'),
     'PASSWORD_API_REPORTES' => env('PASSWORD_API_REPORTES'),
     'API_HMAC_SECRET' => env('API_HMAC_SECRET', ''),
     'FFMPEG_BINARIES' => env('FFMPEG_BINARIES', 'C:/ffmpeg/bin/ffmpeg.exe'),
