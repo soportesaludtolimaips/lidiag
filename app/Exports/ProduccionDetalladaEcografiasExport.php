@@ -144,7 +144,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     "ep.lectura",
                     "ep.opinion"
                 )
-                ->orderByDesc("ep.fechor_lectura")
+                ->orderBy("ep.fechor_lectura", "asc")
                 ->get();
 
             $sedeIds = $rawRows->pluck("sede_id")->filter()->unique()->values()->all();
