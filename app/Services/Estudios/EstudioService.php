@@ -951,26 +951,32 @@ class EstudioService extends BaseService
      */
     public function notificarEmail(array $data): array
     {
+        $estudio = Estudio::find($data['id_estudio'] ?? null);
+        if (! $estudio) {
+            return $this->notFound('No se encontró el estudio para notificar.');
+        }
+
         $plantillaResult = $this->plantillaEstudioService->editWord($data);
 
         if (! $plantillaResult['success']) {
             return $plantillaResult;
         }
 
-        $this->estudioNotificacionService->enviarPortalPacientes((object) $data);
-
-        $estudio = Estudio::find($data['id_estudio'] ?? null);
-        if ($estudio && ! empty($plantillaResult['data']['output_name'])) {
-            $this->estudioNotificacionService->notificarEmail(
-                $estudio,
-                $plantillaResult['data']['output_name']
-            );
+        $outputName = $plantillaResult['data']['output_name'] ?? '';
+        if ($outputName === '') {
+            return $this->error('No se generó el reporte PDF para enviar el correo.', 500);
         }
 
-        $outputName = $plantillaResult['data']['output_name'] ?? '';
-        $this->plantillaEstudioService->eliminarReporte($outputName);
+        $notificacion = (object) array_merge($estudio->getAttributes(), $data);
 
-        return $this->success(null, 'Notificación reenviada correctamente.');
+        try {
+            // El correo todavía necesita el PDF después de la transferencia al portal.
+            $this->estudioNotificacionService->enviarPortalPacientes($notificacion, false);
+
+            return $this->estudioNotificacionService->notificarEmail($notificacion, $outputName);
+        } finally {
+            $this->plantillaEstudioService->eliminarReporte($outputName);
+        }
     }
 
     /**

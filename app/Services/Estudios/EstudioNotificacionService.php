@@ -84,11 +84,16 @@ class EstudioNotificacionService extends BaseService
     {
         $reportePath = storage_path('app/reporte_lecturas/'.$archivoReporte);
         if (! file_exists($reportePath)) {
-            return $this->notFound('No se encontró el reporte PDF para enviar al portal.');
+            return $this->notFound('No se encontró el reporte PDF para enviar por correo.');
         }
 
         if (! empty($estudio->email)) {
             $imagenes = self::descargaImagenesDicom($estudio->sede_id, $estudio->study_iuid);
+            if (! $imagenes['success']) {
+                DicomHelper::cleanupTempImages("img_dicom/{$estudio->study_iuid}");
+
+                return $imagenes;
+            }
             $mailable = new NotificacionDeLectura($estudio, $archivoReporte, $estudio->study_iuid);
             Mail::to($estudio->email)->send($mailable);
         }
@@ -109,6 +114,7 @@ class EstudioNotificacionService extends BaseService
      * Envía el reporte del estudio al portal de pacientes vía API con firma HMAC
      *
      * @param  object  $estudio  Objeto con datos del estudio, paciente y sede
+     * @param  bool  $eliminarReporte  Eliminar el PDF al terminar, salvo si también se enviará por correo
      *
      * @returns array Respuesta de confirmación del envío al portal
      *
@@ -116,7 +122,7 @@ class EstudioNotificacionService extends BaseService
      *
      * @date 2026-07-14
      */
-    public function enviarPortalPacientes($estudio): array
+    public function enviarPortalPacientes($estudio, bool $eliminarReporte = true): array
     {
         $nombrePaciente = str_replace(['^^^', ' ^', '^'], ['', '', ' '], $estudio->nom_pacien ?? '');
         $nomArchivoReporte = ($estudio->estudio_producto_id ?? '0').'-'.($estudio->num_docu ?? '0').'-'.$nombrePaciente.'.pdf';
@@ -180,7 +186,9 @@ class EstudioNotificacionService extends BaseService
             return $this->error('Error al enviar el reporte al portal de pacientes: '.$e->getMessage(), 400);
         } finally {
             try {
-                @unlink($reportePath);
+                if ($eliminarReporte) {
+                    @unlink($reportePath);
+                }
             } catch (\Throwable $e) {
                 // Reporte ya eliminado o inaccesible
             }

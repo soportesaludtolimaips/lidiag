@@ -38,7 +38,7 @@ class ReportarLectura extends Mailable
             subject: 'Notificación: Reporte de lectura de imagen diagnostica',
             metadata: [
                 'num_docu' => $this->estudio->num_docu,
-                'nombres' => $this->estudio->nombres,
+                'nombres' => $this->estudio->nom_pacien,
                 'fec_estudio' => $this->estudio->fec_estudio,
             ],
         );
@@ -64,6 +64,6 @@ class ReportarLectura extends Mailable
      */
     public function attachments()
     {
-        return [public_path('reporte_lecturas/'.$this->nomArchivoReporte)];
+        return [storage_path('app/reporte_lecturas/'.$this->nomArchivoReporte)];
     }
 }
