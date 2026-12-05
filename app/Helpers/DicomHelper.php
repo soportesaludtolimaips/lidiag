@@ -102,13 +102,19 @@ class DicomHelper
             ."&contentType={$contentType}";
 
         try {
-            $response = Http::timeout(30)
+            $response = Http::connectTimeout(10)->timeout(120)
                 ->withHeaders(['Accept' => $contentType])
                 ->get($wadoUrl);
 
             if ($response->successful()) {
                 return $response->body();
             }
+
+            Log::warning('WADO respondió con un error HTTP.', [
+                'pacs_host' => $ipDcm,
+                'http_status' => $response->status(),
+                'wado_service_not_registered' => str_contains($response->body(), 'WADOService is not registered'),
+            ]);
 
             return null;
         } catch (\Throwable $e) {

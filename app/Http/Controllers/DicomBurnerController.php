@@ -664,7 +664,11 @@ class DicomBurnerController extends Controller
             }
 
             if ($result['success'] === 0) {
-                throw new \RuntimeException('No se encontraron imágenes DICOM para el estudio.');
+                throw new \RuntimeException('El estudio tiene instancias registradas, pero el PACS no pudo entregar ninguna imagen DICOM. Verifique el servicio WADO de la sede.');
+            }
+
+            if ($result['failed'] > 0) {
+                throw new \RuntimeException('No se pudo descargar el estudio completo desde el PACS. Intente nuevamente o verifique el servicio WADO de la sede.');
             }
 
             // Update progress: downloading complete
