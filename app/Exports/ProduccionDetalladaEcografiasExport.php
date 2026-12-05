@@ -353,7 +353,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
      *
      * @param  string|null  $sexo  Valor almacenado en pacientes.sexo.
      *
-     * @returns string Etiqueta legible ('Masculino', 'Femenino', valor normalizado o 'N/A').
+     * @returns string Etiqueta normalizada ('M', 'F', valor normalizado o 'N/A').
      *
      * @author Jhon Javer Lozano Arce
      *
@@ -365,8 +365,8 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
 
         return match ($raw) {
             "" => "N/A",
-            "1", "M", "MASCULINO" => "Masculino",
-            "2", "F", "FEMENINO" => "Femenino",
+            "1", "M", "MASCULINO" => "M",
+            "2", "F", "FEMENINO" => "F",
             default => $raw,
         };
     }

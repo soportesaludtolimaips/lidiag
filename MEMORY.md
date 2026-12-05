@@ -37,6 +37,8 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-05 — Sexo abreviado (`M` / `F`) en Reporte de Producción de Ecografías:**
+  - Actualizado `formatearSexoPaciente()` en [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php#L362-L372) para devolver `M` y `F` en lugar de `Masculino` y `Femenino`.
 - [x] **2026-12-05 — Orden Ascendente en Reporte de Producción de Ecografías (`ProduccionDetalladaEcografiasExport.php`):**
   - Corregido `->orderAsc("ep.fechor_lectura")` por `->orderBy("ep.fechor_lectura", "asc")` en [`ProduccionDetalladaEcografiasExport::getData()`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php#L147).
 - [x] **2026-12-05 — Separación de URL pública en correos:** Las vistas `notificacion-lectura` y `reportar-lectura` ahora usan `URL_PORTAL_REPORTES` con el dominio confirmado https://lidiag-reportes.com/. Configurado en .env local, .env.example y como valor predeterminado en config/app.php. La API conserva su dirección interna. Renderizado de ambos enlaces validado con la configuración real, sin IP LAN; Pint correcto. Pendiente commit y despliegue, actualizando la caché de configuración en producción.
