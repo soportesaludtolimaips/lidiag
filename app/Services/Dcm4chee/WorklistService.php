@@ -732,9 +732,10 @@ class WorklistService extends BaseService
      * 3. Conecta a la base de datos MySQL de Dcm4chee de cada sede y consulta la tabla 'study'.
      * 4. Si el estudio ya ingresó al PACS (coincidencia por accession_no o study_iuid):
      *    - Actualiza el estado en LIDiag a 'ADQUIRIDO' con timestamp y study_pk.
-     *    - Actualiza 'sps_status = 1' (COMPLETED) en 'mwl_item' de Dcm4chee para limpiar la consola del equipo.
-     * 5. Verifica si el estudio ya fue asignado en LIDiag para pasarlo directamente a 'COMPLETADO'.
-     * 6. Retorna resumen cuantitativo de la reconciliación (evaluadas, adquiridas, completadas).
+     *    - Elimina el registro en 'mwl_item' de Dcm4chee para limpiar la consola del equipo.
+     * 5. Verifica si el estudio ya fue asignado/leído en LIDiag para pasarlo directamente a 'COMPLETADO'.
+     * 6. Ejecuta un barrido de residuos huérfanos en 'mwl_item' cuyo 'study_iuid' ya tenga imágenes en 'study'.
+     * 7. Retorna resumen cuantitativo de la reconciliación (evaluadas, adquiridas, completadas).
      *
      * @param  int|null  $sedeId  ID opcional de sede específica a reconciliar
      * @return array{
@@ -875,19 +876,44 @@ class WorklistService extends BaseService
                         continue;
                     }
 
-                    // 2. Consultar estado del estudio en tabla study de Dcm4chee (para PENDIENTE y también enriquecer ADQUIRIDO)
+                    // 2. Si la orden ya está ADQUIRIDO con study_pk registrado, no repetir consultas PACS innecesarias
+                    if ($orden->estado === "ADQUIRIDO" && ! empty($orden->study_pk)) {
+                        continue;
+                    }
+
+                    // 3. Consultar estado del estudio en tabla study de Dcm4chee (priorizando study_iuid exacto)
                     $estudioPacs = null;
                     try {
-                        $estudioPacs = $pacsConn->table("study")
-                            ->where(function ($q) use ($orden) {
-                                if (! empty($orden->accession_no)) {
-                                    $q->where("accession_no", $orden->accession_no);
-                                }
-                                if (! empty($orden->study_iuid)) {
-                                    $q->orWhere("study_iuid", $orden->study_iuid);
-                                }
-                            })
-                            ->first([
+                        if (! empty($orden->study_iuid)) {
+                            $estudioPacs = $pacsConn->table("study")
+                                ->where("study_iuid", $orden->study_iuid)
+                                ->first([
+                                    "pk",
+                                    "study_iuid",
+                                    "study_id",
+                                    "accession_no",
+                                    "study_datetime",
+                                    "study_desc",
+                                    "mods_in_study",
+                                    "num_instances",
+                                ]);
+                        }
+
+                        if (! $estudioPacs && ! empty($orden->accession_no)) {
+                            $studyPksAsignados = WorklistOrden::where("sede_id", $sede->id)
+                                ->where("id", "!=", $orden->id)
+                                ->whereNotNull("study_pk")
+                                ->pluck("study_pk")
+                                ->all();
+
+                            $queryStudy = $pacsConn->table("study")
+                                ->where("accession_no", $orden->accession_no);
+
+                            if (! empty($studyPksAsignados)) {
+                                $queryStudy->whereNotIn("pk", $studyPksAsignados);
+                            }
+
+                            $estudioPacs = $queryStudy->first([
                                 "pk",
                                 "study_iuid",
                                 "study_id",
@@ -897,6 +923,7 @@ class WorklistService extends BaseService
                                 "mods_in_study",
                                 "num_instances",
                             ]);
+                        }
                     } catch (\Throwable $e) {
                         Log::warning("Error consultando tabla study en PACS sede {$sede->id}: {$e->getMessage()}");
                     }
@@ -978,6 +1005,22 @@ class WorklistService extends BaseService
                         }
                     }
                 }
+
+                // 4. Barrido de seguridad: eliminar en mwl_item cualquier residuo huérfano cuyo study_iuid ya tenga imágenes en study
+                try {
+                    $pacsConn->table("mwl_item")
+                        ->whereNotNull("study_iuid")
+                        ->where("study_iuid", "!=", "")
+                        ->whereExists(function ($q) {
+                            $q->select(DB::raw(1))
+                                ->from("study")
+                                ->whereColumn("study.study_iuid", "mwl_item.study_iuid")
+                                ->where("study.num_instances", ">", 0);
+                        })
+                        ->delete();
+                } catch (\Throwable $e) {
+                    Log::warning("Error ejecutando barrido de residuos mwl_item en sede {$sede->id}: {$e->getMessage()}");
+                }
             } catch (\Throwable $e) {
                 Log::warning("Error conectando a PACS de sede {$sede->id} durante reconciliación: {$e->getMessage()}");
             } finally {
@@ -1000,24 +1043,32 @@ class WorklistService extends BaseService
      *
      * @date 2026-12-03
      */
-    private function eliminarMwlItemEnPacs($pacsConn, WorklistOrden $orden): void
+    private function eliminarMwlItemEnPacs($pacsConn, WorklistOrden $orden): int
     {
         try {
-            $eliminados = 0;
-
             if ($orden->mwl_item_pk) {
-                $eliminados = $pacsConn->table("mwl_item")
+                return (int) $pacsConn->table("mwl_item")
                     ->where("pk", $orden->mwl_item_pk)
                     ->delete();
             }
 
-            if ($eliminados === 0 && ! empty($orden->accession_no)) {
-                $pacsConn->table("mwl_item")
+            if (! empty($orden->study_iuid)) {
+                return (int) $pacsConn->table("mwl_item")
+                    ->where("study_iuid", $orden->study_iuid)
+                    ->delete();
+            }
+
+            if (! empty($orden->accession_no)) {
+                return (int) $pacsConn->table("mwl_item")
                     ->where("accession_no", $orden->accession_no)
                     ->delete();
             }
+
+            return 0;
         } catch (\Throwable $e) {
             Log::warning("No se pudo eliminar mwl_item en Dcm4chee (orden #{$orden->id}, accession {$orden->accession_no}): {$e->getMessage()}");
+
+            return 0;
         }
     }
 }

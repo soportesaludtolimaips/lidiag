@@ -37,6 +37,10 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-05 — Auditoría y Blindaje de Eliminación Automática en Worklist PACS ([`WorklistService.php`](file:///c:/laragon/www/lidiag/app/Services/Dcm4chee/WorklistService.php#L755-L1065)):**
+  - `eliminarMwlItemEnPacs()`: eliminada la caída a `where('accession_no', ...)` cuando ya existe `mwl_item_pk`, evitando borrar otro procedimiento pendiente de la misma atención; fallback ordenado `pk` → `study_iuid` → `accession_no`.
+  - `reconciliarOrdenes()`: priorizado match exacto por `study_iuid` en `pacsdb.study`, excluyendo `study.pk` ya asignados a otra orden al buscar por `accession_no`; omitidas consultas repetidas a PACS en órdenes ya `ADQUIRIDO` con `study_pk`; añadido barrido de seguridad `DELETE FROM mwl_item WHERE EXISTS (SELECT 1 FROM study WHERE study.study_iuid = mwl_item.study_iuid AND study.num_instances > 0)`.
+  - Verificado con `php -l` y `vendor\bin\pint.bat --test app\Services\Dcm4chee\WorklistService.php` (`passed`).
 - [x] **2026-12-05 — Sexo abreviado (`M` / `F`) en Reporte de Producción de Ecografías:**
   - Actualizado `formatearSexoPaciente()` en [`ProduccionDetalladaEcografiasExport.php`](file:///c:/laragon/www/lidiag/app/Exports/ProduccionDetalladaEcografiasExport.php#L362-L372) para devolver `M` y `F` en lugar de `Masculino` y `Femenino`.
 - [x] **2026-12-05 — Orden Ascendente en Reporte de Producción de Ecografías (`ProduccionDetalladaEcografiasExport.php`):**
