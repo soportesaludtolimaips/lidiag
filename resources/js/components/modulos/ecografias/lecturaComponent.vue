@@ -127,7 +127,7 @@
                                 <tbody>
                                     <tr
                                         v-for="(item, index) in registros"
-                                        :key="item.ecografia_producto_id || item.id || index"
+                                        :key="item.id || item.ecografia_producto_id || index"
                                     >
                                         <!-- 1. Atención / Fecha -->
                                         <td class="align-middle">
@@ -165,43 +165,78 @@
                                         <!-- 3. Examen / Procedimiento + Consentimiento -->
                                         <td class="align-middle">
                                             <div
-                                                class="examen-titulo font-weight-bold text-dark"
-                                                :title="item.nom_produc"
+                                                v-if="
+                                                    Array.isArray(item.productos) &&
+                                                    item.productos.length > 1
+                                                "
+                                                class="mb-1"
                                             >
-                                                {{ item.nom_produc }}
+                                                <span
+                                                    class="badge badge-primary"
+                                                    style="font-size: 10.5px"
+                                                >
+                                                    {{ item.productos.length }} procedimientos
+                                                </span>
                                             </div>
-                                            <div v-if="item.cod_cups" class="mt-1">
-                                                <small class="text-muted" style="font-size: 11px">
-                                                    Cód: {{ item.cod_cups }}
-                                                </small>
-                                            </div>
-                                            <div class="mt-1">
-                                                <small
-                                                    v-if="
-                                                        item.consentimiento_estado ===
-                                                        'PENDIENTE_PACIENTE'
-                                                    "
-                                                    class="badge badge-danger"
+                                            <div
+                                                v-for="(prod, pIdx) in Array.isArray(
+                                                    item.productos
+                                                ) && item.productos.length > 0
+                                                    ? item.productos
+                                                    : [item]"
+                                                :key="
+                                                    prod.ecografia_producto_id ||
+                                                    `${item.id}-p-${pIdx}`
+                                                "
+                                                :class="{
+                                                    'pb-1 mb-1 border-bottom':
+                                                        Array.isArray(item.productos) &&
+                                                        pIdx < item.productos.length - 1,
+                                                }"
+                                            >
+                                                <div
+                                                    class="examen-titulo font-weight-bold text-dark"
+                                                    :title="prod.nom_produc"
                                                 >
-                                                    Firma paciente pendiente
-                                                </small>
-                                                <small
-                                                    v-else-if="
-                                                        item.consentimiento_estado ===
-                                                        'PENDIENTE_MEDICO'
-                                                    "
-                                                    class="badge badge-warning text-white"
-                                                >
-                                                    Firma médico pendiente
-                                                </small>
-                                                <small
-                                                    v-else-if="
-                                                        item.consentimiento_estado === 'COMPLETO'
-                                                    "
-                                                    class="badge badge-success"
-                                                >
-                                                    Consentimiento completo
-                                                </small>
+                                                    {{ prod.nom_produc }}
+                                                </div>
+                                                <div v-if="prod.cod_cups" class="mt-1">
+                                                    <small
+                                                        class="text-muted"
+                                                        style="font-size: 11px"
+                                                    >
+                                                        Cód: {{ prod.cod_cups }}
+                                                    </small>
+                                                </div>
+                                                <div class="mt-1" v-if="prod.consentimiento_estado">
+                                                    <small
+                                                        v-if="
+                                                            prod.consentimiento_estado ===
+                                                            'PENDIENTE_PACIENTE'
+                                                        "
+                                                        class="badge badge-danger"
+                                                    >
+                                                        Firma paciente pendiente
+                                                    </small>
+                                                    <small
+                                                        v-else-if="
+                                                            prod.consentimiento_estado ===
+                                                            'PENDIENTE_MEDICO'
+                                                        "
+                                                        class="badge badge-warning text-white"
+                                                    >
+                                                        Firma médico pendiente
+                                                    </small>
+                                                    <small
+                                                        v-else-if="
+                                                            prod.consentimiento_estado ===
+                                                            'COMPLETO'
+                                                        "
+                                                        class="badge badge-success"
+                                                    >
+                                                        Consentimiento completo
+                                                    </small>
+                                                </div>
                                             </div>
                                         </td>
 
@@ -285,7 +320,9 @@
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-primary btn-sm mr-1"
                                                 :disabled="
                                                     bloqueoLectura ||
-                                                    (item.tiene_plantilla_consentimiento &&
+                                                    Boolean(item.bloquea_consentimiento_paciente) ||
+                                                    (!item.productos &&
+                                                        item.tiene_plantilla_consentimiento &&
                                                         (!item.consentimiento_estado ||
                                                             item.consentimiento_estado ===
                                                                 'PENDIENTE_PACIENTE'))
@@ -300,35 +337,45 @@
                                                 <i class="fa fa-check mr-1"></i> Leer
                                             </button>
 
-                                            <button
-                                                v-if="
-                                                    can(
-                                                        'ecografias.consentimientos.firmar_medico'
-                                                    ) &&
-                                                    item.consentimiento_id &&
-                                                    item.consentimiento_estado ===
-                                                        'PENDIENTE_MEDICO'
-                                                "
-                                                type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm"
-                                                :disabled="
-                                                    isFirmandoConsentimiento[item.consentimiento_id]
-                                                "
-                                                @click="firmarConsentimientoMedico(item)"
-                                                title="Firmar consentimiento"
-                                                aria-label="Firmar consentimiento"
+                                            <template
+                                                v-for="consProd in Array.isArray(item.productos) &&
+                                                item.productos.length > 0
+                                                    ? item.productos
+                                                    : [item]"
+                                                :key="`firmar-${consProd.ecografia_producto_id || item.id}`"
                                             >
-                                                <i
-                                                    class="fa"
-                                                    :class="
-                                                        isFirmandoConsentimiento[
-                                                            item.consentimiento_id
-                                                        ]
-                                                            ? 'fa-spinner fa-spin'
-                                                            : 'fa-pencil'
+                                                <button
+                                                    v-if="
+                                                        can(
+                                                            'ecografias.consentimientos.firmar_medico'
+                                                        ) &&
+                                                        consProd.consentimiento_id &&
+                                                        consProd.consentimiento_estado ===
+                                                            'PENDIENTE_MEDICO'
                                                     "
-                                                ></i>
-                                            </button>
+                                                    type="button"
+                                                    class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm mr-1"
+                                                    :disabled="
+                                                        isFirmandoConsentimiento[
+                                                            consProd.consentimiento_id
+                                                        ]
+                                                    "
+                                                    @click="firmarConsentimientoMedico(consProd)"
+                                                    :title="`Firmar consentimiento (${consProd.cod_cups || consProd.nom_produc})`"
+                                                    aria-label="Firmar consentimiento"
+                                                >
+                                                    <i
+                                                        class="fa"
+                                                        :class="
+                                                            isFirmandoConsentimiento[
+                                                                consProd.consentimiento_id
+                                                            ]
+                                                                ? 'fa-spinner fa-spin'
+                                                                : 'fa-pencil'
+                                                        "
+                                                    ></i>
+                                                </button>
+                                            </template>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -1992,9 +2039,19 @@ function btnCerrarModalForm() {
 function mostrarRegistro(data = {}) {
     const ubicacionInfo = data.ubicacion ? ` — Servicio: ${data.ubicacion}` : "";
     const camaInfo = data.cama ? ` — Cama: ${data.cama}` : "";
+    const listaProductos =
+        Array.isArray(data.productos) && data.productos.length > 0 ? data.productos : [data];
+    const resumenExamen = listaProductos
+        .map((p) => (p.cod_cups ? `${p.cod_cups} - ${p.nom_produc}` : p.nom_produc))
+        .filter(Boolean)
+        .join(" / ");
+
     tituloAtencion.value = `Atención N°: ${data.atencion_id}${ubicacionInfo}${camaInfo}`;
     tituloModal.value = `Paciente: ${data.paciente.num_docu} - Nombres: ${data.paciente.nombres} ${data.paciente.seg_nom} ${data.paciente.pri_ape} ${data.paciente.seg_ape} `;
-    subTituloModal.value = `Examen: ${data.nom_produc} - Valor: ${data.ValProduc}`;
+    subTituloModal.value =
+        listaProductos.length > 1
+            ? `Exámenes (${listaProductos.length}): ${resumenExamen}`
+            : `Examen: ${data.nom_produc || resumenExamen} - Valor: ${data.ValProduc || 0}`;
 
     registro.value.ecografia_id = data.id;
     registro.value.ecografia_producto_id = data.ecografia_producto_id;

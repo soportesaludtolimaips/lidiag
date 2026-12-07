@@ -279,25 +279,85 @@
                                         <!-- 3. Examen / Procedimiento + Valor -->
                                         <td class="align-middle">
                                             <div
-                                                class="examen-titulo font-weight-bold text-dark"
-                                                :title="item.nom_produc"
+                                                v-if="
+                                                    Array.isArray(item.productos) &&
+                                                    item.productos.length > 1
+                                                "
+                                                class="mb-1 d-flex flex-wrap align-items-center"
                                             >
-                                                {{ item.nom_produc }}
-                                            </div>
-                                            <div class="mt-1 d-flex align-items-center">
                                                 <span
-                                                    class="badge badge-light border text-muted mr-2"
-                                                    style="font-size: 11px"
+                                                    class="badge badge-primary mr-2"
+                                                    style="font-size: 10.5px"
                                                 >
-                                                    Valor: ${{ formatearMoneda(item.ValProduc) }}
+                                                    {{ item.productos.length }} procedimientos
                                                 </span>
-                                                <small
-                                                    v-if="item.CodProducto"
-                                                    class="text-muted"
+                                                <span
+                                                    class="badge badge-light border text-dark font-weight-bold"
                                                     style="font-size: 11px"
                                                 >
-                                                    Cód: {{ item.CodProducto }}
-                                                </small>
+                                                    Total: ${{
+                                                        formatearMoneda(
+                                                            item.valor_total ?? item.ValProduc
+                                                        )
+                                                    }}
+                                                </span>
+                                            </div>
+                                            <div
+                                                v-for="(prod, pIdx) in Array.isArray(
+                                                    item.productos
+                                                ) && item.productos.length > 0
+                                                    ? item.productos
+                                                    : [item]"
+                                                :key="
+                                                    prod.ecografia_producto_id ||
+                                                    `${item.id}-adm-${pIdx}`
+                                                "
+                                                :class="{
+                                                    'pb-1 mb-1 border-bottom':
+                                                        Array.isArray(item.productos) &&
+                                                        pIdx < item.productos.length - 1,
+                                                }"
+                                            >
+                                                <div
+                                                    class="examen-titulo font-weight-bold text-dark"
+                                                    :title="prod.nom_produc"
+                                                >
+                                                    {{ prod.nom_produc }}
+                                                </div>
+                                                <div
+                                                    class="mt-1 d-flex flex-wrap align-items-center"
+                                                >
+                                                    <span
+                                                        class="badge badge-light border text-muted mr-2"
+                                                        style="font-size: 11px"
+                                                    >
+                                                        Valor: ${{
+                                                            formatearMoneda(prod.ValProduc)
+                                                        }}
+                                                    </span>
+                                                    <small
+                                                        v-if="prod.CodProducto || prod.cod_cups"
+                                                        class="text-muted mr-2"
+                                                        style="font-size: 11px"
+                                                    >
+                                                        Cód: {{ prod.CodProducto || prod.cod_cups }}
+                                                    </small>
+                                                    <small
+                                                        v-if="
+                                                            prod.orden_worklist?.estado ===
+                                                            'PENDIENTE'
+                                                        "
+                                                        class="badge badge-primary"
+                                                        style="font-size: 10px"
+                                                        :title="`En Worklist (${prod.orden_worklist.station_aet || 'Ecógrafo'}) - Acc: ${prod.orden_worklist.accession_no}`"
+                                                    >
+                                                        <i class="fa fa-television"></i>
+                                                        {{
+                                                            prod.orden_worklist.station_aet ||
+                                                            "Worklist"
+                                                        }}
+                                                    </small>
+                                                </div>
                                             </div>
                                         </td>
 
@@ -1101,7 +1161,27 @@
                                 <label class="control-label font-weight-bold" for="wl_adm_producto">
                                     Examen / Procedimiento <span class="text-danger">*</span>
                                 </label>
+                                <select
+                                    v-if="
+                                        Array.isArray(worklistData.productos) &&
+                                        worklistData.productos.length > 1
+                                    "
+                                    id="wl_adm_producto"
+                                    v-model="worklistForm.ecografia_producto_id"
+                                    class="form-control"
+                                    @change="onWorklistProductoChange"
+                                    required
+                                >
+                                    <option
+                                        v-for="prod in worklistData.productos"
+                                        :key="prod.ecografia_producto_id"
+                                        :value="prod.ecografia_producto_id"
+                                    >
+                                        {{ prod.nom_produc }} (CUPS: {{ prod.cod_cups }})
+                                    </option>
+                                </select>
                                 <input
+                                    v-else
                                     type="text"
                                     id="wl_adm_producto"
                                     class="form-control"
@@ -2197,6 +2277,19 @@ async function abrirModalWorklist(item) {
     const pac = item.paciente || {};
     const nombreCompleto = formatearNombrePaciente(pac, "Paciente");
 
+    const productosLista =
+        Array.isArray(item.productos) && item.productos.length > 0
+            ? item.productos
+            : [
+                  {
+                      ecografia_producto_id: item.ecografia_producto_id || null,
+                      producto_id: item.producto_id || null,
+                      cod_cups: item.cod_cups || item.CodProducto || "",
+                      nom_produc: item.nom_produc || "Ecografía",
+                  },
+              ];
+    const primerProd = productosLista[0];
+
     worklistData.value = {
         pacienteId: pac.id || item.paciente_id || null,
         pacienteNombre: nombreCompleto || "Paciente",
@@ -2204,24 +2297,43 @@ async function abrirModalWorklist(item) {
         atencionId: item.atencion_id || "",
         nomProduc: item.nom_produc || "Ecografía",
         ecografiaId: item.id || null,
-        ecografiaProductoId: item.ecografia_producto_id || null,
+        ecografiaProductoId: primerProd?.ecografia_producto_id || null,
+        productos: productosLista,
     };
 
     worklistForm.value = {
         paciente_id: pac.id || item.paciente_id || null,
         sede_id: sedeIdActual || null,
-        producto_id: item.producto_id || null,
+        producto_id: primerProd?.producto_id || item.producto_id || null,
         accession_no: "",
         modality: "US",
         station_aet: "",
         ecografia_id: item.id || null,
-        ecografia_producto_id: item.ecografia_producto_id || null,
+        ecografia_producto_id:
+            primerProd?.ecografia_producto_id || item.ecografia_producto_id || null,
         observaciones: "",
     };
 
     modalWorklistVisible.value = true;
 
     await Promise.all([generarAccessionSugerido(), cargarDispositivosWorklist(sedeIdActual)]);
+}
+
+/**
+ * Actualiza el producto_id del formulario Worklist cuando el usuario elige otro estudio de la ecografía agrupada.
+ *
+ * @returns {void}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function onWorklistProductoChange() {
+    const sel = (worklistData.value.productos || []).find(
+        (p) => Number(p.ecografia_producto_id) === Number(worklistForm.value.ecografia_producto_id)
+    );
+    if (sel) {
+        worklistForm.value.producto_id = sel.producto_id;
+    }
 }
 
 /**
@@ -2310,6 +2422,16 @@ async function confirmarEnvioWorklist() {
             registros.value.forEach((r) => {
                 if (Number(r.id) === Number(worklistForm.value.ecografia_id)) {
                     r.orden_worklist = res.data.data;
+                    if (Array.isArray(r.productos)) {
+                        const prodTarget = r.productos.find(
+                            (p) =>
+                                Number(p.ecografia_producto_id) ===
+                                Number(worklistForm.value.ecografia_producto_id)
+                        );
+                        if (prodTarget) {
+                            prodTarget.orden_worklist = res.data.data;
+                        }
+                    }
                 }
             });
         }

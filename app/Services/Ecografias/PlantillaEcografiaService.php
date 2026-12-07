@@ -234,9 +234,19 @@ class PlantillaEcografiaService extends BaseService
         $fecImpresion = Carbon::now()->format('d/m/Y H:i');
 
         $productosEcografia = EcografiaProducto::where('ecografia_id', $data['ecografia_id'] ?? null)
+            ->where('estado', '!=', 'ANULADO')
             ->with('productos')
+            ->orderBy('id')
             ->get();
-        $productosLista = $productosEcografia->map(fn ($item) => '* '.$item->productos->nom_produc)->implode("\n");
+        $productosLista = $productosEcografia->map(function ($item) {
+            $cod = trim((string) ($item->productos?->cod_cups ?? ''));
+            $nom = trim((string) ($item->productos?->nom_produc ?? ''));
+            if ($cod !== '' && $nom !== '') {
+                return "* {$cod} - {$nom}";
+            }
+
+            return $nom !== '' ? "* {$nom}" : '';
+        })->filter()->implode("\n");
 
         $templateProcessor->setValue('nombre_paciente', $nombrePaciente);
         $templateProcessor->setValue('num_docu', $data['num_docu'] ?? '');

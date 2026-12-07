@@ -70,7 +70,13 @@ class EcografiaService extends BaseService
     }
 
     /**
-     * Filtra las ecografías con sus productos según criterios de búsqueda.
+     * Filtra las ecografías con sus productos según criterios de búsqueda, agrupadas por `ecografia_id`.
+     *
+     * Flujo del proceso:
+     * 1. Consulta ecografías activas uniendo `ecografias_productos` y `config_productos` (excluyendo eliminados lógicos).
+     * 2. Aplica los filtros opcionales por sede, documento/atención/nombre y rango de fechas.
+     * 3. Carga órdenes Worklist activas asociadas a los productos.
+     * 4. Agrupa las filas por `ecografia_id`, consolidando el arreglo `productos[]`, valor total, CUPS y estado SAHI del informe conjunto.
      *
      * @param  array  $filters  Filtros de búsqueda (bus_nom_num_docu, bus_fech_ini, bus_fecha_fin).
      *
@@ -78,7 +84,7 @@ class EcografiaService extends BaseService
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-07-14
+     * @date 2026-12-07
      */
     public function filtarEcografias(array $filters = []): array
     {
@@ -92,6 +98,7 @@ class EcografiaService extends BaseService
             'ecografias.*',
             'ep.id as ecografia_producto_id',
             'ep.producto_id',
+            'ep.estado as estado_producto',
             'ep.lectura',
             'ep.opinion',
             'ep.fechor_lectura',
@@ -105,7 +112,9 @@ class EcografiaService extends BaseService
             $colValProduc
         )->with(['paciente', 'usuarioRegistrador', 'adminSalud', 'medico', 'tipoRecaudo'])
             ->join('ecografias_productos as ep', 'ep.ecografia_id', '=', 'ecografias.id')
-            ->join('config_productos as p', 'p.id', '=', 'ep.producto_id');
+            ->join('config_productos as p', 'p.id', '=', 'ep.producto_id')
+            ->whereNull('ecografias.deleted_at')
+            ->whereNull('ep.deleted_at');
 
         if (! empty($filters['sede_id'])) {
             $query->where('ecografias.sede_id', (int) $filters['sede_id']);
@@ -131,7 +140,10 @@ class EcografiaService extends BaseService
             ]);
         }
 
-        $items = $query->get();
+        $items = $query
+            ->orderByDesc('ecografias.id')
+            ->orderBy('ep.id')
+            ->get();
 
         // Mapear órdenes de Worklist activas para cada ecografía/producto
         $ecografiaProductoIds = $items->pluck('ecografia_producto_id')->filter()->all();
@@ -145,11 +157,66 @@ class EcografiaService extends BaseService
                 ->keyBy('ecografia_producto_id');
         }
 
-        foreach ($items as $item) {
-            $item->orden_worklist = $ordenesWorklist[$item->ecografia_producto_id] ?? null;
-        }
+        $agrupadas = $items->groupBy('id')->map(function ($grupo) use ($ordenesWorklist) {
+            $principal = clone $grupo->first();
 
-        return $this->success($items);
+            $productos = $grupo->map(function ($row) use ($ordenesWorklist) {
+                return [
+                    'ecografia_producto_id' => (int) $row->ecografia_producto_id,
+                    'producto_id' => (int) $row->producto_id,
+                    'cod_cups' => $row->cod_cups,
+                    'CodProducto' => $row->cod_cups,
+                    'nom_produc' => $row->nom_produc,
+                    'ValProduc' => (float) ($row->ValProduc ?? 0),
+                    'estado_producto' => $row->estado_producto,
+                    'lectura' => $row->lectura,
+                    'opinion' => $row->opinion,
+                    'fechor_lectura' => $row->fechor_lectura,
+                    'estado_envio_sahi' => $row->estado_envio_sahi,
+                    'fechor_envio_sahi' => $row->fechor_envio_sahi,
+                    'sahi_esquema_149' => $row->sahi_esquema_149,
+                    'sahi_esquema_150' => $row->sahi_esquema_150,
+                    'error_envio_sahi' => $row->error_envio_sahi,
+                    'orden_worklist' => $ordenesWorklist[$row->ecografia_producto_id] ?? null,
+                ];
+            })->values()->all();
+
+            $conLectura = $grupo->first(fn ($r) => ! empty(trim(strip_tags((string) $r->lectura))));
+            if ($conLectura) {
+                $principal->lectura = $conLectura->lectura;
+                $principal->opinion = $conLectura->opinion;
+                $principal->fechor_lectura = $conLectura->fechor_lectura;
+            }
+
+            $conSahi = $grupo->first(fn ($r) => $r->estado_envio_sahi === 'ENVIANDO')
+                ?? $grupo->first(fn ($r) => $r->estado_envio_sahi === 'ENVIADO')
+                ?? $grupo->first(fn ($r) => ! empty($r->estado_envio_sahi))
+                ?? $grupo->first();
+
+            $principal->ecografia_producto_id = (int) $conSahi->ecografia_producto_id;
+            $principal->estado_envio_sahi = $conSahi->estado_envio_sahi;
+            $principal->fechor_envio_sahi = $conSahi->fechor_envio_sahi;
+            $principal->sahi_esquema_149 = $conSahi->sahi_esquema_149;
+            $principal->sahi_esquema_150 = $conSahi->sahi_esquema_150;
+            $principal->error_envio_sahi = $conSahi->error_envio_sahi;
+
+            $principal->productos = $productos;
+            $principal->total_productos = count($productos);
+            $principal->valor_total = $grupo->sum(fn ($r) => (float) ($r->ValProduc ?? 0));
+            $principal->ValProduc = $principal->valor_total;
+            $principal->nom_produc = $grupo->pluck('nom_produc')->filter()->unique()->implode(' / ');
+            $principal->cod_cups = $grupo->pluck('cod_cups')->filter()->unique()->implode(' / ');
+            $principal->CodProducto = $principal->cod_cups;
+
+            $ordenPrincipal = $grupo
+                ->map(fn ($r) => $ordenesWorklist[$r->ecografia_producto_id] ?? null)
+                ->first(fn ($o) => $o !== null);
+            $principal->orden_worklist = $ordenPrincipal;
+
+            return $principal;
+        })->values();
+
+        return $this->success($agrupadas);
     }
 
     /**

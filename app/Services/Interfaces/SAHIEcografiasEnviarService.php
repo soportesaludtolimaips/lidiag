@@ -420,11 +420,22 @@ class SAHIEcografiasEnviarService extends BaseService
             return ['ok' => false, 'status' => 422, 'message' => 'La ecografía no tiene productos válidos para enviar a SAHI.'];
         }
 
-        $lecturaPlano = $this->normalizeHtmlToText($ecoProd->lectura ?? '');
-        $opinionPlano = $this->normalizeHtmlToText($ecoProd->opinion ?? '');
+        $lecturaFuente = $ecoProd;
+        if (trim(strip_tags((string) ($ecoProd->lectura ?? '')).strip_tags((string) ($ecoProd->opinion ?? ''))) === '') {
+            $conContenido = $ecoProds->first(
+                fn ($p) => trim(strip_tags((string) ($p->lectura ?? '')).strip_tags((string) ($p->opinion ?? ''))) !== ''
+            );
+            if ($conContenido) {
+                $lecturaFuente = $conContenido;
+            }
+        }
+
+        $lecturaPlano = $this->normalizeHtmlToText($lecturaFuente->lectura ?? '');
+        $opinionPlano = $this->normalizeHtmlToText($lecturaFuente->opinion ?? '');
         $memo = trim($lecturaPlano)."\n\nOpinion:\n".trim($opinionPlano);
 
-        if ($ecoProd->estado !== 'LEIDO' && trim($lecturaPlano.$opinionPlano) === '') {
+        $tieneLeido = $ecoProds->contains(fn ($p) => $p->estado === 'LEIDO');
+        if (! $tieneLeido && trim($lecturaPlano.$opinionPlano) === '') {
             $this->markEnvioErrorMany($ecoProdIds, 'La ecografía aún no tiene lectura registrada para enviar a SAHI.');
 
             return ['ok' => false, 'status' => 422, 'message' => 'La ecografía aún no tiene lectura registrada para enviar a SAHI.'];
@@ -1080,14 +1091,13 @@ class SAHIEcografiasEnviarService extends BaseService
     {
         $estudioTag = $this->formatEstudioTag($ecografiaId);
 
-        // 1. Búsqueda inequívoca por etiqueta IdEstudio asignada a esta ecografía
+        // 1. Búsqueda inequívoca por etiqueta IdEstudio asignada a esta ecografía (soporta múltiples productos en IdDetalleValor >= 1)
         $row = DB::connection('sqlsrv')
             ->table('hceEsquemaEncabeza as e150')
             ->join('hceEsquemaDetProc as d', 'd.IdEsquemaEncabezado', '=', 'e150.IdEsquemaEncabezado')
             ->where('e150.IdEsquema', 150)
             ->where('e150.idAtencion', $atencionId)
             ->where('e150.IdEstudio', $estudioTag)
-            ->where('d.IdDetalleValor', 1)
             ->where('d.ValNroRegistro', 1)
             ->where('d.ValVarChar1', (string) $productoId)
             ->orderByDesc('e150.IdEsquemaEncabezado')
@@ -1110,7 +1120,6 @@ class SAHIEcografiasEnviarService extends BaseService
                         ->orWhere('e150.IdEstudio', '')
                         ->orWhere('e150.IdEstudio', $estudioTag);
                 })
-                ->where('d.IdDetalleValor', 1)
                 ->where('d.ValNroRegistro', 1)
                 ->where('d.ValVarChar1', (string) $productoId);
 

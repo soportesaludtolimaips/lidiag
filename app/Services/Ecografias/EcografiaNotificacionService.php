@@ -176,7 +176,43 @@ class EcografiaNotificacionService extends BaseService
             return $item;
         });
 
-        return $this->success($items);
+        $agrupadas = $items->groupBy("ecografia_id")->map(function ($grupo) {
+            $principal = clone $grupo->first();
+
+            $productos = $grupo->map(function ($row) {
+                return [
+                    "ecografia_producto_id" => (int) $row->ecografia_producto_id,
+                    "producto_id" => (int) $row->producto_id,
+                    "cod_cups" => $row->cod_cups,
+                    "nom_produc" => $row->nom_produc,
+                    "study_iuid" => $row->study_iuid,
+                    "accession_no" => $row->accession_no,
+                ];
+            })->values()->all();
+
+            $conLectura = $grupo->first(fn ($r) => ! empty(trim(strip_tags((string) $r->lectura))));
+            if ($conLectura) {
+                $principal->lectura = $conLectura->lectura;
+                $principal->opinion = $conLectura->opinion;
+                $principal->fechor_lectura = $conLectura->fechor_lectura;
+                $principal->fec_estudio = $conLectura->fec_estudio;
+            }
+
+            $conDicom = $grupo->first(fn ($r) => ! empty($r->study_iuid));
+            if ($conDicom) {
+                $principal->study_iuid = $conDicom->study_iuid;
+                $principal->accession_no = $conDicom->accession_no;
+            }
+
+            $principal->productos = $productos;
+            $principal->total_productos = count($productos);
+            $principal->nom_produc = $grupo->pluck("nom_produc")->filter()->unique()->implode(" / ");
+            $principal->cod_cups = $grupo->pluck("cod_cups")->filter()->unique()->implode(" / ");
+
+            return $principal;
+        })->values();
+
+        return $this->success($agrupadas);
     }
 
     /**

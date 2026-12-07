@@ -11,7 +11,13 @@ use Illuminate\Support\Facades\DB;
 class EcografiaLecturaService extends BaseService
 {
     /**
-     * Procesa la acción de lectura de una ecografía (imprimir lectura o terminar lectura), actualizando la lectura, opinión y estado del producto y de la ecografía dentro de una transacción.
+     * Procesa la acción de lectura de una ecografía (guardar borrador, imprimir lectura o terminar lectura),
+     * replicando la lectura, opinión y estado del informe en todos los productos activos asociados a la ecografía.
+     *
+     * Flujo del proceso:
+     * 1. Verifica que existan productos activos (no anulados) asociados a la ecografía indicada.
+     * 2. Según la acción (`GUARDAR_BORRADOR`, `IMPRIMIR_LECTURA` o `TERMINAR_LECTURA`), actualiza conjuntamente todos los productos activos del informe.
+     * 3. Si la acción es `TERMINAR_LECTURA`, marca también la cabecera `ecografias` como `LEIDO`.
      *
      * @param  array  $data  Datos validados de la solicitud que incluyen la acción a realizar y el registro de lectura y opinión.
      * @param  int  $id  Identificador de la ecografía sobre la cual se ejecuta la acción de lectura.
@@ -20,55 +26,68 @@ class EcografiaLecturaService extends BaseService
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-07-14
+     * @date 2026-12-07
      */
     public function leer(array $data, int $id): array
     {
         $accion = (string) ($data['accion'] ?? '');
 
         return DB::transaction(function () use ($data, $id, $accion) {
-            $productoId = (int) ($data["ecografia_producto_id"] ?? $data["registro"]["ecografia_producto_id"] ?? 0);
-            $producto = EcografiaProducto::where("ecografia_id", $id)
-                ->when($productoId > 0, fn ($q) => $q->where("id", $productoId))
-                ->first();
+            $productosActivos = EcografiaProducto::where('ecografia_id', $id)
+                ->where('estado', '!=', 'ANULADO')
+                ->get();
 
-            if (! $producto) {
-                return $this->notFound("El producto de la ecografía no se encontró");
+            if ($productosActivos->isEmpty()) {
+                $existeAnulado = EcografiaProducto::where('ecografia_id', $id)
+                    ->where('estado', 'ANULADO')
+                    ->exists();
+
+                if ($existeAnulado) {
+                    return $this->error('No es posible registrar lectura sobre una ecografía anulada.', 422);
+                }
+
+                return $this->notFound('No se encontraron productos activos para la ecografía.');
             }
 
-            if ($producto->estado === "ANULADO") {
-                return $this->error("No es posible registrar lectura sobre una ecografía anulada.", 422);
-            }
+            $lectura = $data['registro']['lectura'] ?? null;
+            $opinion = $data['registro']['opinion'] ?? null;
+            $usuarioId = auth()->id();
 
             if ($accion === 'GUARDAR_BORRADOR') {
-                $producto->update([
-                    'lectura' => $data['registro']['lectura'] ?? null,
-                    'opinion' => $data['registro']['opinion'] ?? null,
-                    'usua_regis_id' => auth()->id(),
-                ]);
+                EcografiaProducto::where('ecografia_id', $id)
+                    ->where('estado', '!=', 'ANULADO')
+                    ->update([
+                        'lectura' => $lectura,
+                        'opinion' => $opinion,
+                        'usua_regis_id' => $usuarioId,
+                    ]);
 
                 return $this->success(['message' => 'Borrador guardado exitosamente']);
             }
 
             if ($accion === 'IMPRIMIR_LECTURA') {
-                $producto->update([
-                    'lectura' => $data['registro']['lectura'] ?? null,
-                    'opinion' => $data['registro']['opinion'] ?? null,
-                    'usua_regis_id' => auth()->id(),
-                    'fechor_lectura' => now(),
-                ]);
+                EcografiaProducto::where('ecografia_id', $id)
+                    ->where('estado', '!=', 'ANULADO')
+                    ->update([
+                        'lectura' => $lectura,
+                        'opinion' => $opinion,
+                        'usua_regis_id' => $usuarioId,
+                        'fechor_lectura' => now(),
+                    ]);
 
                 return $this->created(['message' => 'Lectura guardada exitosamente']);
             }
 
             if ($accion === 'TERMINAR_LECTURA') {
-                $producto->update([
-                    'lectura' => $data['registro']['lectura'] ?? null,
-                    'opinion' => $data['registro']['opinion'] ?? null,
-                    'usua_regis_id' => auth()->id(),
-                    'fechor_lectura' => now(),
-                    'estado' => 'LEIDO',
-                ]);
+                EcografiaProducto::where('ecografia_id', $id)
+                    ->where('estado', '!=', 'ANULADO')
+                    ->update([
+                        'lectura' => $lectura,
+                        'opinion' => $opinion,
+                        'usua_regis_id' => $usuarioId,
+                        'fechor_lectura' => now(),
+                        'estado' => 'LEIDO',
+                    ]);
 
                 Ecografia::where('id', $id)->update([
                     'estado' => 'LEIDO',
@@ -82,15 +101,22 @@ class EcografiaLecturaService extends BaseService
     }
 
     /**
-     * Lista las ecografías en estado "EN PROCESO" asociadas a un médico, incluyendo la información del producto, consentimientos y datos enmascarados del paciente.
+     * Lista las ecografías en estado "EN PROCESO" asociadas a un médico agrupadas por admisión (`ecografia_id`),
+     * consolidando todos los productos relacionados del informe conjunto, consentimientos y datos enmascarados del paciente.
+     *
+     * Flujo del proceso:
+     * 1. Valida la existencia del médico solicitado.
+     * 2. Consulta los productos activos en estado `EN PROCESO` de ecografías asignadas al médico.
+     * 3. Agrupa las filas por `ecografia_id` anexando `productos[]`, resumen de nombres/CUPS y estado consolidado de consentimientos.
+     * 4. Enmascara documento y dirección del paciente antes de retornar la colección.
      *
      * @param  int  $idMedico  Identificador del médico cuyas ecografías pendientes de lectura se desean consultar.
      *
-     * @returns array Resultado con la lista de ecografías pendientes de lectura y el estado de la operación.
+     * @returns array Resultado con la lista agrupada de ecografías pendientes de lectura y el estado de la operación.
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-07-14
+     * @date 2026-12-07
      */
     public function listarPendientesPorLectura(int $idMedico): array
     {
@@ -101,7 +127,7 @@ class EcografiaLecturaService extends BaseService
 
         $moduloEcografiasId = 2;
 
-        $ecografiasPendientes = Ecografia::select(
+        $filas = Ecografia::select(
             'ecografias.*',
             'ep.id as ecografia_producto_id',
             'ep.lectura',
@@ -132,22 +158,74 @@ class EcografiaLecturaService extends BaseService
                 $join->on('c.ecografia_producto_id', '=', 'ep.id')
                     ->where('c.vigente', '=', 1);
             })
-            ->where('ecografias.medico_id', $idMedico)
+            ->where(function ($q) use ($idMedico) {
+                $q->where('ecografias.medico_id', $idMedico)
+                    ->orWhere('ep.medico_id', $idMedico);
+            })
+            ->where('ecografias.estado', '=', 'EN PROCESO')
             ->where('ep.estado', '=', 'EN PROCESO')
+            ->whereNull('ecografias.deleted_at')
+            ->whereNull('ep.deleted_at')
             ->with(['paciente', 'usuarioRegistrador', 'adminSalud', 'medico'])
+            ->orderByDesc('ecografias.id')
+            ->orderBy('ep.id')
             ->get();
 
-        $ecografiasPendientes->transform(function ($eco) {
-            if (isset($eco->num_docu)) {
-                $eco->num_docu = maskData($eco->num_docu, 'document');
-            }
-            if (isset($eco->direccion)) {
-                $eco->direccion = maskData($eco->direccion, 'address');
+        $ecografiasAgrupadas = $filas->groupBy('id')->map(function ($grupo) {
+            $principal = clone $grupo->first();
+
+            $productos = $grupo->map(function ($row) {
+                return [
+                    'ecografia_producto_id' => (int) $row->ecografia_producto_id,
+                    'producto_id' => (int) $row->producto_id,
+                    'cod_cups' => $row->cod_cups,
+                    'nom_produc' => $row->nom_produc,
+                    'lectura' => $row->lectura,
+                    'opinion' => $row->opinion,
+                    'consentimiento_id' => $row->consentimiento_id ? (int) $row->consentimiento_id : null,
+                    'consentimiento_estado' => $row->consentimiento_estado,
+                    'tiene_plantilla_consentimiento' => (bool) $row->tiene_plantilla_consentimiento,
+                ];
+            })->values()->all();
+
+            // Si algún producto hermano ya tenía borrador guardado, rescatar lectura/opinión compartida
+            $conLectura = $grupo->first(fn ($r) => ! empty(trim(strip_tags((string) $r->lectura))));
+            if ($conLectura) {
+                $principal->lectura = $conLectura->lectura;
+                $principal->opinion = $conLectura->opinion;
             }
 
-            return $eco;
-        });
+            $bloqueaConsentimiento = $grupo->contains(function ($r) {
+                return (bool) $r->tiene_plantilla_consentimiento
+                    && (empty($r->consentimiento_estado) || $r->consentimiento_estado === 'PENDIENTE_PACIENTE');
+            });
 
-        return $this->success(['ecografias' => $ecografiasPendientes]);
+            $consentimientoMedico = $grupo->first(function ($r) {
+                return ! empty($r->consentimiento_id) && $r->consentimiento_estado === 'PENDIENTE_MEDICO';
+            });
+
+            $principal->productos = $productos;
+            $principal->total_productos = count($productos);
+            $principal->nom_produc = $grupo->pluck('nom_produc')->filter()->unique()->implode(' / ');
+            $principal->cod_cups = $grupo->pluck('cod_cups')->filter()->unique()->implode(' / ');
+            $principal->tiene_plantilla_consentimiento = $bloqueaConsentimiento ? 1 : (int) $principal->tiene_plantilla_consentimiento;
+            $principal->bloquea_consentimiento_paciente = $bloqueaConsentimiento;
+
+            if ($consentimientoMedico) {
+                $principal->consentimiento_id = (int) $consentimientoMedico->consentimiento_id;
+                $principal->consentimiento_estado = 'PENDIENTE_MEDICO';
+            }
+
+            if (isset($principal->num_docu)) {
+                $principal->num_docu = maskData($principal->num_docu, 'document');
+            }
+            if (isset($principal->direccion)) {
+                $principal->direccion = maskData($principal->direccion, 'address');
+            }
+
+            return $principal;
+        })->values();
+
+        return $this->success(['ecografias' => $ecografiasAgrupadas]);
     }
 }

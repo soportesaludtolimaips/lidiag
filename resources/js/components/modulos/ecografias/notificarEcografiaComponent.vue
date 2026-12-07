@@ -188,7 +188,7 @@
                                 <tbody>
                                     <tr
                                         v-for="item in registros"
-                                        :key="item.ecografia_producto_id || item.ecografia_id"
+                                        :key="item.ecografia_id || item.ecografia_producto_id"
                                     >
                                         <td class="text-nowrap">
                                             <div>
@@ -240,25 +240,60 @@
                                             </small>
                                         </td>
                                         <td class="col-wrap col-procedimiento">
-                                            <div class="examen-titulo font-weight-medium">
-                                                {{ item.nom_produc }}
+                                            <div
+                                                v-if="
+                                                    Array.isArray(item.productos) &&
+                                                    item.productos.length > 1
+                                                "
+                                                class="m-b-5"
+                                            >
+                                                <span class="badge badge-info">
+                                                    {{ item.productos.length }} procedimientos
+                                                </span>
                                             </div>
                                             <div
-                                                class="m-t-5 d-flex flex-wrap align-items-center"
-                                                style="gap: 4px"
+                                                v-for="(prod, pIdx) in Array.isArray(
+                                                    item.productos
+                                                ) && item.productos.length > 0
+                                                    ? item.productos
+                                                    : [item]"
+                                                :key="
+                                                    prod.ecografia_producto_id ||
+                                                    `${item.ecografia_id}-notif-${pIdx}`
+                                                "
+                                                :class="{
+                                                    'p-b-5 m-b-5 border-bottom':
+                                                        Array.isArray(item.productos) &&
+                                                        pIdx < item.productos.length - 1,
+                                                }"
                                             >
-                                                <span
-                                                    v-if="item.cod_cups"
-                                                    class="badge badge-primary"
+                                                <div class="examen-titulo font-weight-medium">
+                                                    {{ prod.nom_produc }}
+                                                </div>
+                                                <div
+                                                    class="m-t-5 d-flex flex-wrap align-items-center"
+                                                    style="gap: 4px"
                                                 >
-                                                    CUPS: {{ item.cod_cups }}
-                                                </span>
-                                                <small
-                                                    v-if="item.admin_salud"
-                                                    class="text-muted eps-subtitulo"
-                                                >
-                                                    {{ item.admin_salud }}
-                                                </small>
+                                                    <span
+                                                        v-if="prod.cod_cups"
+                                                        class="badge badge-primary"
+                                                    >
+                                                        CUPS: {{ prod.cod_cups }}
+                                                    </span>
+                                                    <small
+                                                        v-if="
+                                                            item.admin_salud &&
+                                                            pIdx ===
+                                                                (Array.isArray(item.productos) &&
+                                                                item.productos.length > 0
+                                                                    ? item.productos.length - 1
+                                                                    : 0)
+                                                        "
+                                                        class="text-muted eps-subtitulo"
+                                                    >
+                                                        {{ item.admin_salud }}
+                                                    </small>
+                                                </div>
                                             </div>
                                         </td>
                                         <td class="col-wrap col-medico">
