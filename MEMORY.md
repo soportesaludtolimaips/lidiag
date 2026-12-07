@@ -37,6 +37,9 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-07 — Automatización de Tarea Programada para Backup Central (`ejecutar_backup_lidiag.bat`, `instalar_tarea_backup_lidiag.bat`):**
+  - **Diagnóstico:** `php artisan lidiag:backup` funcionaba manualmente en la terminal de Laragon, pero fallaba al ejecutarse desde el Programador de Tareas de Windows por ausencia de `php.exe` y `mysqldump.exe` en el `PATH` de `SYSTEM` y falta de directorio de trabajo.
+  - **Solución:** Se crearon [ejecutar_backup_lidiag.bat](file:///c:/laragon/www/lidiag/ejecutar_backup_lidiag.bat) (auto-detección de PHP/MySQL de Laragon, `cd /d "%~dp0"` y log en `storage/logs/backup_central_task.log`) e [instalar_tarea_backup_lidiag.bat](file:///c:/laragon/www/lidiag/instalar_tarea_backup_lidiag.bat) (registro de tarea `LIDiag_Backup_Central` bajo `SYSTEM`). Validado por el usuario en el Programador de Tareas.
 - [x] **2026-12-07 — Informe Conjunto Multi-Producto en Lectura, PDF (`${productos}`), Admisionadas, Notificar y SAHI:**
   - **Lectura (`EcografiaLecturaService.php`, `lecturaComponent.vue`):** `listarPendientesPorLectura()` agrupa por `ecografia_id` consolidando `productos[]` y consentimientos; `leer()` replica borrador, impresión y `TERMINAR_LECTURA` (`LEIDO`) en todos los productos activos (`estado != 'ANULADO'`) de la ecografía. [`lecturaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/lecturaComponent.vue) muestra 1 fila por informe con sus procedimientos/consentimientos y lista todos los exámenes en la cabecera del drawer.
   - **Reporte PDF (`PlantillaEcografiaService.php`):** `fillTemplateWithHtml()` llena `${productos}` filtrando solo productos activos (`estado != 'ANULADO'`) en formato `* {cod_cups} - {nom_produc}`.
