@@ -246,28 +246,44 @@ class EcografiaService extends BaseService
 
             foreach ($data['productosAgenda'] as $producto) {
                 $idProducto = $producto['IdProducto'] ?? $producto['id'] ?? null;
+                $configProductoId = $producto['config_producto_id'] ?? null;
                 $nomProducto = $producto['NomProducto'] ?? $producto['nom_produc'] ?? 'PRODUCTO';
-                $codCups = $producto['CodProducto'] ?? $producto['CodLegal'] ?? $producto['cod_cups'] ?? '';
+                $codCups = trim((string) ($producto['CodProducto'] ?? $producto['CodLegal'] ?? $producto['cod_cups'] ?? ''));
                 $valorProducto = (float) ($producto['ValProduc'] ?? $producto['val_produc'] ?? 0);
 
                 $crearData = [
                     'nom_produc' => $nomProducto,
                     'cod_cups' => $codCups,
+                    'modulo_id' => 2,
+                    'requi_lectura' => true,
+                    'estado' => true,
                 ];
                 if ($hasValProduc) {
                     $crearData['val_produc'] = $valorProducto;
                 }
 
-                if ($idProducto) {
+                $productoExistente = null;
+                if ($configProductoId) {
+                    $productoExistente = ConfigProducto::find((int) $configProductoId);
+                }
+
+                if (! $productoExistente && $codCups !== '') {
+                    $productoExistente = ConfigProducto::query()
+                        ->where('cod_cups', $codCups)
+                        ->orderByRaw('CASE WHEN modulo_id = 2 THEN 0 ELSE 1 END')
+                        ->orderBy('id')
+                        ->first();
+
+                    if (! $productoExistente) {
+                        $productoExistente = ConfigProducto::create($crearData);
+                    }
+                } elseif (! $productoExistente && $idProducto) {
                     $productoExistente = ConfigProducto::firstOrCreate(
                         ['id' => $idProducto],
                         $crearData
                     );
-                } else {
-                    $productoExistente = ConfigProducto::firstOrCreate(
-                        ['cod_cups' => $codCups],
-                        $crearData
-                    );
+                } elseif (! $productoExistente) {
+                    $productoExistente = ConfigProducto::create($crearData);
                 }
 
                 $epPayload = [

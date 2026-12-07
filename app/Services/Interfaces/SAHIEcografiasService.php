@@ -11,6 +11,7 @@ use App\Models\Interface\Sahi\facFacturaDet;
 use App\Models\Interface\Sahi\FacMovimientoDet;
 use App\Models\Worklist\WorklistOrden;
 use App\Services\BaseService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -168,26 +169,40 @@ class SAHIEcografiasService extends BaseService
 
             $moduloEcografiasId = 2;
             $cods = $atencionesSahi
-                ->map(fn ($r) => trim((string) ($r->CodProducto ?? '')))
+                ->flatMap(fn ($r) => [
+                    trim((string) ($r->CodProducto ?? '')),
+                    trim((string) ($r->CodLegal ?? '')),
+                ])
                 ->filter()
                 ->unique()
                 ->values();
 
-            $configProductos = ConfigProducto::query()
-                ->select(['id', 'cod_cups'])
+            $configProductosLista = ConfigProducto::query()
+                ->select(['id', 'cod_cups', 'modulo_id'])
                 ->whereIn('cod_cups', $cods->all())
-                ->get()
-                ->keyBy('cod_cups');
+                ->orderByRaw('CASE WHEN modulo_id = ? THEN 0 ELSE 1 END', [$moduloEcografiasId])
+                ->orderBy('id')
+                ->get();
 
-            $productoIds = $configProductos->pluck('id')->values();
+            $productoIdsTodos = $configProductosLista->pluck('id')->unique()->values();
 
-            $plantillasVigentes = ConsentimientoPlantilla::query()
+            $plantillasPorProductoId = ConsentimientoPlantilla::query()
                 ->select(['id', 'producto_id'])
                 ->where('config_modulo_id', $moduloEcografiasId)
                 ->where('vigente', true)
-                ->whereIn('producto_id', $productoIds->all())
+                ->whereIn('producto_id', $productoIdsTodos->all())
                 ->get()
                 ->keyBy('producto_id');
+
+            $configProductoPorCups = [];
+            foreach ($configProductosLista->groupBy(fn ($cp) => trim((string) $cp->cod_cups)) as $cup => $grupo) {
+                $conPlantilla = $grupo->first(fn ($cp) => $plantillasPorProductoId->has($cp->id));
+                $preferido = $conPlantilla ?? $grupo->first();
+                $configProductoPorCups[$cup] = [
+                    'id' => (int) $preferido->id,
+                    'tiene_plantilla' => (bool) $conPlantilla,
+                ];
+            }
 
             $tieneUbicacion = Schema::hasColumn('ecografias', 'ubicacion');
             $tieneCama = Schema::hasColumn('ecografias', 'cama');
@@ -195,12 +210,14 @@ class SAHIEcografiasService extends BaseService
             $selectLocal = [
                 'ecografias.id as ecografia_id',
                 'ecografias.medico_id',
+                'ecografias.paciente_id',
                 'ecografias.atencion_id',
                 'ecografias.estado as estado_ecografia',
                 'ecografias.created_at as eco_created_at',
                 'ep.producto_id',
                 'ep.id as ecografia_producto_id',
                 'ep.medico_id as prod_medico_id',
+                'ep.estado as estado_producto',
                 'ep.lectura',
                 'ep.opinion',
                 'ep.fechor_lectura',
@@ -222,6 +239,8 @@ class SAHIEcografiasService extends BaseService
             $localQuery = DB::table('ecografias')
                 ->join('ecografias_productos as ep', 'ep.ecografia_id', '=', 'ecografias.id')
                 ->leftJoin('config_productos as cp', 'cp.id', '=', 'ep.producto_id')
+                ->whereNull('ecografias.deleted_at')
+                ->whereNull('ep.deleted_at')
                 ->whereIn('ecografias.atencion_id', $atencionIds);
 
             if ($sedeId && $sedeId > 0 && Schema::hasColumn('ecografias', 'sede_id')) {
@@ -229,12 +248,11 @@ class SAHIEcografiasService extends BaseService
             }
 
             $localCollection = $localQuery->select($selectLocal)
-                ->orderBy('ecografias.id')
+                ->orderByRaw("CASE WHEN ecografias.estado = 'ANULADO' OR ep.estado = 'ANULADO' THEN 1 ELSE 0 END")
+                ->orderByDesc('ecografias.id')
+                ->orderByDesc('ep.id')
                 ->get();
 
-            $localByAtencionProd = $localCollection->keyBy(fn ($item) => "{$item->atencion_id}_{$item->producto_id}");
-            $localByAtencionCups = $localCollection->filter(fn ($item) => ! empty($item->cod_cups))
-                ->keyBy(fn ($item) => "{$item->atencion_id}_".trim((string) $item->cod_cups));
             $localByAtencion = $localCollection->groupBy(fn ($item) => (string) $item->atencion_id);
 
             $ecografiaProductoIds = $localCollection->pluck('ecografia_producto_id')->filter()->values();
@@ -254,63 +272,16 @@ class SAHIEcografiasService extends BaseService
                     ->keyBy('ecografia_producto_id');
             }
 
-            $atencionesSahi = $atencionesSahi->map(function ($row) use ($localByAtencionProd, $localByAtencionCups, $localByAtencion, $configProductos, $plantillasVigentes, $consentimientos, $ordenesWorklist) {
-                $productoId = (int) ($row->IdProducto ?? 0);
-                $codProducto = trim((string) ($row->CodProducto ?? $row->CodLegal ?? ''));
-                $claveLocalProd = "{$row->IdAtencion}_{$productoId}";
-                $claveLocalCups = "{$row->IdAtencion}_{$codProducto}";
+            $atencionesAgrupadas = $this->agruparProductosPorAtencion(
+                $atencionesSahi,
+                $atencionIds,
+                $localByAtencion,
+                $configProductoPorCups,
+                $consentimientos,
+                $ordenesWorklist
+            );
 
-                $match = ($productoId && isset($localByAtencionProd[$claveLocalProd]))
-                    ? $localByAtencionProd[$claveLocalProd]
-                    : (($codProducto !== '' && isset($localByAtencionCups[$claveLocalCups]))
-                        ? $localByAtencionCups[$claveLocalCups]
-                        : ($localByAtencion->get((string) $row->IdAtencion)?->first() ?? null));
-
-                $row->id = $match?->ecografia_id ?? null;
-                $row->ecografia_id = $match?->ecografia_id ?? null;
-                $row->created_at = $match?->eco_created_at ?? null;
-                $row->medico_id = $match?->medico_id ?? $match?->prod_medico_id ?? null;
-                $row->estado_ecografia = $match?->estado_ecografia ?? null;
-                $row->lectura = $match?->lectura ?? null;
-                $row->opinion = $match?->opinion ?? null;
-                $row->fechor_lectura = $match?->fechor_lectura ?? null;
-
-                $row->ecografia_producto_id = $match?->ecografia_producto_id ?? null;
-                $row->estado_envio_sahi = $match?->estado_envio_sahi ?? null;
-                $row->fechor_envio_sahi = $match?->fechor_envio_sahi ?? null;
-                $row->error_envio_sahi = $match?->error_envio_sahi ?? null;
-                $row->sahi_esquema_149 = $match?->sahi_esquema_149 ?? null;
-                $row->sahi_esquema_150 = $match?->sahi_esquema_150 ?? null;
-                $row->ubicacion = ! empty($row->NomUbicacion) ? $row->NomUbicacion : ($match?->ubicacion ?? null);
-                $row->cama = ! empty($row->Cama) ? $row->Cama : ($match?->cama ?? null);
-
-                $row->orden_worklist = ($row->ecografia_producto_id && isset($ordenesWorklist[$row->ecografia_producto_id]))
-                    ? $ordenesWorklist[$row->ecografia_producto_id]
-                    : null;
-
-                $cod = trim((string) ($row->CodProducto ?? ''));
-                $cfg = $cod && isset($configProductos[$cod]) ? $configProductos[$cod] : null;
-                $cfgId = $cfg?->id ? (int) $cfg->id : null;
-
-                $row->config_producto_id = $cfgId;
-                $row->tiene_plantilla_consentimiento = $cfgId ? isset($plantillasVigentes[$cfgId]) : false;
-
-                $row->consentimiento_id = null;
-                $row->consentimiento_estado = null;
-                $row->consentimiento_bloquea = false;
-
-                $epId = $row->ecografia_producto_id ? (int) $row->ecografia_producto_id : null;
-                if ($epId && isset($consentimientos[$epId])) {
-                    $c = $consentimientos[$epId];
-                    $row->consentimiento_id = (int) $c->id;
-                    $row->consentimiento_estado = (string) $c->estado;
-                    $row->consentimiento_bloquea = $row->tiene_plantilla_consentimiento && $c->estado === 'PENDIENTE_PACIENTE';
-                }
-
-                return $row;
-            });
-
-            return $this->success($atencionesSahi);
+            return $this->success($atencionesAgrupadas);
         } catch (\Throwable $e) {
             Log::error('Error consultando atenciones de ecografías en SAHI: '.$e->getMessage(), [
                 'criterio' => $criterio,
@@ -470,5 +441,319 @@ class SAHIEcografiasService extends BaseService
         }
 
         return $atencionIds;
+    }
+
+    /**
+     * Agrupa los productos consultados en SAHI por atención, resolviendo su estado local en LIDiag sin colisiones.
+     *
+     * Flujo del proceso:
+     * 1. Indexa las filas de SAHI por `IdAtencion` respetando el orden de `$atencionIds`.
+     * 2. Empareja 1 a 1 cada producto de SAHI con los registros locales de LIDiag consumiendo cada `ecografia_producto_id` una sola vez.
+     * 3. Calcula métricas consolidadas de la atención (total de productos, cantidades, valor total y estado resumen).
+     *
+     * @param  Collection<int, object>  $atencionesSahi  Filas crudas devueltas por SAHI.
+     * @param  array<int>  $atencionIds  IDs de atención ordenados según la búsqueda.
+     * @param  Collection<string, Collection<int, object>>  $localByAtencion  Admisiones locales agrupadas por atención.
+     * @param  array<string, array{id:int,tiene_plantilla:bool}>  $configProductoPorCups  Mapa de configuración de productos por CUPS.
+     * @param  Collection<int, EcografiaConsentimiento>  $consentimientos  Consentimientos vigentes indexados por `ecografia_producto_id`.
+     * @param  Collection<int, WorklistOrden>|array  $ordenesWorklist  Órdenes Worklist activas indexadas por `ecografia_producto_id`.
+     * @return array<int, array<string, mixed>>
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-07
+     */
+    private function agruparProductosPorAtencion(
+        Collection $atencionesSahi,
+        array $atencionIds,
+        Collection $localByAtencion,
+        array $configProductoPorCups,
+        Collection $consentimientos,
+        Collection|array $ordenesWorklist
+    ): array {
+        $porAtencion = $atencionesSahi->groupBy(fn ($row) => (string) $row->IdAtencion);
+        $resultado = [];
+
+        foreach ($atencionIds as $atencionIdRaw) {
+            $atencionKey = (string) $atencionIdRaw;
+            $rows = $porAtencion->get($atencionKey);
+            if (! $rows || $rows->isEmpty()) {
+                continue;
+            }
+
+            $localRows = $localByAtencion->get($atencionKey, collect());
+            $consumedLocalIds = [];
+            $productos = [];
+            $pacienteId = null;
+            $ubicacionLocal = null;
+            $camaLocal = null;
+            $valorTotal = 0.0;
+            $cantidadTotal = 0.0;
+            $totalAgendados = 0;
+            $totalPendientes = 0;
+            $totalLeidos = 0;
+            $totalAnulados = 0;
+            $ecografiasIds = [];
+            $textosBusqueda = [];
+
+            foreach ($rows as $row) {
+                $match = $this->resolverMatchLocalProducto($row, $localRows, $consumedLocalIds);
+                $prod = $this->construirProductoAtencion(
+                    $row,
+                    $match,
+                    $configProductoPorCups,
+                    $consentimientos,
+                    $ordenesWorklist
+                );
+
+                if (! $pacienteId && ! empty($match?->paciente_id)) {
+                    $pacienteId = (int) $match->paciente_id;
+                }
+                if (! $ubicacionLocal && ! empty($match?->ubicacion)) {
+                    $ubicacionLocal = (string) $match->ubicacion;
+                }
+                if (! $camaLocal && ! empty($match?->cama)) {
+                    $camaLocal = (string) $match->cama;
+                }
+
+                $valorTotal += $prod['val_total'];
+                $cantidadTotal += $prod['Cantidad'];
+
+                if ($prod['ya_agendado']) {
+                    $totalAgendados++;
+                    if (! empty($prod['ecografia_id'])) {
+                        $ecografiasIds[] = (int) $prod['ecografia_id'];
+                    }
+                    if ($prod['estado_ecografia'] === 'LEIDO') {
+                        $totalLeidos++;
+                    }
+                } else {
+                    $totalPendientes++;
+                    if ($prod['estado_ecografia'] === 'ANULADO') {
+                        $totalAnulados++;
+                    }
+                }
+
+                $textosBusqueda[] = trim("{$prod['CodProducto']} {$prod['NomProducto']}");
+                $productos[] = $prod;
+            }
+
+            $base = $rows->first();
+            $ecografiasIds = array_values(array_unique($ecografiasIds));
+            $estadoResumen = $this->resolverEstadoResumenAtencion(
+                $totalAgendados,
+                $totalPendientes,
+                $totalLeidos,
+                $totalAnulados
+            );
+
+            $resultado[] = [
+                'IdAtencion' => $base->IdAtencion,
+                'FecIngreso' => $base->FecIngreso,
+                'IdTipoDoc' => $base->IdTipoDoc,
+                'CodTipoDoc' => $base->CodTipoDoc,
+                'NomTipoDoc' => $base->NomTipoDoc,
+                'NumDocumento' => $base->NumDocumento,
+                'PrimerNombre' => $base->PrimerNombre,
+                'SegundoNombre' => $base->SegundoNombre,
+                'PrimerApellido' => $base->PrimerApellido,
+                'SegundoApellido' => $base->SegundoApellido,
+                'FecNacimiento' => $base->FecNacimiento,
+                'IdSexo' => $base->IdSexo,
+                'DirCasa' => $base->DirCasa,
+                'TelCasa' => $base->TelCasa,
+                'CodCon' => $base->CodCon,
+                'DesContrato' => $base->DesContrato,
+                'DesPlan' => $base->DesPlan,
+                'NomTercero' => $base->NomTercero,
+                'NomUbicacion' => $base->NomUbicacion,
+                'Cama' => $base->Cama,
+                'ubicacion' => ! empty($base->NomUbicacion) ? $base->NomUbicacion : $ubicacionLocal,
+                'cama' => ! empty($base->Cama) ? $base->Cama : $camaLocal,
+                'quien_ordeno' => $base->quien_ordeno ?? null,
+                'paciente_id' => $pacienteId,
+                'id' => $ecografiasIds[0] ?? null,
+                'ecografia_id' => $ecografiasIds[0] ?? null,
+                'ecografias_ids' => $ecografiasIds,
+                'estado_ecografia' => $estadoResumen,
+                'total_productos' => count($productos),
+                'cantidad_total' => $cantidadTotal,
+                'valor_total' => $valorTotal,
+                'total_agendados' => $totalAgendados,
+                'total_pendientes' => $totalPendientes,
+                'total_leidos' => $totalLeidos,
+                'productos_busqueda' => implode(' | ', array_filter($textosBusqueda)),
+                'productos' => $productos,
+            ];
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Empareja una fila de producto SAHI con su registro local en LIDiag sin reutilizar filas ya emparejadas.
+     *
+     * Flujo del proceso:
+     * 1. Excluye registros locales ya consumidos por otro producto de la misma atención.
+     * 2. Prioriza registros activos (no anulados) por coincidencia de código CUPS y luego por ID de producto.
+     * 3. Si no hay activos, busca coincidencias anuladas para informar el estado histórico sin bloquear re-admisión.
+     *
+     * @param  object  $row  Fila de producto proveniente de SAHI.
+     * @param  Collection<int, object>  $localRows  Colección de productos locales de la atención.
+     * @param  array<int, bool>  $consumedLocalIds  Mapa de `ecografia_producto_id` ya asignados.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-07
+     */
+    private function resolverMatchLocalProducto(object $row, Collection $localRows, array &$consumedLocalIds): ?object
+    {
+        if ($localRows->isEmpty()) {
+            return null;
+        }
+
+        $productoId = (int) ($row->IdProducto ?? 0);
+        $codProducto = trim((string) ($row->CodProducto ?? $row->CodLegal ?? ''));
+
+        $disponibles = $localRows->reject(
+            fn ($item) => isset($consumedLocalIds[(int) $item->ecografia_producto_id])
+        );
+
+        $coincide = function ($item) use ($codProducto, $productoId): bool {
+            $localCups = trim((string) ($item->cod_cups ?? ''));
+            if ($codProducto !== '' && $localCups !== '' && $localCups === $codProducto) {
+                return true;
+            }
+
+            return $productoId > 0 && (int) ($item->producto_id ?? 0) === $productoId;
+        };
+
+        $activos = $disponibles->filter(
+            fn ($item) => ($item->estado_ecografia ?? '') !== 'ANULADO' && ($item->estado_producto ?? '') !== 'ANULADO'
+        );
+
+        $match = $activos->first($coincide) ?? $disponibles->first($coincide);
+
+        if ($match) {
+            $consumedLocalIds[(int) $match->ecografia_producto_id] = true;
+        }
+
+        return $match;
+    }
+
+    /**
+     * Construye la estructura normalizada de un producto dentro de una atención agrupada.
+     *
+     * @param  object  $row  Fila cruda del producto en SAHI.
+     * @param  object|null  $match  Registro local emparejado en LIDiag si existe.
+     * @param  array<string, array{id:int,tiene_plantilla:bool}>  $configProductoPorCups  Mapa de configuración por CUPS.
+     * @param  Collection<int, EcografiaConsentimiento>  $consentimientos  Consentimientos vigentes por `ecografia_producto_id`.
+     * @param  Collection<int, WorklistOrden>|array  $ordenesWorklist  Órdenes Worklist activas por `ecografia_producto_id`.
+     * @return array<string, mixed>
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-07
+     */
+    private function construirProductoAtencion(
+        object $row,
+        ?object $match,
+        array $configProductoPorCups,
+        Collection $consentimientos,
+        Collection|array $ordenesWorklist
+    ): array {
+        $codProducto = trim((string) ($row->CodProducto ?? $row->CodLegal ?? ''));
+        $cfg = $codProducto !== '' && isset($configProductoPorCups[$codProducto])
+            ? $configProductoPorCups[$codProducto]
+            : null;
+
+        $epId = $match?->ecografia_producto_id ? (int) $match->ecografia_producto_id : null;
+        $estadoEco = $match?->estado_ecografia ?? null;
+        $estadoProd = $match?->estado_producto ?? null;
+        $yaAgendado = (bool) ($epId && $estadoEco !== 'ANULADO' && $estadoProd !== 'ANULADO');
+        $estadoEfectivo = ($estadoEco === 'EN PROCESO' && $estadoProd === 'LEIDO')
+            ? 'LEIDO'
+            : ($estadoProd && $estadoEco !== 'ANULADO' ? $estadoProd : $estadoEco);
+
+        $valProduc = (float) ($row->ValProduc ?? 0);
+        $cantidad = max(1.0, (float) ($row->Cantidad ?? 1));
+
+        $tienePlantilla = (bool) ($cfg['tiene_plantilla'] ?? false);
+        $consentimientoId = null;
+        $consentimientoEstado = null;
+        $consentimientoBloquea = false;
+
+        if ($epId && isset($consentimientos[$epId])) {
+            $c = $consentimientos[$epId];
+            $consentimientoId = (int) $c->id;
+            $consentimientoEstado = (string) $c->estado;
+            $consentimientoBloquea = $tienePlantilla && $c->estado === 'PENDIENTE_PACIENTE';
+        }
+
+        return [
+            'IdAtencion' => $row->IdAtencion,
+            'IdProducto' => $row->IdProducto,
+            'CodProducto' => $row->CodProducto,
+            'CodLegal' => $row->CodLegal,
+            'NomProducto' => $row->NomProducto,
+            'ValProduc' => $valProduc,
+            'Cantidad' => $cantidad,
+            'val_total' => $valProduc * $cantidad,
+            'config_producto_id' => $cfg['id'] ?? ($match?->producto_id ? (int) $match->producto_id : null),
+            'tiene_plantilla_consentimiento' => $tienePlantilla,
+            'id' => $match?->ecografia_id ? (int) $match->ecografia_id : null,
+            'ecografia_id' => $match?->ecografia_id ? (int) $match->ecografia_id : null,
+            'created_at' => $match?->eco_created_at ?? null,
+            'medico_id' => $match?->prod_medico_id ?? $match?->medico_id ?? null,
+            'estado_ecografia' => $estadoEfectivo,
+            'estado_producto' => $estadoProd,
+            'ya_agendado' => $yaAgendado,
+            'lectura' => $match?->lectura ?? null,
+            'opinion' => $match?->opinion ?? null,
+            'fechor_lectura' => $match?->fechor_lectura ?? null,
+            'ecografia_producto_id' => $epId,
+            'estado_envio_sahi' => $match?->estado_envio_sahi ?? null,
+            'fechor_envio_sahi' => $match?->fechor_envio_sahi ?? null,
+            'error_envio_sahi' => $match?->error_envio_sahi ?? null,
+            'sahi_esquema_149' => $match?->sahi_esquema_149 ?? null,
+            'sahi_esquema_150' => $match?->sahi_esquema_150 ?? null,
+            'orden_worklist' => ($epId && isset($ordenesWorklist[$epId])) ? $ordenesWorklist[$epId] : null,
+            'consentimiento_id' => $consentimientoId,
+            'consentimiento_estado' => $consentimientoEstado,
+            'consentimiento_bloquea' => $consentimientoBloquea,
+        ];
+    }
+
+    /**
+     * Determina el estado resumen consolidado de una atención agrupada.
+     *
+     * @param  int  $totalAgendados  Cantidad de productos agendados activamente.
+     * @param  int  $totalPendientes  Cantidad de productos aún pendientes de agendar.
+     * @param  int  $totalLeidos  Cantidad de productos agendados en estado LEIDO.
+     * @param  int  $totalAnulados  Cantidad de productos cuyo último registro fue ANULADO.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-07
+     */
+    private function resolverEstadoResumenAtencion(
+        int $totalAgendados,
+        int $totalPendientes,
+        int $totalLeidos,
+        int $totalAnulados
+    ): string {
+        if ($totalAgendados === 0) {
+            return $totalAnulados > 0 ? 'ANULADO' : 'PENDIENTE';
+        }
+
+        if ($totalPendientes > 0) {
+            return 'PARCIAL';
+        }
+
+        if ($totalLeidos === $totalAgendados) {
+            return 'LEIDO';
+        }
+
+        return 'EN PROCESO';
     }
 }

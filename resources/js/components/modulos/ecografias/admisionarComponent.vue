@@ -203,12 +203,7 @@
                                 <tbody>
                                     <tr
                                         v-for="(item, index) in registros"
-                                        :key="
-                                            item.id ||
-                                            (item.IdAtencion
-                                                ? `${item.IdAtencion}-${item.IdProducto || index}`
-                                                : index)
-                                        "
+                                        :key="item.IdAtencion || item.id || index"
                                     >
                                         <!-- 0. Atención -->
                                         <td class="text-center align-middle font-weight-bold">
@@ -255,61 +250,130 @@
                                             </div>
                                         </td>
 
-                                        <!-- 3. Examen / Procedimiento + Valor -->
+                                        <!-- 3. Exámenes / Procedimientos + Valor -->
                                         <td class="align-middle">
                                             <div
-                                                class="examen-titulo font-weight-bold text-dark"
-                                                :title="item.NomProducto"
+                                                v-if="productosDeAtencion(item).length > 1"
+                                                class="mb-1 d-flex flex-wrap align-items-center"
                                             >
-                                                {{ item.NomProducto }}
-                                            </div>
-                                            <div class="mt-1 d-flex flex-wrap align-items-center">
                                                 <span
-                                                    class="badge badge-light border text-muted mr-2"
+                                                    class="badge badge-primary mr-2"
+                                                    style="font-size: 10.5px"
+                                                >
+                                                    {{ productosDeAtencion(item).length }}
+                                                    procedimientos
+                                                </span>
+                                                <span
+                                                    class="badge badge-light border text-dark font-weight-bold"
                                                     style="font-size: 11px"
                                                 >
-                                                    Valor: ${{
-                                                        formatoMoneda(calcularValorTotal(item))
+                                                    Total atención: ${{
+                                                        formatoMoneda(calcularValorAtencion(item))
                                                     }}
                                                 </span>
-                                                <small
-                                                    v-if="item.CodProducto"
-                                                    class="text-muted mr-2"
-                                                    style="font-size: 11px"
-                                                >
-                                                    Cód: {{ item.CodProducto }}
-                                                </small>
                                             </div>
-                                            <div class="mt-1">
-                                                <small
-                                                    v-if="
-                                                        item.tiene_plantilla_consentimiento &&
-                                                        item.consentimiento_estado ===
+
+                                            <div
+                                                v-for="(prod, pIdx) in productosDeAtencion(item)"
+                                                :key="
+                                                    prod.ecografia_producto_id ||
+                                                    `${item.IdAtencion}-${prod.IdProducto || pIdx}-${pIdx}`
+                                                "
+                                                :class="{
+                                                    'pb-1 mb-1 border-bottom':
+                                                        pIdx < productosDeAtencion(item).length - 1,
+                                                }"
+                                            >
+                                                <div
+                                                    class="examen-titulo font-weight-bold text-dark"
+                                                    :title="prod.NomProducto"
+                                                >
+                                                    {{ prod.NomProducto }}
+                                                </div>
+                                                <div
+                                                    class="mt-1 d-flex flex-wrap align-items-center"
+                                                >
+                                                    <span
+                                                        class="badge badge-light border text-muted mr-2"
+                                                        style="font-size: 11px"
+                                                    >
+                                                        Valor: ${{
+                                                            formatoMoneda(calcularValorTotal(prod))
+                                                        }}
+                                                    </span>
+                                                    <small
+                                                        v-if="prod.CodProducto"
+                                                        class="text-muted mr-2"
+                                                        style="font-size: 11px"
+                                                    >
+                                                        Cód: {{ prod.CodProducto }}
+                                                    </small>
+                                                    <small
+                                                        v-if="productosDeAtencion(item).length > 1"
+                                                        class="text-muted mr-2"
+                                                        style="font-size: 11px"
+                                                    >
+                                                        Cant: {{ formatearCantidad(prod.Cantidad) }}
+                                                    </small>
+                                                    <small
+                                                        v-if="productosDeAtencion(item).length > 1"
+                                                        class="badge mr-1"
+                                                        :class="
+                                                            prod.estado_ecografia === 'LEIDO'
+                                                                ? 'badge-success'
+                                                                : prod.ya_agendado
+                                                                  ? 'badge-info'
+                                                                  : prod.estado_ecografia ===
+                                                                      'ANULADO'
+                                                                    ? 'badge-danger'
+                                                                    : 'badge-secondary'
+                                                        "
+                                                        style="font-size: 10px"
+                                                    >
+                                                        {{
+                                                            prod.estado_ecografia === "LEIDO"
+                                                                ? "LEÍDO"
+                                                                : prod.ya_agendado
+                                                                  ? "AGENDADO"
+                                                                  : prod.estado_ecografia ===
+                                                                      "ANULADO"
+                                                                    ? "ANULADO"
+                                                                    : "PENDIENTE"
+                                                        }}
+                                                    </small>
+                                                </div>
+                                                <div
+                                                    class="mt-1"
+                                                    v-if="prod.tiene_plantilla_consentimiento"
+                                                >
+                                                    <small
+                                                        v-if="
+                                                            prod.consentimiento_estado ===
                                                             'PENDIENTE_PACIENTE'
-                                                    "
-                                                    class="badge badge-danger"
-                                                >
-                                                    Firma paciente pendiente
-                                                </small>
-                                                <small
-                                                    v-else-if="
-                                                        item.tiene_plantilla_consentimiento &&
-                                                        item.consentimiento_estado ===
+                                                        "
+                                                        class="badge badge-danger"
+                                                    >
+                                                        Firma paciente pendiente
+                                                    </small>
+                                                    <small
+                                                        v-else-if="
+                                                            prod.consentimiento_estado ===
                                                             'PENDIENTE_MEDICO'
-                                                    "
-                                                    class="badge badge-warning text-white"
-                                                >
-                                                    Firma médico pendiente
-                                                </small>
-                                                <small
-                                                    v-else-if="
-                                                        item.tiene_plantilla_consentimiento &&
-                                                        item.consentimiento_estado === 'COMPLETO'
-                                                    "
-                                                    class="badge badge-success"
-                                                >
-                                                    Consentimiento firmado
-                                                </small>
+                                                        "
+                                                        class="badge badge-warning text-white"
+                                                    >
+                                                        Firma médico pendiente
+                                                    </small>
+                                                    <small
+                                                        v-else-if="
+                                                            prod.consentimiento_estado ===
+                                                            'COMPLETO'
+                                                        "
+                                                        class="badge badge-success"
+                                                    >
+                                                        Consentimiento firmado
+                                                    </small>
+                                                </div>
                                             </div>
                                         </td>
 
@@ -318,7 +382,29 @@
                                             class="text-center align-middle font-weight-bold"
                                             style="font-size: 13px"
                                         >
-                                            {{ formatearCantidad(item.Cantidad) }}
+                                            <template v-if="productosDeAtencion(item).length > 1">
+                                                <span>{{ productosDeAtencion(item).length }}</span>
+                                                <small
+                                                    class="d-block text-muted font-weight-normal"
+                                                    style="font-size: 10.5px"
+                                                >
+                                                    ({{
+                                                        formatearCantidad(
+                                                            item.cantidad_total ??
+                                                                productosDeAtencion(item).length
+                                                        )
+                                                    }}
+                                                    u.)
+                                                </small>
+                                            </template>
+                                            <template v-else>
+                                                {{
+                                                    formatearCantidad(
+                                                        productosDeAtencion(item)[0]?.Cantidad ??
+                                                            item.Cantidad
+                                                    )
+                                                }}
+                                            </template>
                                         </td>
 
                                         <!-- 5. Aseguramiento / EPS + Contrato + Plan -->
@@ -402,36 +488,56 @@
                                         <!-- 7. Estado -->
                                         <td class="text-center align-middle">
                                             <span
+                                                class="badge badge-warning text-white"
+                                                v-if="item.estado_ecografia === 'PARCIAL'"
+                                            >
+                                                PARCIAL ({{ item.total_agendados || 0 }}/{{
+                                                    item.total_productos ||
+                                                    productosDeAtencion(item).length
+                                                }})
+                                            </span>
+                                            <span
                                                 class="badge badge-info"
-                                                v-if="item.estado_ecografia === 'EN PROCESO'"
+                                                v-else-if="item.estado_ecografia === 'EN PROCESO'"
                                                 >{{ item.estado_ecografia }}</span
                                             >
                                             <span
                                                 class="badge badge-success"
-                                                v-if="item.estado_ecografia === 'LEIDO'"
+                                                v-else-if="item.estado_ecografia === 'LEIDO'"
                                                 >{{ item.estado_ecografia }}</span
                                             >
                                             <span
                                                 class="badge badge-danger"
-                                                v-if="item.estado_ecografia === 'ANULADO'"
+                                                v-else-if="item.estado_ecografia === 'ANULADO'"
                                                 >{{ item.estado_ecografia }}</span
                                             >
+                                            <span
+                                                class="badge badge-secondary"
+                                                v-else-if="item.estado_ecografia === 'PENDIENTE'"
+                                                >PENDIENTE</span
+                                            >
                                             <div
-                                                v-if="
-                                                    item.orden_worklist &&
-                                                    item.orden_worklist.estado === 'PENDIENTE'
-                                                "
+                                                v-for="wlProd in pendientesWorklist(item)"
+                                                :key="`wl-badge-${wlProd.orden_worklist.id}`"
                                                 class="mt-1"
                                             >
                                                 <span
                                                     class="badge badge-primary"
-                                                    :title="`En lista de trabajo (${item.orden_worklist.station_aet || 'Ecógrafo'}) - Acc: ${item.orden_worklist.accession_no}`"
+                                                    :title="`${wlProd.CodProducto || wlProd.NomProducto}: en lista de trabajo (${wlProd.orden_worklist.station_aet || 'Ecógrafo'}) - Acc: ${wlProd.orden_worklist.accession_no}`"
                                                 >
                                                     <i class="fa fa-television"></i>
                                                     {{
-                                                        item.orden_worklist.station_aet ||
+                                                        wlProd.orden_worklist.station_aet ||
                                                         "Worklist"
                                                     }}
+                                                    <template
+                                                        v-if="
+                                                            productosDeAtencion(item).length > 1 &&
+                                                            wlProd.CodProducto
+                                                        "
+                                                    >
+                                                        ({{ wlProd.CodProducto }})
+                                                    </template>
                                                 </span>
                                             </div>
                                         </td>
@@ -439,115 +545,141 @@
                                         <!-- 8. SAHI -->
                                         <td class="text-center align-middle">
                                             <template
-                                                v-if="sedeInterface && item.ecografia_producto_id"
+                                                v-if="
+                                                    sedeInterface &&
+                                                    productosAdmitidos(item).length > 0
+                                                "
                                             >
-                                                <span
-                                                    v-if="item.estado_envio_sahi"
-                                                    class="badge"
+                                                <div
+                                                    v-for="(prod, sIdx) in productosAdmitidos(item)"
+                                                    :key="`sahi-${prod.ecografia_producto_id}`"
                                                     :class="{
-                                                        'badge-success':
-                                                            item.estado_envio_sahi === 'ENVIADO',
-                                                        'badge-warning text-white':
-                                                            item.estado_envio_sahi === 'ENVIANDO' ||
-                                                            item.estado_envio_sahi === 'PENDIENTE',
-                                                        'badge-danger':
-                                                            item.estado_envio_sahi === 'ERROR',
-                                                        'badge-secondary': !item.estado_envio_sahi,
+                                                        'mt-1 pt-1 border-top': sIdx > 0,
                                                     }"
                                                 >
-                                                    {{ item.estado_envio_sahi }}
-                                                </span>
-                                                <span v-else class="text-muted">—</span>
-
-                                                <div class="mt-1">
-                                                    <button
-                                                        type="button"
-                                                        class="btn btn-info btn-xs mr-1"
-                                                        @click="consultarEstadoSahi(item)"
-                                                        :disabled="
-                                                            isConsultandoSahi[
-                                                                item.ecografia_producto_id
-                                                            ]
-                                                        "
-                                                        title="Consultar estado SAHI"
-                                                        aria-label="Consultar estado SAHI"
+                                                    <small
+                                                        v-if="productosAdmitidos(item).length > 1"
+                                                        class="d-block text-muted font-weight-bold"
+                                                        style="font-size: 10px"
+                                                        :title="prod.NomProducto"
                                                     >
-                                                        <i
-                                                            class="fa"
-                                                            :class="
+                                                        {{ prod.CodProducto || `#${sIdx + 1}` }}
+                                                    </small>
+                                                    <span
+                                                        v-if="prod.estado_envio_sahi"
+                                                        class="badge"
+                                                        :class="{
+                                                            'badge-success':
+                                                                prod.estado_envio_sahi ===
+                                                                'ENVIADO',
+                                                            'badge-warning text-white':
+                                                                prod.estado_envio_sahi ===
+                                                                    'ENVIANDO' ||
+                                                                prod.estado_envio_sahi ===
+                                                                    'PENDIENTE',
+                                                            'badge-danger':
+                                                                prod.estado_envio_sahi === 'ERROR',
+                                                            'badge-secondary':
+                                                                !prod.estado_envio_sahi,
+                                                        }"
+                                                    >
+                                                        {{ prod.estado_envio_sahi }}
+                                                    </span>
+                                                    <span v-else class="text-muted">—</span>
+
+                                                    <div class="mt-1">
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-info btn-xs mr-1"
+                                                            @click="consultarEstadoSahi(prod)"
+                                                            :disabled="
                                                                 isConsultandoSahi[
-                                                                    item.ecografia_producto_id
+                                                                    prod.ecografia_producto_id
                                                                 ]
-                                                                    ? 'fa-spinner fa-spin'
-                                                                    : 'fa-refresh'
                                                             "
-                                                        ></i>
-                                                    </button>
+                                                            :title="`Consultar estado SAHI (${prod.CodProducto || prod.NomProducto})`"
+                                                            :aria-label="`Consultar estado SAHI ${prod.CodProducto || prod.NomProducto}`"
+                                                        >
+                                                            <i
+                                                                class="fa"
+                                                                :class="
+                                                                    isConsultandoSahi[
+                                                                        prod.ecografia_producto_id
+                                                                    ]
+                                                                        ? 'fa-spinner fa-spin'
+                                                                        : 'fa-refresh'
+                                                                "
+                                                            ></i>
+                                                        </button>
 
-                                                    <button
-                                                        v-if="
-                                                            item.estado_envio_sahi === 'ERROR' ||
-                                                            item.estado_envio_sahi === 'ENVIADO' ||
-                                                            !item.estado_envio_sahi
-                                                        "
-                                                        type="button"
-                                                        class="btn btn-xs"
-                                                        :class="
-                                                            item.estado_envio_sahi === 'ENVIADO'
-                                                                ? 'btn-outline-success'
-                                                                : 'btn-warning'
-                                                        "
-                                                        @click="reenviarASahi(item)"
-                                                        :disabled="
-                                                            isEnviandoSahi[
-                                                                item.ecografia_producto_id
-                                                            ] ||
-                                                            item.estado_envio_sahi === 'ENVIANDO'
-                                                        "
-                                                        :title="
-                                                            item.estado_envio_sahi === 'ENVIADO'
-                                                                ? 'Forzar reenvío a SAHI'
-                                                                : 'Enviar / Reenviar a SAHI'
-                                                        "
-                                                        :aria-label="
-                                                            item.estado_envio_sahi === 'ENVIADO'
-                                                                ? 'Forzar reenvío a SAHI'
-                                                                : 'Enviar / Reenviar a SAHI'
-                                                        "
-                                                    >
-                                                        <i
-                                                            class="fa"
+                                                        <button
+                                                            v-if="
+                                                                prod.estado_envio_sahi ===
+                                                                    'ERROR' ||
+                                                                prod.estado_envio_sahi ===
+                                                                    'ENVIADO' ||
+                                                                !prod.estado_envio_sahi
+                                                            "
+                                                            type="button"
+                                                            class="btn btn-xs"
                                                             :class="
-                                                                isEnviandoSahi[
-                                                                    item.ecografia_producto_id
-                                                                ]
-                                                                    ? 'fa-spinner fa-spin'
-                                                                    : item.estado_envio_sahi ===
-                                                                        'ENVIADO'
-                                                                      ? 'fa-paper-plane'
-                                                                      : 'fa-repeat'
+                                                                prod.estado_envio_sahi === 'ENVIADO'
+                                                                    ? 'btn-outline-success'
+                                                                    : 'btn-warning'
                                                             "
-                                                        ></i>
-                                                    </button>
-                                                </div>
+                                                            @click="reenviarASahi(prod)"
+                                                            :disabled="
+                                                                isEnviandoSahi[
+                                                                    prod.ecografia_producto_id
+                                                                ] ||
+                                                                prod.estado_envio_sahi ===
+                                                                    'ENVIANDO'
+                                                            "
+                                                            :title="
+                                                                prod.estado_envio_sahi === 'ENVIADO'
+                                                                    ? `Forzar reenvío a SAHI (${prod.CodProducto || prod.NomProducto})`
+                                                                    : `Enviar / Reenviar a SAHI (${prod.CodProducto || prod.NomProducto})`
+                                                            "
+                                                            :aria-label="
+                                                                prod.estado_envio_sahi === 'ENVIADO'
+                                                                    ? 'Forzar reenvío a SAHI'
+                                                                    : 'Enviar / Reenviar a SAHI'
+                                                            "
+                                                        >
+                                                            <i
+                                                                class="fa"
+                                                                :class="
+                                                                    isEnviandoSahi[
+                                                                        prod.ecografia_producto_id
+                                                                    ]
+                                                                        ? 'fa-spinner fa-spin'
+                                                                        : prod.estado_envio_sahi ===
+                                                                            'ENVIADO'
+                                                                          ? 'fa-paper-plane'
+                                                                          : 'fa-repeat'
+                                                                "
+                                                            ></i>
+                                                        </button>
+                                                    </div>
 
-                                                <small
-                                                    v-if="
-                                                        item.estado_envio_sahi === 'ERROR' &&
-                                                        item.error_envio_sahi
-                                                    "
-                                                    class="text-danger d-block mt-1"
-                                                    style="
-                                                        font-size: 10px;
-                                                        max-width: 90px;
-                                                        overflow: hidden;
-                                                        text-overflow: ellipsis;
-                                                        white-space: nowrap;
-                                                    "
-                                                    :title="item.error_envio_sahi"
-                                                >
-                                                    {{ item.error_envio_sahi }}
-                                                </small>
+                                                    <small
+                                                        v-if="
+                                                            prod.estado_envio_sahi === 'ERROR' &&
+                                                            prod.error_envio_sahi
+                                                        "
+                                                        class="text-danger d-block mt-1"
+                                                        style="
+                                                            font-size: 10px;
+                                                            max-width: 90px;
+                                                            overflow: hidden;
+                                                            text-overflow: ellipsis;
+                                                            white-space: nowrap;
+                                                        "
+                                                        :title="prod.error_envio_sahi"
+                                                    >
+                                                        {{ prod.error_envio_sahi }}
+                                                    </small>
+                                                </div>
                                             </template>
                                             <template v-else>
                                                 <span class="text-muted">—</span>
@@ -557,31 +689,30 @@
                                         <!-- 9. Acciones -->
                                         <td class="text-center align-middle text-nowrap">
                                             <button
-                                                v-if="
-                                                    item.orden_worklist &&
-                                                    item.orden_worklist.estado === 'PENDIENTE'
-                                                "
+                                                v-for="wlProd in pendientesWorklist(item)"
+                                                :key="`wl-retirar-${wlProd.orden_worklist.id}`"
                                                 type="button"
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm mr-1"
-                                                @click="retirarDeWorklist(item)"
-                                                :title="`Retirar de Worklist (${item.orden_worklist.station_aet || 'Ecógrafo'})`"
-                                                :aria-label="`Retirar orden ${item.orden_worklist.accession_no} de la Worklist`"
+                                                @click="retirarDeWorklist(wlProd)"
+                                                :title="`Retirar ${wlProd.CodProducto || ''} de Worklist (${wlProd.orden_worklist.station_aet || 'Ecógrafo'})`"
+                                                :aria-label="`Retirar orden ${wlProd.orden_worklist.accession_no} de la Worklist`"
                                             >
                                                 <i class="fa fa-times"></i>
                                             </button>
 
                                             <button
+                                                v-for="ecoAnular in ecografiasAnulables(item)"
+                                                :key="`anular-${ecoAnular.id}`"
                                                 type="button"
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm mr-1"
                                                 @click="
                                                     actualizar = false;
-                                                    registroParaAnular(item);
+                                                    registroParaAnular(ecoAnular);
                                                 "
-                                                title="Anular agenda"
+                                                :title="`Anular agenda #${ecoAnular.id}`"
                                                 alt="default"
                                                 data-toggle="modal"
                                                 data-target="#responsive-modal"
-                                                v-if="item.estado_ecografia === 'EN PROCESO'"
                                                 aria-label="Anular agenda"
                                             >
                                                 <i class="fa fa-trash"></i>
@@ -601,24 +732,19 @@
                                             </button>
 
                                             <button
-                                                v-if="item.id || item.ecografia_id"
+                                                v-for="ecoImp in ecografiasImprimibles(item)"
+                                                :key="`imp-${ecoImp.id}`"
                                                 type="button"
                                                 class="btn waves-effect waves-light btn-rounded btn-outline-info btn-sm mr-1"
-                                                @click="imprimirReporte(item)"
-                                                title="Imprimir reporte de lectura"
+                                                @click="imprimirReporte(ecoImp, item)"
+                                                :title="`Imprimir reporte de lectura (#${ecoImp.id})`"
                                                 aria-label="Imprimir reporte de lectura"
-                                                :disabled="
-                                                    isImprimiendoReporte[
-                                                        item.id || item.ecografia_id
-                                                    ]
-                                                "
+                                                :disabled="isImprimiendoReporte[ecoImp.id]"
                                             >
                                                 <i
                                                     class="fa"
                                                     :class="
-                                                        isImprimiendoReporte[
-                                                            item.id || item.ecografia_id
-                                                        ]
+                                                        isImprimiendoReporte[ecoImp.id]
                                                             ? 'fa-spinner fa-spin'
                                                             : 'fa-print'
                                                     "
@@ -626,22 +752,14 @@
                                             </button>
 
                                             <button
-                                                v-if="
-                                                    can(
-                                                        'ecografias.consentimientos.capturar_firma'
-                                                    ) &&
-                                                    item.tiene_plantilla_consentimiento &&
-                                                    item.ecografia_producto_id &&
-                                                    (!item.consentimiento_estado ||
-                                                        item.consentimiento_estado ===
-                                                            'PENDIENTE_PACIENTE')
-                                                "
+                                                v-for="consProd in consentimientosPendientes(item)"
+                                                :key="`cons-${consProd.ecografia_producto_id}`"
                                                 type="button"
-                                                class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm"
-                                                title="Capturar firma (paciente/acompañante)"
+                                                class="btn waves-effect waves-light btn-rounded btn-outline-success btn-sm mr-1"
+                                                :title="`Capturar firma (${consProd.CodProducto || consProd.NomProducto})`"
                                                 data-toggle="modal"
                                                 data-target="#modal-consentimiento"
-                                                @click="abrirModalConsentimiento(item)"
+                                                @click="abrirModalConsentimiento(consProd, item)"
                                                 aria-label="Capturar firma (paciente/acompañante)"
                                             >
                                                 <i class="fa fa-pencil"></i>
@@ -1059,8 +1177,36 @@
 
                                     <h5 class="card-title text-info">
                                         <i class="fa fa-product-hunt"></i> Productos
+                                        <span
+                                            v-if="registro.productosAgenda.length > 0"
+                                            class="badge badge-info ml-2"
+                                        >
+                                            {{ productosSeleccionadosCount }} /
+                                            {{ registro.productosAgenda.length }} seleccionados
+                                        </span>
                                     </h5>
                                     <hr />
+                                    <div
+                                        v-if="todosProductosAgendadosDrawer"
+                                        class="alert alert-warning py-2 px-3 mb-2"
+                                        style="font-size: 12px"
+                                    >
+                                        <i class="fa fa-exclamation-triangle mr-1"></i>
+                                        Todos los productos de esta atención ya fueron agendados
+                                        previamente. Si desea generar una nueva orden adicional,
+                                        marque el procedimiento deseado o agregue otro desde el
+                                        selector.
+                                    </div>
+                                    <div
+                                        v-else-if="tieneProductosMixtosDrawer"
+                                        class="alert alert-info py-2 px-3 mb-2"
+                                        style="font-size: 12px"
+                                    >
+                                        <i class="fa fa-info-circle mr-1"></i>
+                                        Esta atención tiene productos ya agendados y productos
+                                        pendientes. Por defecto solo se seleccionan los pendientes
+                                        para agendar.
+                                    </div>
                                     <div class="row">
                                         <div class="col-md-12 table-responsive">
                                             <table
@@ -1069,21 +1215,87 @@
                                             >
                                                 <thead>
                                                     <tr>
+                                                        <th
+                                                            style="width: 45px"
+                                                            class="text-center"
+                                                            title="Seleccionar productos a agendar"
+                                                        >
+                                                            Sel.
+                                                        </th>
                                                         <th>Código</th>
                                                         <th>Producto</th>
-                                                        <th style="width: 120px">Cantidad</th>
-                                                        <th style="width: 160px">Valor</th>
+                                                        <th style="width: 110px">Estado</th>
+                                                        <th style="width: 100px">Cantidad</th>
+                                                        <th style="width: 150px">Valor</th>
                                                         <th style="width: 50px">Acción</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     <tr
-                                                        v-for="item in registro.productosAgenda"
-                                                        :key="item.id"
+                                                        v-for="(
+                                                            item, pIdx
+                                                        ) in registro.productosAgenda"
+                                                        :key="
+                                                            item._uid ||
+                                                            item.ecografia_producto_id ||
+                                                            item.IdProducto ||
+                                                            item.id ||
+                                                            pIdx
+                                                        "
                                                     >
-                                                        <td>{{ item.CodLegal }}</td>
-                                                        <td>{{ item.NomProducto }}</td>
-                                                        <td>
+                                                        <td class="text-center align-middle">
+                                                            <input
+                                                                type="checkbox"
+                                                                v-model="item.seleccionado"
+                                                                :aria-label="`Seleccionar ${item.NomProducto}`"
+                                                            />
+                                                        </td>
+                                                        <td class="align-middle">
+                                                            {{ item.CodLegal || item.CodProducto }}
+                                                        </td>
+                                                        <td class="align-middle">
+                                                            {{ item.NomProducto }}
+                                                        </td>
+                                                        <td class="align-middle text-center">
+                                                            <span
+                                                                v-if="item.ya_agendado"
+                                                                class="badge"
+                                                                :class="
+                                                                    item.estado_ecografia ===
+                                                                    'LEIDO'
+                                                                        ? 'badge-success'
+                                                                        : 'badge-info'
+                                                                "
+                                                                :title="
+                                                                    item.ecografia_id
+                                                                        ? `Ecografía #${item.ecografia_id}`
+                                                                        : ''
+                                                                "
+                                                            >
+                                                                {{
+                                                                    item.estado_ecografia ===
+                                                                    "LEIDO"
+                                                                        ? "Leído"
+                                                                        : "Agendado"
+                                                                }}
+                                                            </span>
+                                                            <span
+                                                                v-else-if="
+                                                                    item.estado_ecografia ===
+                                                                    'ANULADO'
+                                                                "
+                                                                class="badge badge-danger"
+                                                            >
+                                                                Anulado
+                                                            </span>
+                                                            <span
+                                                                v-else
+                                                                class="badge badge-secondary"
+                                                            >
+                                                                Pendiente
+                                                            </span>
+                                                        </td>
+                                                        <td class="align-middle">
                                                             <input
                                                                 type="number"
                                                                 class="form-control form-control-sm text-right"
@@ -1094,7 +1306,7 @@
                                                                 aria-label="Cantidad del producto"
                                                             />
                                                         </td>
-                                                        <td>
+                                                        <td class="align-middle">
                                                             <div class="input-group input-group-sm">
                                                                 <div class="input-group-prepend">
                                                                     <span class="input-group-text"
@@ -1132,14 +1344,14 @@
                                                                 }}
                                                             </small>
                                                         </td>
-                                                        <td class="text-nowrap text-center">
+                                                        <td
+                                                            class="text-nowrap text-center align-middle"
+                                                        >
                                                             <button
                                                                 type="button"
                                                                 class="btn waves-effect waves-light btn-rounded btn-outline-danger btn-sm"
                                                                 @click="
-                                                                    quitarProductoAgenda(
-                                                                        item.CodLegal
-                                                                    )
+                                                                    quitarProductoAgenda(item._uid)
                                                                 "
                                                                 aria-label="Quitar producto"
                                                             >
@@ -1706,6 +1918,157 @@ const esParticular = computed(() => {
     return tipoRecaudoActual.value?.codigo === "PARTICULAR";
 });
 
+let productUidCounter = 0;
+
+/**
+ * Genera un identificador interno único para cada fila en la tabla de productos del drawer.
+ *
+ * @returns {string} Identificador único temporal en cliente.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function generarProductoUid() {
+    productUidCounter += 1;
+    return `eco-prod-${Date.now()}-${productUidCounter}`;
+}
+
+/**
+ * Retorna la lista normalizada de productos pertenecientes a una atención agrupada.
+ *
+ * @param {Object} atencion Registro de atención del listado principal.
+ * @returns {Array<Object>} Arreglo de productos de la atención.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function productosDeAtencion(atencion) {
+    if (Array.isArray(atencion?.productos) && atencion.productos.length > 0) {
+        return atencion.productos;
+    }
+    return atencion ? [atencion] : [];
+}
+
+/**
+ * Calcula el valor total consolidado de todos los productos de una atención.
+ *
+ * @param {Object} atencion Registro de atención agrupado.
+ * @returns {number} Valor total sumado de los procedimientos.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function calcularValorAtencion(atencion) {
+    return productosDeAtencion(atencion).reduce((acc, p) => acc + calcularValorTotal(p), 0);
+}
+
+/**
+ * Retorna los productos admitidos (agendados activamente) dentro de una atención.
+ *
+ * @param {Object} atencion Registro de atención agrupado.
+ * @returns {Array<Object>} Productos con ecografia_producto_id activo.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function productosAdmitidos(atencion) {
+    return productosDeAtencion(atencion).filter(
+        (p) => Boolean(p.ecografia_producto_id) && p.ya_agendado !== false
+    );
+}
+
+/**
+ * Retorna los productos de una atención que tienen orden Worklist en estado PENDIENTE.
+ *
+ * @param {Object} atencion Registro de atención agrupado.
+ * @returns {Array<Object>} Productos con orden Worklist pendiente.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function pendientesWorklist(atencion) {
+    return productosDeAtencion(atencion).filter(
+        (p) => p.orden_worklist && p.orden_worklist.estado === "PENDIENTE"
+    );
+}
+
+/**
+ * Retorna las cabeceras de ecografía únicas en estado EN PROCESO que pueden anularse en la atención.
+ *
+ * @param {Object} atencion Registro de atención agrupado.
+ * @returns {Array<Object>} Arreglo de objetos con id y atencion_id para anulación.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function ecografiasAnulables(atencion) {
+    const mapa = new Map();
+    productosAdmitidos(atencion).forEach((p) => {
+        const ecoId = p.ecografia_id || p.id;
+        if (ecoId && p.estado_ecografia === "EN PROCESO" && !mapa.has(ecoId)) {
+            mapa.set(ecoId, {
+                id: ecoId,
+                ecografia_id: ecoId,
+                atencion_id: atencion.IdAtencion || atencion.atencion_id || "",
+            });
+        }
+    });
+    return Array.from(mapa.values());
+}
+
+/**
+ * Retorna las ecografías únicas de una atención que permiten generar reporte PDF.
+ *
+ * @param {Object} atencion Registro de atención agrupado.
+ * @returns {Array<Object>} Primer producto representativo por cada ecografia_id único.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function ecografiasImprimibles(atencion) {
+    const mapa = new Map();
+    productosAdmitidos(atencion).forEach((p) => {
+        const ecoId = p.ecografia_id || p.id;
+        if (ecoId && !mapa.has(ecoId)) {
+            mapa.set(ecoId, { ...p, id: ecoId, ecografia_id: ecoId });
+        }
+    });
+    return Array.from(mapa.values());
+}
+
+/**
+ * Retorna los productos de la atención que requieren captura de firma de consentimiento del paciente.
+ *
+ * @param {Object} atencion Registro de atención agrupado.
+ * @returns {Array<Object>} Productos elegibles para capturar firma de consentimiento.
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-07
+ */
+function consentimientosPendientes(atencion) {
+    if (!can("ecografias.consentimientos.capturar_firma")) return [];
+    return productosAdmitidos(atencion).filter(
+        (p) =>
+            p.tiene_plantilla_consentimiento &&
+            p.ecografia_producto_id &&
+            (!p.consentimiento_estado || p.consentimiento_estado === "PENDIENTE_PACIENTE")
+    );
+}
+
+const productosSeleccionadosCount = computed(() => {
+    return (registro.value.productosAgenda || []).filter((p) => p.seleccionado !== false).length;
+});
+
+const todosProductosAgendadosDrawer = computed(() => {
+    const lista = registro.value.productosAgenda || [];
+    return lista.length > 0 && lista.every((p) => Boolean(p.ya_agendado));
+});
+
+const tieneProductosMixtosDrawer = computed(() => {
+    const lista = registro.value.productosAgenda || [];
+    return lista.some((p) => Boolean(p.ya_agendado)) && lista.some((p) => !p.ya_agendado);
+});
+
 function onTipoRecaudoChange() {
     if (esCortesia.value) {
         // En cortesía, todo producto asignado tiene valor 0
@@ -1928,15 +2291,19 @@ async function listarAtenciones() {
 /**
  * Prepara y abre el modal de captura de firma de consentimiento para un registro.
  *
- * @param {Object} item Registro de atención seleccionado.
+ * @param {Object} item Producto de ecografía seleccionado.
+ * @param {Object|null} parentAtencion Atención padre agrupada (opcional).
  *
  * @returns {any}
  *
  * @author Jhon Javer Lozano Arce
  *
- * @date 2024-04-04
+ * @date 2026-12-07
  */
-function abrirModalConsentimiento(item) {
+function abrirModalConsentimiento(item, parentAtencion = null) {
+    if (parentAtencion && item && !item.NumDocumento) {
+        item.NumDocumento = parentAtencion.NumDocumento;
+    }
     consentimientoItem.value = item;
     consentimientoFirmanteTipo.value = "PACIENTE";
     acompanante.value = { cedula: "", nombres: "", email: "", direccion: "", telefono: "" };
@@ -2016,13 +2383,13 @@ async function refrescarConsentimientoItem() {
     }
 }
 /**
- * Guarda la admisión de la ecografía y sus productos vía API.
+ * Guarda la admisión de la ecografía y sus productos seleccionados vía API.
  *
  * @returns {Promise<void>}
  *
  * @author Jhon Javer Lozano Arce
  *
- * @date 2024-04-04
+ * @date 2026-12-07
  */
 async function guardarRegistro() {
     // Si no es particular ni cortesía, la atención previa de SAHI es obligatoria
@@ -2035,10 +2402,28 @@ async function guardarRegistro() {
         return;
     }
 
+    const productosSeleccionados = (registro.value.productosAgenda || []).filter(
+        (p) => p.seleccionado !== false
+    );
+
+    if (productosSeleccionados.length === 0) {
+        toastMessage({
+            heading: "¡Atención!",
+            text: "Debe seleccionar al menos un producto pendiente para agendar la ecografía.",
+            icon: "warning",
+        });
+        return;
+    }
+
     try {
         isGuardandoEcografia.value = true;
 
-        const ecografiaRes = await axios.post("/api/ecografias", registro.value);
+        const payload = {
+            ...registro.value,
+            productosAgenda: productosSeleccionados,
+        };
+
+        const ecografiaRes = await axios.post("/api/ecografias", payload);
 
         if (ecografiaRes.status === 200 || ecografiaRes.status === 201) {
             // Mostrar notificación de éxito
@@ -2054,7 +2439,7 @@ async function guardarRegistro() {
 
             // Desplegar modal para enviar a Worklist con los datos de la ecografía creada
             const ecoCreada = ecografiaRes.data?.data;
-            prepararModalWorklist(ecoCreada, registro.value);
+            prepararModalWorklist(ecoCreada, payload);
             limpiarFormulario();
         } else {
             toastMessage({
@@ -2082,53 +2467,57 @@ async function guardarRegistro() {
  * Genera e imprime el reporte PDF de la ecografía si ya se encuentra leída o agendada con lectura.
  *
  * @param {Object} item Registro de la ecografía producto seleccionado.
+ * @param {Object|null} parentAtencion Registro de atención agrupado padre (opcional).
  * @returns {Promise<void>}
  *
  * @author Jhon Javer Lozano Arce
- * @date 2026-11-30
+ * @date 2026-12-07
  */
-async function imprimirReporte(item) {
-    const ecoId = item?.id || item?.ecografia_id;
+async function imprimirReporte(item, parentAtencion = null) {
+    const mergedItem = parentAtencion ? { ...parentAtencion, ...item } : item;
+    const ecoId = mergedItem?.id || mergedItem?.ecografia_id;
     if (!ecoId) return;
     try {
         isImprimiendoReporte.value[ecoId] = true;
         const nombrePaciente =
-            `${item.paciente?.nombres || item.PrimerNombre || ""} ${item.paciente?.seg_nom || item.SegundoNombre || ""} ${item.paciente?.pri_ape || item.PrimerApellido || ""} ${item.paciente?.seg_ape || item.SegundoApellido || ""}`.trim();
+            `${mergedItem.paciente?.nombres || mergedItem.PrimerNombre || ""} ${mergedItem.paciente?.seg_nom || mergedItem.SegundoNombre || ""} ${mergedItem.paciente?.pri_ape || mergedItem.PrimerApellido || ""} ${mergedItem.paciente?.seg_ape || mergedItem.SegundoApellido || ""}`.trim();
 
         const payload = {
             sede_id:
-                item.sede_id ||
+                mergedItem.sede_id ||
                 busqueda.value.sede_id ||
                 sessionStorage.getItem("ST-sede") ||
                 localStorage.getItem("ST-sede"),
-            medico_id: item.medico_id || item.medico?.id || null,
-            num_docu: String(item.paciente?.num_docu || item.NumDocumento || ""),
+            medico_id: mergedItem.medico_id || mergedItem.medico?.id || null,
+            num_docu: String(mergedItem.paciente?.num_docu || mergedItem.NumDocumento || ""),
             nom_pacien: nombrePaciente || "Paciente",
-            tipo_estudio: item.tipo_estudio || "ECOGRAFIA",
-            lectura: item.lectura || "",
-            opinion: item.opinion || "",
+            tipo_estudio: mergedItem.tipo_estudio || "ECOGRAFIA",
+            lectura: mergedItem.lectura || "",
+            opinion: mergedItem.opinion || "",
             fec_estudio:
-                item.fechor_lectura ||
-                item.created_at ||
-                item.fec_cita_sahi ||
-                item.FecIngreso ||
+                mergedItem.fechor_lectura ||
+                mergedItem.created_at ||
+                mergedItem.fec_cita_sahi ||
+                mergedItem.FecIngreso ||
                 null,
-            fechor_lectura: item.fechor_lectura || null,
-            cod_cups: item.cod_cups || item.CodProducto || item.CodLegal || "",
-            nom_produc: item.nom_produc || item.NomProducto || "",
-            nom_sede: item.nom_sede || "",
-            fec_naci: item.paciente?.fec_naci || item.FecNacimiento || null,
-            sexo: item.paciente?.sexo || (item.IdSexo == 1 ? "M" : item.IdSexo == 2 ? "F" : ""),
-            edad: String(item.paciente?.edad || item.edad || ""),
-            dir: item.paciente?.direccion || item.DirCasa || "",
-            tel: item.paciente?.tel || item.TelCasa || "",
-            cel: item.paciente?.cel || item.TelCelular || item.TelCasa || "",
-            atencion: String(item.atencion_id || item.IdAtencion || ""),
-            admin_salud: item.admin_salud?.nom_admin_salud || item.NomTercero || "",
-            contrato: item.contrato || item.DesContrato || "",
-            ubicacion: item.ubicacion || item.NomUbicacion || "",
-            cama: item.cama || item.Cama || "",
-            quien_ordena: item.quien_ordena || item.quien_ordeno || "",
+            fechor_lectura: mergedItem.fechor_lectura || null,
+            cod_cups: mergedItem.cod_cups || mergedItem.CodProducto || mergedItem.CodLegal || "",
+            nom_produc: mergedItem.nom_produc || mergedItem.NomProducto || "",
+            nom_sede: mergedItem.nom_sede || "",
+            fec_naci: mergedItem.paciente?.fec_naci || mergedItem.FecNacimiento || null,
+            sexo:
+                mergedItem.paciente?.sexo ||
+                (mergedItem.IdSexo == 1 ? "M" : mergedItem.IdSexo == 2 ? "F" : ""),
+            edad: String(mergedItem.paciente?.edad || mergedItem.edad || ""),
+            dir: mergedItem.paciente?.direccion || mergedItem.DirCasa || "",
+            tel: mergedItem.paciente?.tel || mergedItem.TelCasa || "",
+            cel: mergedItem.paciente?.cel || mergedItem.TelCelular || mergedItem.TelCasa || "",
+            atencion: String(mergedItem.atencion_id || mergedItem.IdAtencion || ""),
+            admin_salud: mergedItem.admin_salud?.nom_admin_salud || mergedItem.NomTercero || "",
+            contrato: mergedItem.contrato || mergedItem.DesContrato || "",
+            ubicacion: mergedItem.ubicacion || mergedItem.NomUbicacion || "",
+            cama: mergedItem.cama || mergedItem.Cama || "",
+            quien_ordena: mergedItem.quien_ordena || mergedItem.quien_ordeno || "",
         };
 
         const res = await axios.post(`/api/ecografia-generar-reporte/${ecoId}`, payload);
@@ -2686,13 +3075,21 @@ function onProductoSelect(value) {
             return String(p.id) === String(selectedId);
         });
         if (prod) {
-            const yaExiste = registro.value.productosAgenda.some(
-                (p) => (p.IdProducto || p.id) == prod.id
-            );
-            if (!yaExiste) {
+            const yaExistePendiente = registro.value.productosAgenda.some((p) => {
+                if (p.ya_agendado) return false;
+                const mismoConfig =
+                    p.config_producto_id != null &&
+                    String(p.config_producto_id) === String(prod.id);
+                const mismoCups =
+                    prod.cod_cups && (p.CodProducto || p.CodLegal || p.cod_cups) === prod.cod_cups;
+                return mismoConfig || Boolean(mismoCups);
+            });
+            if (!yaExistePendiente) {
                 registro.value.productosAgenda.push({
+                    _uid: generarProductoUid(),
                     id: prod.id,
                     IdProducto: prod.id,
+                    config_producto_id: prod.id,
                     CodLegal: prod.cod_cups,
                     CodProducto: prod.cod_cups,
                     cod_cups: prod.cod_cups,
@@ -2700,6 +3097,8 @@ function onProductoSelect(value) {
                     nom_produc: prod.nom_produc,
                     Cantidad: 1,
                     ValProduc: esCortesia.value ? 0 : prod.val_produc,
+                    ya_agendado: false,
+                    seleccionado: true,
                 });
             }
 
@@ -2757,21 +3156,27 @@ async function abrirModal() {
 }
 
 /**
- * Carga los datos de la atención seleccionada en el formulario de admisión.
+ * Carga los datos de la atención seleccionada y todos sus productos asociados en el drawer de admisión.
  *
- * @param {Object} data Datos de la atención a mostrar en el formulario.
+ * Flujo del proceso:
+ * 1. Carga la información demográfica, contractual y de ubicación de la atención consolidada.
+ * 2. Extrae todos los productos de `data.productos` (con fallback a objeto único) preservando estado de agendamiento.
+ * 3. Selecciona automáticamente los productos pendientes y desmarca por defecto los ya agendados para evitar duplicados.
+ *
+ * @param {Object} data Datos consolidados de la atención seleccionada.
  *
  * @returns {any}
  *
  * @author Jhon Javer Lozano Arce
  *
- * @date 2024-04-04
+ * @date 2026-12-07
  */
 function mostrarRegistro(data = {}) {
-    tituloModal.value = `Admisionar al paciente: ${data.PrimerNombre} ${data.SegundoNombre}`;
+    tituloModal.value =
+        `Admisionar al paciente: ${data.PrimerNombre || ""} ${data.SegundoNombre || ""}`.trim();
 
     registro.value.tipo_recaudo_id = 1;
-    registro.value.paciente_id = data.paciente_id;
+    registro.value.paciente_id = data.paciente_id || "";
     registro.value.num_docu = data.NumDocumento;
     registro.value.nombres = data.PrimerNombre;
     registro.value.seg_nom = data.SegundoNombre;
@@ -2802,16 +3207,24 @@ function mostrarRegistro(data = {}) {
     registro.value.ubicacion = data.NomUbicacion || data.ubicacion || "";
     registro.value.cama = data.Cama || data.cama || "";
 
-    const cantNormalizada = Math.round(parsearNumero(data.Cantidad)) || 1;
-    const valUnitario = Math.round(parsearNumero(data.ValProduc));
+    const productosFuente =
+        Array.isArray(data.productos) && data.productos.length > 0 ? data.productos : [data];
 
-    registro.value.productosAgenda = [
-        {
-            ...data,
+    registro.value.productosAgenda = productosFuente.map((prod) => {
+        const cantNormalizada = Math.round(parsearNumero(prod.Cantidad)) || 1;
+        const valUnitario = Math.round(parsearNumero(prod.ValProduc));
+        const yaAgendado = Boolean(prod.ya_agendado);
+
+        return {
+            ...prod,
+            _uid: generarProductoUid(),
             Cantidad: cantNormalizada,
             ValProduc: valUnitario,
-        },
-    ];
+            ya_agendado: yaAgendado,
+            seleccionado: !yaAgendado,
+        };
+    });
+
     // Homologar tipo de documento
     const codigo = data.CodTipoDoc;
     const tipoHomologado = tipoDocumentoOptions.value.find((t) => t.codigo === codigo);
@@ -2987,19 +3400,19 @@ function limpiarFormulario() {
     registro.value.productosAgenda = [];
 }
 /**
- * Elimina un producto de la agenda de la ecografía por su código legal.
+ * Elimina un producto de la agenda de la ecografía por su identificador único de fila o código legal.
  *
- * @param {string} codProduc Código legal del producto a quitar.
+ * @param {string} rowIdentifier Identificador único de la fila (`_uid`) o código legal del producto.
  *
  * @returns {any}
  *
  * @author Jhon Javer Lozano Arce
  *
- * @date 2024-04-04
+ * @date 2026-12-07
  */
-function quitarProductoAgenda(codProduc) {
-    registro.value.productosAgenda = registro.value.productosAgenda.filter(
-        (x) => x.CodLegal !== codProduc
+function quitarProductoAgenda(rowIdentifier) {
+    registro.value.productosAgenda = registro.value.productosAgenda.filter((x) =>
+        x._uid ? x._uid !== rowIdentifier : x.CodLegal !== rowIdentifier
     );
 }
 
