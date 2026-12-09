@@ -764,7 +764,7 @@
 
         <!-- sample modal content -->
         <div
-            v-if="modalReporteVisible"
+            v-show="modalReporteVisible"
             class="modal fade show bs-example-modal-lg-impri-repor"
             tabindex="-1"
             role="dialog"

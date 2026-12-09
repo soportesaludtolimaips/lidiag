@@ -352,6 +352,15 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
   - **Verificaciones:**
     * Sintaxis PHP 8.4 (`-l`) y prueba unitaria funcional (`test_config_productos.php`) exitosa con 5/5 casos aprobados (incluyendo filtrado por `modulo_id = 1` y fallback 404).
     * ESLint verificado con 0 errores y compilación Vite (`npm run build`) exitosa en 1.52s.
+- [x] **2026-12-09 — Corrección de DOMException `insertBefore` al Imprimir Reporte en Lectura de Ecografías:**
+  - **Diagnóstico y Causa Raíz:**
+    * Al hacer clic en "Generar e imprimir reporte PDF" en [`lecturaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/lecturaComponent.vue), Vue 3 lanzaba `DOMException: Failed to execute 'insertBefore' on 'Node'` y `TypeError: Cannot read properties of null (reading 'Symbol(_vei)')`.
+    * El modal de visualización del PDF (`modalReporteVisible`) usaba `v-if="modalReporteVisible"` en el mismo árbol del componente donde DataTables/jQuery manipulan nodos del DOM, provocando que el nodo ancla de inserción de Vue no coincidiera al montar el modal de forma asíncrona.
+  - **Solución Implementada:**
+    * En [`lecturaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/lecturaComponent.vue#L766-L768), se reemplazó `v-if="modalReporteVisible"` por `v-show="modalReporteVisible"` en el modal del reporte PDF, manteniendo el `v-if="urlReportePdf"` únicamente en el `<iframe>` interno.
+  - **Verificaciones:**
+    * `npx eslint resources/js/components/modulos/ecografias/lecturaComponent.vue` pasó sin errores.
+    * `npm run build` compiló exitosamente.
 - [x] **2026-11-30 — Corrección de Columna en Eliminación de Esquemas de Ecografía en SAHI (Error 42S22):**
   - **Diagnóstico y Causa Raíz:**
     * Al intentar eliminar una ecografía enviada a SAHI desde el módulo de Ecografías Admisionadas, SQL Server arrojaba el error:
