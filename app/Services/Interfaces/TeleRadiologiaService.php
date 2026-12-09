@@ -228,11 +228,11 @@ class TeleRadiologiaService extends BaseService
 
                 $estudioProducto->update($updateAdendum);
 
-                Log::info('TeleRadiologiaService::recibirLectura - Adendum procesado:', [
+                /* Log::info('TeleRadiologiaService::recibirLectura - Adendum procesado:', [
                     'estudio_id' => $estudio->id,
                     'adendum_id' => $adendum->id,
                     'lectura_length' => strlen((string) $lecturaAdendum),
-                ]);
+                ]); */
 
                 return $this->success([
                     'estudio_id' => $estudio->id,
