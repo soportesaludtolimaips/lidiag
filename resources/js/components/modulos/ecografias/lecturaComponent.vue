@@ -1386,7 +1386,7 @@ function safeDestroyDataTable(selector = "#tablaEcografiasLectura") {
     const $t = window.$(selector);
     if (!$t.length) return;
     if (window.$.fn.DataTable.isDataTable($t)) {
-        $t.DataTable().clear().destroy();
+        $t.DataTable().destroy();
     }
 }
 
@@ -1438,11 +1438,14 @@ async function listarPendiestePorLectura() {
 
             registros.value = res.data.data.ecografias;
 
-            safeInitDataTable(dt.value || "#tablaEcografiasLectura");
+            if (registros.value.length > 0) {
+                safeInitDataTable(dt.value || "#tablaEcografiasLectura");
+            }
 
             evaluarPendientesConsentimientosDiaAnterior();
         }
     } catch {
+        safeDestroyDataTable(dt.value || "#tablaEcografiasLectura");
         registros.value = [];
     } finally {
         isBuscandoPendientes.value = false;

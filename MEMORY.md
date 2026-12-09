@@ -358,6 +358,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * El modal de visualización del PDF (`modalReporteVisible`) usaba `v-if="modalReporteVisible"` en el mismo árbol del componente donde DataTables/jQuery manipulan nodos del DOM, provocando que el nodo ancla de inserción de Vue no coincidiera al montar el modal de forma asíncrona.
   - **Solución Implementada:**
     * En [`lecturaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/lecturaComponent.vue#L766-L768), se reemplazó `v-if="modalReporteVisible"` por `v-show="modalReporteVisible"` en el modal del reporte PDF, manteniendo el `v-if="urlReportePdf"` únicamente en el `<iframe>` interno.
+    * Adicionalmente, en `safeDestroyDataTable()` se eliminó `.clear()` de `$t.DataTable().clear().destroy()` dejando únicamente `$t.DataTable().destroy()`, ya que `.clear()` destruía los nodos `<tr>` del DOM real mientras Vue mantenía sus referencias en el Virtual DOM al recargar `listarPendiestePorLectura()` desde `generarReporte()`. Se protegió también el `catch` de `listarPendiestePorLectura()` y la inicialización condicional cuando `registros.value.length > 0`.
   - **Verificaciones:**
     * `npx eslint resources/js/components/modulos/ecografias/lecturaComponent.vue` pasó sin errores.
     * `npm run build` compiló exitosamente.
