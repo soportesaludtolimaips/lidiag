@@ -170,16 +170,6 @@ class PlantillaEcografiaService extends BaseService
 
         $outputPath = $outputDir.'/'.$nomArchivo.'.docx';
 
-        Log::debug('editWord generating DOCX from sede plantilla', [
-            'sede_id' => $sede->id,
-            'nom_sede' => $sede->nom_sede,
-            'plantilla_ecografia' => $plantillaArchivo,
-            'nomArchivo' => $nomArchivo,
-            'outputPath' => $outputPath,
-            'rawName' => $rawName,
-            'nombrePaciente' => $nombrePaciente,
-        ]);
-
         try {
             $this->fillTemplateWithHtml($templatePath, $data, $nombrePaciente, $outputPath);
         } catch (\Throwable $e) {
