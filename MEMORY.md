@@ -352,6 +352,14 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
   - **Verificaciones:**
     * Sintaxis PHP 8.4 (`-l`) y prueba unitaria funcional (`test_config_productos.php`) exitosa con 5/5 casos aprobados (incluyendo filtrado por `modulo_id = 1` y fallback 404).
     * ESLint verificado con 0 errores y compilación Vite (`npm run build`) exitosa en 1.52s.
+- [x] **2026-12-10 — Normalización de Campos Numéricos a String en Validación de Ecografías (Error 422 `tel`):**
+  - **Diagnóstico y Causa Raíz:**
+    * En `https://lidiag.com/ecografias.admisiones`, al enviar peticiones con `tel` (u otros campos de texto como `cel`, `num_docu`, `atencion_id`, `edad`) provenientes de SAHI o serializados como enteros JSON (ej. `6082482818`), Laravel devolvía `422`: `"El campo tel debe ser una cadena de texto."` debido a la regla estricta `string`.
+  - **Solución Implementada:**
+    * Directamente en cada `FormRequest` de ecografías ([`EcografiaStoreRequest`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/EcografiaStoreRequest.php), [`EcografiaGenerarReporteRequest`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/EcografiaGenerarReporteRequest.php), [`PlantillaEcografiaEditWordRequest`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/PlantillaEcografiaEditWordRequest.php), [`EnviarPortalEcografiaRequest`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/EnviarPortalEcografiaRequest.php) y [`NotificarEmailEcografiaRequest`](file:///c:/laragon/www/lidiag/app/Http/Requests/Ecografias/NotificarEmailEcografiaRequest.php)) se implementó `prepareForValidation()` para castear a `string` campos escalares numéricos (`num_docu`, `tel`, `cel`, `edad`, `atencion`, `atencion_id`, `cod_cups`, `cama`, `contrato`, `plan`), junto con `messages()` personalizados completos y `attributes()` legibles en español (`teléfono`, `celular`, `número de documento`, etc.).
+  - **Verificaciones:**
+    * `vendor\bin\pint.bat --test` pasó sin errores en los 5 FormRequests.
+    * Prueba unitaria temporal en PHP 8.4 validando que `tel => 6082482818` pasa la regla `nullable|string` tras `prepareForValidation()`.
 - [x] **2026-12-09 — Corrección de DOMException `insertBefore` al Imprimir Reporte en Lectura de Ecografías:**
   - **Diagnóstico y Causa Raíz:**
     * Al hacer clic en "Generar e imprimir reporte PDF" en [`lecturaComponent.vue`](file:///c:/laragon/www/lidiag/resources/js/components/modulos/ecografias/lecturaComponent.vue), Vue 3 lanzaba `DOMException: Failed to execute 'insertBefore' on 'Node'` y `TypeError: Cannot read properties of null (reading 'Symbol(_vei)')`.

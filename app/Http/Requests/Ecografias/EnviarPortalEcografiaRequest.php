@@ -19,6 +19,36 @@ class EnviarPortalEcografiaRequest extends FormRequest
     }
 
     /**
+     * Normaliza campos escalares numéricos a cadena de texto antes de validar.
+     *
+     * Flujo del proceso:
+     * 1. Recorre los campos de texto que pueden llegar como números desde SAHI o el frontend.
+     * 2. Los convierte a string y los fusiona en el request antes de ejecutar rules().
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-10
+     */
+    protected function prepareForValidation(): void
+    {
+        $fields = ["num_docu", "tel", "cel", "edad", "atencion", "cod_cups", "cama", "contrato"];
+        $updates = [];
+
+        foreach ($fields as $field) {
+            if ($this->has($field)) {
+                $val = $this->input($field);
+                if (is_int($val) || is_float($val)) {
+                    $updates[$field] = (string) $val;
+                }
+            }
+        }
+
+        if (! empty($updates)) {
+            $this->merge($updates);
+        }
+    }
+
+    /**
      * Reglas de validación para generar el PDF y enviarlo al portal de pacientes.
      *
      * @return array<string, string>
@@ -64,7 +94,7 @@ class EnviarPortalEcografiaRequest extends FormRequest
     }
 
     /**
-     * Mensajes de validación en español.
+     * Mensajes personalizados de validación en español.
      *
      * @return array<string, string>
      *
@@ -81,8 +111,48 @@ class EnviarPortalEcografiaRequest extends FormRequest
             "ecografia_id.exists" => "La ecografía indicada no existe.",
             "ecografia_producto_id.required" => "El producto de la ecografía es obligatorio.",
             "ecografia_producto_id.exists" => "El producto de la ecografía indicado no existe.",
+            "email_paciente.email" => "El correo electrónico del paciente no tiene un formato válido.",
             "num_docu.required" => "El número de documento del paciente es obligatorio.",
+            "num_docu.string" => "El número de documento del paciente debe ser una cadena de texto válida.",
             "nom_pacien.required" => "El nombre del paciente es obligatorio.",
+            "nom_pacien.string" => "El nombre del paciente debe ser una cadena de texto válida.",
+            "tel.string" => "El teléfono debe ser una cadena de texto válida.",
+            "tel.max" => "El teléfono no debe superar los 50 caracteres.",
+            "cel.string" => "El número de celular debe ser una cadena de texto válida.",
+            "cel.max" => "El número de celular no debe superar los 50 caracteres.",
+        ];
+    }
+
+    /**
+     * Nombres personalizados de atributos en español para mensajes de error.
+     *
+     * @return array<string, string>
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-10
+     */
+    public function attributes(): array
+    {
+        return [
+            "sede_id" => "sede",
+            "ecografia_id" => "ecografía",
+            "ecografia_producto_id" => "producto de la ecografía",
+            "medico_id" => "médico",
+            "email_paciente" => "correo electrónico del paciente",
+            "num_docu" => "número de documento",
+            "nom_pacien" => "nombre del paciente",
+            "tel" => "teléfono",
+            "cel" => "celular",
+            "dir" => "dirección",
+            "edad" => "edad",
+            "atencion" => "número de atención",
+            "admin_salud" => "administradora de salud",
+            "contrato" => "contrato",
+            "ubicacion" => "ubicación",
+            "cama" => "cama",
+            "quien_ordena" => "médico ordenante",
+            "cod_cups" => "código CUPS",
         ];
     }
 }
