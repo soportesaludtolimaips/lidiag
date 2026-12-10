@@ -2273,9 +2273,7 @@ onMounted(() => {
     registro.value.sede_id = sedeInicial;
     cargarCatalogosSede(sedeInicial);
 
-    if (sedeInicial) {
-        listarPendientes(false);
-    } else if (emitter) {
+    if (!sedeInicial && emitter) {
         emitter.emit("solicitarSedeActiva");
     }
 

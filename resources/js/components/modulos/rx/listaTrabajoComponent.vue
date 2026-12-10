@@ -1540,7 +1540,6 @@ async function onSedeCambiada(nuevaSede) {
 onMounted(async () => {
     await establecerSede();
     await Promise.all([cargarCatalogos(), cargarEquiposWorklist(sedeActual.value)]);
-    await listarAtenciones();
     if (emitter) {
         emitter.on("sedeSeleccionada", onSedeCambiada);
         emitter.on("sede-cambiada", onSedeCambiada);

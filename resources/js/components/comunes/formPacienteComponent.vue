@@ -4,6 +4,28 @@
         <h5 class="card-title text-info"><i class="fa fa-user"></i> Datos del Paciente</h5>
         <hr />
         <div class="row">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="control-label font-weight-bold" for="selTipoDoc"
+                        >Tipo de documento</label
+                    >
+                    <Select2
+                        id="selTipoDoc"
+                        ref="selTipoDoc"
+                        :value="registro.tipo_documento_id"
+                        :options="tipoDocumentoOptions"
+                        width="100%"
+                        :allow-clear="true"
+                        :label-fields="['codigo', 'tipo_documento']"
+                        :dropdown-parent-selector="dropdownParentSelector"
+                        @input="onTipoDocumentoSelect"
+                    />
+
+                    <span class="text-danger" v-if="errores.tipo_documento_id">
+                        {{ errores.tipo_documento_id[0] }}
+                    </span>
+                </div>
+            </div>
             <div class="col-md-4">
                 <div class="form-group">
                     <label class="control-label" for="num_docu">
@@ -169,8 +191,9 @@
 <script setup>
 /* eslint-disable vue/no-mutating-props */
 import axios from "axios";
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 
+import Select2 from "@/components/shared/Select2.vue";
 import { useFormValidation } from "@/composables/useFormValidation";
 import { toastMessage } from "@/helpers/alerts.js";
 import { normalizarFecha, calcularEdad } from "@/helpers/dateUtils.js";
@@ -188,6 +211,38 @@ const props = defineProps({
         type: Boolean,
         default: true,
     },
+    dropdownParentSelector: {
+        type: String,
+        default: "",
+    },
+});
+
+const selTipoDoc = ref(null);
+const tiposDocumentos = ref([]);
+
+const tipoDocumentoOptions = computed(() =>
+    tiposDocumentos.value.map((p) => ({
+        id: p.id,
+        codigo: p.codigo,
+        tipo_documento: p.tipo_documento,
+    }))
+);
+
+function onTipoDocumentoSelect(selectedId) {
+    props.registro.tipo_documento_id = selectedId || "";
+}
+
+async function cargarTiposDocumentos() {
+    try {
+        const res = await axios.get("/api/config-tipos-documentos/listar/activos");
+        tiposDocumentos.value = res.data?.data || res.data || [];
+    } catch {
+        tiposDocumentos.value = [];
+    }
+}
+
+onMounted(() => {
+    cargarTiposDocumentos();
 });
 
 const buscandoDocumento = ref(false);
