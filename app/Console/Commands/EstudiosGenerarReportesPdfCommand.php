@@ -150,6 +150,11 @@ class EstudiosGenerarReportesPdfCommand extends Command
             return self::SUCCESS;
         }
 
+        $backupDir = storage_path('app/reporte_lecturas_backups');
+        if (! is_dir($backupDir)) {
+            mkdir($backupDir, 0755, true);
+        }
+
         $bar = $this->output->createProgressBar($items->count());
         $bar->start();
 
@@ -201,6 +206,19 @@ class EstudiosGenerarReportesPdfCommand extends Command
             $res = $plantillaEstudioService->editWord($payload);
 
             if (! empty($res['success'])) {
+                $archivo = $res['data']['archivo'] ?? $res['data'] ?? null;
+                if (is_string($archivo) && $archivo !== '') {
+                    $origenPdf = storage_path('app/reporte_lecturas/'.$archivo);
+                    $origenDocx = storage_path('app/reporte_lecturas/'.str_replace('.pdf', '.docx', $archivo));
+                    $destinoPdf = $backupDir.DIRECTORY_SEPARATOR.$archivo;
+
+                    if (file_exists($origenPdf)) {
+                        @rename($origenPdf, $destinoPdf);
+                    }
+                    if (file_exists($origenDocx)) {
+                        @unlink($origenDocx);
+                    }
+                }
                 $generados++;
             } else {
                 $errores++;
