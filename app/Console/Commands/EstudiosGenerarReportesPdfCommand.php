@@ -111,7 +111,7 @@ class EstudiosGenerarReportesPdfCommand extends Command
             ])
             ->join('estudios', 'estudios.id', '=', 'estudios_productos.estudio_id')
             ->where('estudios.sede_id', $sede->id)
-            ->where('estudios_productos.estado', 1)
+            ->where('estudios_productos.activo', 1)
             ->whereNotNull('estudios_productos.lectura')
             ->where('estudios_productos.lectura', '!=', '')
             ->whereBetween($dateColumn, [$from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')])
