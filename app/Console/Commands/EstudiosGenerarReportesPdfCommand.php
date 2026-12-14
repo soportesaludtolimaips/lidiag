@@ -106,7 +106,6 @@ class EstudiosGenerarReportesPdfCommand extends Command
         $items = EstudioProducto::query()
             ->with([
                 'estudio.paciente',
-                'estudio.adminSalud',
                 'producto',
             ])
             ->join('estudios', 'estudios.id', '=', 'estudios_productos.estudio_id')
@@ -189,7 +188,7 @@ class EstudiosGenerarReportesPdfCommand extends Command
                 'num_docu' => $pac?->num_docu ?? '',
                 'sexo' => $pac?->sexo ?? '',
                 'edad' => $edad,
-                'eps' => $est?->adminSalud?->nom_admin_salud ?? '',
+                'eps' => $est?->eps ?? '',
                 'contrato' => $est?->contrato ?? '',
                 'plan' => $est?->plan ?? '',
                 'servicio' => $est?->servicio ?? '',
@@ -206,7 +205,10 @@ class EstudiosGenerarReportesPdfCommand extends Command
             $res = $plantillaEstudioService->editWord($payload);
 
             if (! empty($res['success'])) {
-                $archivo = $res['data']['archivo'] ?? $res['data'] ?? null;
+                $archivo = $res['data']['output_name']
+                    ?? $res['data']['plantilla']
+                    ?? $res['data']['archivo']
+                    ?? (is_string($res['data'] ?? null) ? $res['data'] : null);
                 if (is_string($archivo) && $archivo !== '') {
                     $origenPdf = storage_path('app/reporte_lecturas/'.$archivo);
                     $origenDocx = storage_path('app/reporte_lecturas/'.str_replace('.pdf', '.docx', $archivo));
