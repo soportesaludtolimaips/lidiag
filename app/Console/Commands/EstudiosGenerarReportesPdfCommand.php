@@ -134,7 +134,7 @@ class EstudiosGenerarReportesPdfCommand extends Command
                 return [
                     $ep->id,
                     $pac?->num_docu ?? 'N/A',
-                    trim(($pac?->nombres ?? '').' '.($pac?->pri_ape ?? '')),
+                    trim(($pac?->pri_nom ?? '').' '.($pac?->pri_ape ?? '')),
                     $ep->producto?->nom_produc ?? 'N/A',
                     $est?->fec_estudio ?? '',
                     $ep->fechor_trascrito ?? '',
@@ -174,7 +174,7 @@ class EstudiosGenerarReportesPdfCommand extends Command
             }
 
             $nombrePaciente = trim(implode(' ', array_filter([
-                $pac?->nombres ?? '',
+                $pac?->pri_nom ?? '',
                 $pac?->seg_nom ?? '',
                 $pac?->pri_ape ?? '',
                 $pac?->seg_ape ?? '',

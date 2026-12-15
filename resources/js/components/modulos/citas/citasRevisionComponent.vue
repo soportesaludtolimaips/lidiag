@@ -207,7 +207,7 @@
                                     >
                                         <td>{{ item.id }}</td>
                                         <td>{{ formatFecha(item.created_at) }}</td>
-                                        <td>{{ item.paciente?.nombres || "—" }}</td>
+                                        <td>{{ formatearNombrePaciente(item.paciente) }}</td>
                                         <td class="text-nowrap align-middle">
                                             <div
                                                 class="text-primary font-weight-bold"
@@ -353,7 +353,7 @@
                                 v-if="citaSeleccionada.paciente"
                                 class="text-primary font-weight-normal ml-2"
                             >
-                                — {{ citaSeleccionada.paciente?.nombres }}
+                                — {{ formatearNombrePaciente(citaSeleccionada.paciente) }}
                                 <span
                                     v-if="citaSeleccionada.paciente?.num_docu"
                                     class="font-weight-bold"
@@ -373,7 +373,8 @@
                     </div>
                     <div class="modal-body">
                         <div class="alert alert-info">
-                            <strong>Paciente:</strong> {{ citaSeleccionada.paciente?.nombres }}
+                            <strong>Paciente:</strong>
+                            {{ formatearNombrePaciente(citaSeleccionada.paciente) }}
                             <span
                                 v-if="citaSeleccionada.paciente?.num_docu"
                                 class="ml-2 font-weight-bold"
@@ -550,7 +551,7 @@
                                 v-if="citaSeleccionada.paciente"
                                 class="text-danger font-weight-normal ml-2"
                             >
-                                — {{ citaSeleccionada.paciente?.nombres }}
+                                — {{ formatearNombrePaciente(citaSeleccionada.paciente) }}
                                 <span
                                     v-if="citaSeleccionada.paciente?.num_docu"
                                     class="font-weight-bold"
@@ -570,8 +571,8 @@
                     </div>
                     <div class="modal-body">
                         <div class="alert alert-warning">
-                            <strong>Paciente:</strong> {{ citaSeleccionada.paciente?.nombres
-                            }}<br />
+                            <strong>Paciente:</strong>
+                            {{ formatearNombrePaciente(citaSeleccionada.paciente) }}<br />
                             <strong>Documento:</strong>
                             <span class="font-weight-bold text-dark ml-1">
                                 <i class="fa fa-id-card-o mr-1"></i
@@ -640,6 +641,7 @@ const emitter = appContext?.config?.globalProperties?.emitter;
 const dt = ref(null);
 
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import { alertSuccess, alertError } from "@/helpers/alerts";
 import { formatFecha } from "@/composables/useCitasUtils.js";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts";

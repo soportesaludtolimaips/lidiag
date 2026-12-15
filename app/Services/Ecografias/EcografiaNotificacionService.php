@@ -71,7 +71,7 @@ class EcografiaNotificacionService extends BaseService
                 "p.cod_cups",
                 "p.nom_produc",
                 "pac.num_docu",
-                "pac.nombres",
+                "pac.pri_nom",
                 "pac.seg_nom",
                 "pac.pri_ape",
                 "pac.seg_ape",
@@ -114,7 +114,7 @@ class EcografiaNotificacionService extends BaseService
         if (! empty($filters["bus_nom"])) {
             $nom = trim((string) $filters["bus_nom"]);
             $query->whereRaw(
-                "CONCAT_WS(' ', COALESCE(pac.nombres, ''), COALESCE(pac.seg_nom, ''), COALESCE(pac.pri_ape, ''), COALESCE(pac.seg_ape, '')) LIKE ?",
+                "CONCAT_WS(' ', COALESCE(pac.pri_nom, ''), COALESCE(pac.seg_nom, ''), COALESCE(pac.pri_ape, ''), COALESCE(pac.seg_ape, '')) LIKE ?",
                 ["%{$nom}%"]
             );
         }
@@ -149,15 +149,14 @@ class EcografiaNotificacionService extends BaseService
         $items->transform(function ($item) use ($ordenesWorklist) {
             $orden = $ordenesWorklist[$item->ecografia_producto_id] ?? null;
 
-            $partesNombre = array_filter([
-                $item->nombres ?? "",
-                $item->seg_nom ?? "",
-                $item->pri_ape ?? "",
-                $item->seg_ape ?? "",
-            ], fn ($parte) => trim((string) $parte) !== "");
-
-            $nombrePlano = trim((string) preg_replace("/\s+/", " ", str_replace("^", " ", implode(" ", $partesNombre))));
-            $item->nom_pacien = $nombrePlano !== "" ? $nombrePlano : "Paciente";
+            $item->nom_pacien = Paciente::formatearNombreCompleto(
+                $item->pri_nom ?? null,
+                $item->seg_nom ?? null,
+                $item->pri_ape ?? null,
+                $item->seg_ape ?? null,
+                false,
+                "Paciente"
+            );
             $item->fec_estudio = $item->fechor_lectura ?: $item->created_at;
             $item->study_iuid = $orden?->study_iuid;
             $item->accession_no = $orden?->accession_no;

@@ -90,8 +90,7 @@
                                         <tr v-for="item in proximas" :key="item.id">
                                             <td>
                                                 <div class="font-weight-bold">
-                                                    {{ item.paciente?.nombres }}
-                                                    {{ item.paciente?.pri_ape }}
+                                                    {{ formatearNombrePaciente(item.paciente) }}
                                                 </div>
                                                 <div
                                                     v-if="item.paciente?.num_docu"
@@ -211,6 +210,7 @@
 import { getCurrentInstance, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { formatFecha, getEstadoLabel, getEstadoClase } from "@/composables/useCitasUtils.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import axios from "axios";
 
 const { appContext } = getCurrentInstance() || {};

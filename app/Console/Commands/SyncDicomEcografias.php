@@ -363,7 +363,7 @@ class SyncDicomEcografias extends Command
         $paciente = new Paciente;
         $paciente->tipo_documento_id = $tipoDocu;
         $paciente->num_docu = $source->num_docu;
-        $paciente->nombres = $source->pri_nom;
+        $paciente->pri_nom = $source->pri_nom;
         $paciente->seg_nom = $source->seg_nom;
         $paciente->pri_ape = $source->pri_ape;
         $paciente->seg_ape = $source->seg_ape;

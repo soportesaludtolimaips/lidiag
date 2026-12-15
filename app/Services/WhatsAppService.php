@@ -131,7 +131,7 @@ class WhatsAppService
                 $texto = $rec->recomendacion;
                 $texto = str_replace(
                     ['${num_docu_paciente}', '${nom_paciente}', '${cod_cups}', '${nom_produc}'],
-                    [$cita->paciente?->num_docu ?? '', $cita->paciente?->nombres ?? '', $cita->producto?->cod_cups ?? '', $cita->producto?->nom_produc ?? ''],
+                    [$cita->paciente?->num_docu ?? '', $cita->paciente?->pri_nom ?? '', $cita->producto?->cod_cups ?? '', $cita->producto?->nom_produc ?? ''],
                     $texto
                 );
                 $mensaje .= "• {$texto}\n";

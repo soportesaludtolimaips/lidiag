@@ -38,7 +38,7 @@ class OftalmologiaAdmisionRequest extends FormRequest
             'num_docu' => 'nullable|string|max:30',
             'tipo_documento_id' => 'nullable|integer',
             'paciente_nombre' => 'nullable|string|max:200',
-            'nombres' => 'nullable|string|max:100',
+            'pri_nom' => 'nullable|string|max:100',
             'seg_nom' => 'nullable|string|max:100',
             'pri_ape' => 'nullable|string|max:100',
             'seg_ape' => 'nullable|string|max:100',

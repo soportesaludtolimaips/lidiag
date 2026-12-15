@@ -1230,7 +1230,7 @@ const registro = ref({
     quien_registro_id: props.usuarioactual?.id || null,
     tipo_documento_id: null,
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     sexo: "",
     fec_naci: "",
     email: "",
@@ -1675,7 +1675,10 @@ async function mostrarRegistro(data, index) {
 
     registro.value.tipo_documento_id = pac.tipo_documento_id || null;
     registro.value.num_docu = pac.num_docu || data.pat_id || "";
-    registro.value.nombres = pac.nombre_completo || data.pat_name || pac.nombres || "";
+    registro.value.pri_nom = String(pac.nombre_completo || data.pat_name || pac.pri_nom || "")
+        .replace(/\^/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     registro.value.sexo = pac.sexo || data.pat_sex || "M";
     registro.value.fec_naci =
         normalizarFecha(pac.fec_naci || data.pat_birthdate) ||
@@ -2049,7 +2052,7 @@ function limpiarFormulario() {
     registro.value.observaciones = "";
     registro.value.email_reportar = "";
     registro.value.num_docu = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
     registro.value.sexo = "";
     registro.value.email = "";
     registro.value.fec_naci = "";

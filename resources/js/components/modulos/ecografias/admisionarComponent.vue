@@ -936,14 +936,14 @@
                                     <div class="row">
                                         <div class="col-md-6">
                                             <div class="form-group">
-                                                <label class="control-label" for="Primer nombre"
+                                                <label class="control-label" for="pri_nom"
                                                     >Primer Nombre</label
                                                 >
                                                 <input
                                                     type="text"
-                                                    id="nombres"
-                                                    name="nombres"
-                                                    v-model="registro.nombres"
+                                                    id="pri_nom"
+                                                    name="pri_nom"
+                                                    v-model="registro.pri_nom"
                                                     class="form-control"
                                                     placeholder="Primer nombre"
                                                 />
@@ -952,7 +952,7 @@
 
                                         <div class="col-md-6">
                                             <div class="form-group">
-                                                <label class="control-label" for="Segundo nombres"
+                                                <label class="control-label" for="seg_nom"
                                                     >Segundo Nombre</label
                                                 >
                                                 <input
@@ -1776,8 +1776,11 @@ import usePermissions from "@/helpers/permissions.js";
 import {
     calcularValorTotal,
     formatearCantidad,
+    formatearNombrePaciente,
     formatoMoneda,
+    limpiarTextoNombrePaciente,
     parsearNumero,
+    sanearPrimerNombrePaciente,
 } from "@/helpers/funciones.js";
 import { alertError, alertSuccess, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
@@ -1812,7 +1815,7 @@ const registro = ref({
     paciente_id: "",
     tipo_documento_id: "",
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     seg_nom: "",
     pri_ape: "",
     seg_ape: "",
@@ -2479,8 +2482,10 @@ async function imprimirReporte(item, parentAtencion = null) {
     if (!ecoId) return;
     try {
         isImprimiendoReporte.value[ecoId] = true;
-        const nombrePaciente =
-            `${mergedItem.paciente?.nombres || mergedItem.PrimerNombre || ""} ${mergedItem.paciente?.seg_nom || mergedItem.SegundoNombre || ""} ${mergedItem.paciente?.pri_ape || mergedItem.PrimerApellido || ""} ${mergedItem.paciente?.seg_ape || mergedItem.SegundoApellido || ""}`.trim();
+        const nombrePaciente = formatearNombrePaciente(
+            mergedItem.paciente || mergedItem,
+            "Paciente"
+        );
 
         const payload = {
             sede_id:
@@ -2624,8 +2629,10 @@ async function prepararModalWorklist(ecoData = {}, formOriginal = {}) {
         null;
 
     const pacId = ecoData.paciente_id || ecoData.paciente?.id || formOriginal.paciente_id;
-    const nombres =
-        `${formOriginal.nombres || ""} ${formOriginal.seg_nom || ""} ${formOriginal.pri_ape || ""} ${formOriginal.seg_ape || ""}`.trim();
+    const nombres = formatearNombrePaciente(
+        formOriginal.pri_nom || formOriginal.pri_ape ? formOriginal : ecoData.paciente,
+        "Paciente"
+    );
 
     // Extraer productos admitidos
     let prods = [];
@@ -2649,7 +2656,7 @@ async function prepararModalWorklist(ecoData = {}, formOriginal = {}) {
 
     worklistData.value = {
         pacienteId: pacId,
-        pacienteNombre: nombres || ecoData.paciente?.nombres || "Paciente",
+        pacienteNombre: nombres || formatearNombrePaciente(ecoData.paciente, "Paciente"),
         numDocu: formOriginal.num_docu || ecoData.paciente?.num_docu || "",
         atencionId: formOriginal.atencion_id || ecoData.atencion_id || "",
         ecografiaId: ecoData.id || null,
@@ -3178,10 +3185,10 @@ function mostrarRegistro(data = {}) {
     registro.value.tipo_recaudo_id = 1;
     registro.value.paciente_id = data.paciente_id || "";
     registro.value.num_docu = data.NumDocumento;
-    registro.value.nombres = data.PrimerNombre;
-    registro.value.seg_nom = data.SegundoNombre;
-    registro.value.pri_ape = data.PrimerApellido;
-    registro.value.seg_ape = data.SegundoApellido;
+    registro.value.pri_nom = limpiarTextoNombrePaciente(data.PrimerNombre);
+    registro.value.seg_nom = limpiarTextoNombrePaciente(data.SegundoNombre);
+    registro.value.pri_ape = limpiarTextoNombrePaciente(data.PrimerApellido);
+    registro.value.seg_ape = limpiarTextoNombrePaciente(data.SegundoApellido);
     // Homologar sexo (SAHI: 1 = Masculino, 2 = Femenino, o códigos textuales)
     const rawSexo = String(data.IdSexo ?? data.sexo ?? "")
         .trim()
@@ -3305,21 +3312,47 @@ async function buscarPacientePorDocumento() {
                 .includes(doc)
         ) {
             registro.value.paciente_id = encontradoLocal.id;
-            registro.value.nombres = encontradoLocal.nombres || registro.value.nombres;
-            registro.value.seg_nom = encontradoLocal.seg_nom || registro.value.seg_nom;
-            registro.value.pri_ape = encontradoLocal.pri_ape || registro.value.pri_ape;
-            registro.value.seg_ape = encontradoLocal.seg_ape || registro.value.seg_ape;
-            if (encontradoLocal.sexo) {
-                const s = String(encontradoLocal.sexo).trim().toUpperCase();
-                registro.value.sexo =
-                    s === "1" || s === "M" ? "M" : s === "2" || s === "F" ? "F" : s;
+
+            const vieneDeAtencionSahi =
+                Boolean(registro.value.atencion_id) &&
+                Number(registro.value.tipo_recaudo_id || 1) === 1 &&
+                Boolean(String(registro.value.pri_nom || "").trim());
+
+            if (!vieneDeAtencionSahi) {
+                const segLimpio = limpiarTextoNombrePaciente(
+                    encontradoLocal.seg_nom || registro.value.seg_nom
+                );
+                const ap1Limpio = limpiarTextoNombrePaciente(
+                    encontradoLocal.pri_ape || registro.value.pri_ape
+                );
+                const ap2Limpio = limpiarTextoNombrePaciente(
+                    encontradoLocal.seg_ape || registro.value.seg_ape
+                );
+                const priLimpio = sanearPrimerNombrePaciente(
+                    encontradoLocal.pri_nom || registro.value.pri_nom,
+                    segLimpio,
+                    ap1Limpio,
+                    ap2Limpio
+                );
+
+                registro.value.pri_nom = priLimpio || registro.value.pri_nom;
+                registro.value.seg_nom = segLimpio;
+                registro.value.pri_ape = ap1Limpio || registro.value.pri_ape;
+                registro.value.seg_ape = ap2Limpio;
+
+                if (encontradoLocal.sexo) {
+                    const s = String(encontradoLocal.sexo).trim().toUpperCase();
+                    registro.value.sexo =
+                        s === "1" || s === "M" ? "M" : s === "2" || s === "F" ? "F" : s;
+                }
+                registro.value.fec_naci = encontradoLocal.fec_naci || registro.value.fec_naci;
             }
-            registro.value.fec_naci = encontradoLocal.fec_naci || registro.value.fec_naci;
-            registro.value.direccion = encontradoLocal.direccion || registro.value.direccion;
-            registro.value.tel = encontradoLocal.tel || registro.value.tel;
-            registro.value.cel = encontradoLocal.cel || registro.value.cel;
-            registro.value.email = encontradoLocal.email || registro.value.email;
-            if (encontradoLocal.tipo_documento_id) {
+
+            registro.value.direccion = registro.value.direccion || encontradoLocal.direccion || "";
+            registro.value.tel = registro.value.tel || encontradoLocal.tel || "";
+            registro.value.cel = registro.value.cel || encontradoLocal.cel || "";
+            registro.value.email = registro.value.email || encontradoLocal.email || "";
+            if (!registro.value.tipo_documento_id && encontradoLocal.tipo_documento_id) {
                 registro.value.tipo_documento_id = encontradoLocal.tipo_documento_id;
                 selTipoDoc.value?.rebuild();
             }
@@ -3333,10 +3366,12 @@ async function buscarPacientePorDocumento() {
             );
             if (resSahi.status === 200 && resSahi.data?.data) {
                 const c = resSahi.data.data;
-                registro.value.nombres = c.PrimerNombre || registro.value.nombres;
-                registro.value.seg_nom = c.SegundoNombre || "";
-                registro.value.pri_ape = c.PrimerApellido || registro.value.pri_ape;
-                registro.value.seg_ape = c.SegundoApellido || "";
+                registro.value.pri_nom =
+                    limpiarTextoNombrePaciente(c.PrimerNombre) || registro.value.pri_nom;
+                registro.value.seg_nom = limpiarTextoNombrePaciente(c.SegundoNombre);
+                registro.value.pri_ape =
+                    limpiarTextoNombrePaciente(c.PrimerApellido) || registro.value.pri_ape;
+                registro.value.seg_ape = limpiarTextoNombrePaciente(c.SegundoApellido);
                 if (c.FecNacimiento) {
                     registro.value.fec_naci = c.FecNacimiento;
                 }
@@ -3379,7 +3414,7 @@ function limpiarFormulario() {
 
     registro.value.paciente_id = "";
     registro.value.num_docu = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
     registro.value.seg_nom = "";
     registro.value.pri_ape = "";
     registro.value.seg_ape = "";

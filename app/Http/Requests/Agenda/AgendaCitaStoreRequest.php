@@ -30,7 +30,7 @@ class AgendaCitaStoreRequest extends FormRequest
     /**
      * Define las reglas de validación para la creación de una solicitud de cita.
      *
-     * @returns array reglas de validación: servicio_id, telefono, num_docu, nombres, etc.
+     * @returns array reglas de validación: servicio_id, telefono, num_docu, pri_nom, etc.
      *
      * @author Jhon Javer Lozano Arce
      *
@@ -44,7 +44,7 @@ class AgendaCitaStoreRequest extends FormRequest
             'numero_autorizacion' => 'nullable|string|max:50',
             'telefono' => 'required|string',
             'num_docu' => 'nullable|string',
-            'nombres' => 'nullable|string',
+            'pri_nom' => 'nullable|string',
             'direccion' => 'nullable|string',
             'email' => 'nullable|email',
         ];

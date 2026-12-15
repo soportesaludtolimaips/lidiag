@@ -43,7 +43,7 @@ class NotificacionDeLectura extends Mailable
             subject: 'Notificación: Reporte de lectura de imagen diagnostica disponible',
             metadata: [
                 'num_docu' => $this->estudio->num_docu,
-                'nombres' => $this->estudio->nom_pacien,
+                'pri_nom' => $this->estudio->nom_pacien,
                 'fec_estudio' => $this->estudio->fec_estudio,
             ],
         );

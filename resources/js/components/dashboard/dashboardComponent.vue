@@ -1595,13 +1595,13 @@ function formatDelta(row) {
 function formatPacienteNombre(row) {
     if (!row) return "";
     const parts = [
-        row.paciente_nombres,
+        row.paciente_pri_nom,
         row.paciente_seg_nom,
         row.paciente_pri_ape,
         row.paciente_seg_ape,
     ]
         .filter(Boolean)
-        .map((x) => String(x).trim())
+        .map((x) => String(x).replace(/\^/g, " ").replace(/\s+/g, " ").trim())
         .filter(Boolean);
 
     return parts.join(" ") || "Paciente";

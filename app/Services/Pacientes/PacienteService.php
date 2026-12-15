@@ -76,7 +76,7 @@ class PacienteService extends BaseService
 
         if ($nomBuscado !== "") {
             $query->where(function ($q) use ($nomBuscado) {
-                $q->where("nombres", "like", "%{$nomBuscado}%")
+                $q->where("pri_nom", "like", "%{$nomBuscado}%")
                     ->orWhere("seg_nom", "like", "%{$nomBuscado}%")
                     ->orWhere("pri_ape", "like", "%{$nomBuscado}%")
                     ->orWhere("seg_ape", "like", "%{$nomBuscado}%");
@@ -156,7 +156,8 @@ class PacienteService extends BaseService
         foreach ($pacientes as $p) {
             $p->orden_worklist_activa = $ordenesActivas[$p->id] ?? null;
             $p->admision_activa = $admisionesActivas[$p->id] ?? null;
-            $p->nombre_completo = trim("{$p->pri_ape} {$p->seg_ape} {$p->nombres} {$p->seg_nom}");
+            $p->pri_nom = Paciente::sanearPrimerNombre($p->pri_nom, $p->seg_nom, $p->pri_ape, $p->seg_ape);
+            $p->nombre_completo = Paciente::formatearNombreCompleto($p->pri_nom, $p->seg_nom, $p->pri_ape, $p->seg_ape, true);
             $p->es_paciente_interfaz = false;
             $p->origen_datos = "LIDIAG";
         }
@@ -280,7 +281,7 @@ class PacienteService extends BaseService
                     "tipo_documento" => (string) ($cliente->NomTipoDoc ?? "Documento"),
                 ],
                 "num_docu" => $docReal,
-                "nombres" => $priNom ?: $nombreCompleto,
+                "pri_nom" => $priNom ?: $nombreCompleto,
                 "seg_nom" => $segNom ?: null,
                 "pri_ape" => $priApe ?: null,
                 "seg_ape" => $segApe ?: null,
@@ -341,13 +342,18 @@ class PacienteService extends BaseService
         try {
             DB::beginTransaction();
 
+            $segNomStore = ! empty($data["seg_nom"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $data["seg_nom"])) : null;
+            $priApeStore = ! empty($data["pri_ape"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $data["pri_ape"])) : null;
+            $segApeStore = ! empty($data["seg_ape"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $data["seg_ape"])) : null;
+            $priNomRawStore = (string) ($data["pri_nom"] ?? $data["nombres"] ?? "");
+
             $paciente = Paciente::create([
                 "tipo_documento_id" => $data["tipo_documento_id"] ?? null,
                 "num_docu" => $numDocu,
-                "nombres" => strtoupper(trim((string) $data["nombres"])),
-                "seg_nom" => ! empty($data["seg_nom"]) ? strtoupper(trim((string) $data["seg_nom"])) : null,
-                "pri_ape" => ! empty($data["pri_ape"]) ? strtoupper(trim((string) $data["pri_ape"])) : null,
-                "seg_ape" => ! empty($data["seg_ape"]) ? strtoupper(trim((string) $data["seg_ape"])) : null,
+                "pri_nom" => strtoupper(Paciente::sanearPrimerNombre($priNomRawStore, $segNomStore, $priApeStore, $segApeStore)),
+                "seg_nom" => $segNomStore,
+                "pri_ape" => $priApeStore,
+                "seg_ape" => $segApeStore,
                 "direccion" => $data["direccion"] ?? null,
                 "email" => $data["email"] ?? null,
                 "sexo" => strtoupper(trim((string) ($data["sexo"] ?? "M"))),
@@ -359,7 +365,7 @@ class PacienteService extends BaseService
             DB::commit();
 
             $paciente->load("tipoDocumento:id,codigo,tipo_documento");
-            $paciente->nombre_completo = trim("{$paciente->pri_ape} {$paciente->seg_ape} {$paciente->nombres} {$paciente->seg_nom}");
+            $paciente->nombre_completo = Paciente::formatearNombreCompleto($paciente->pri_nom, $paciente->seg_nom, $paciente->pri_ape, $paciente->seg_ape, true);
 
             return $this->success($paciente, "Paciente registrado exitosamente.", 201);
         } catch (Exception $e) {
@@ -392,7 +398,8 @@ class PacienteService extends BaseService
             return $this->error("Paciente no encontrado.", 404);
         }
 
-        $paciente->nombre_completo = trim("{$paciente->pri_ape} {$paciente->seg_ape} {$paciente->nombres} {$paciente->seg_nom}");
+        $paciente->pri_nom = Paciente::sanearPrimerNombre($paciente->pri_nom, $paciente->seg_nom, $paciente->pri_ape, $paciente->seg_ape);
+        $paciente->nombre_completo = Paciente::formatearNombreCompleto($paciente->pri_nom, $paciente->seg_nom, $paciente->pri_ape, $paciente->seg_ape, true);
 
         return $this->success($paciente);
     }
@@ -433,13 +440,18 @@ class PacienteService extends BaseService
         try {
             DB::beginTransaction();
 
+            $segNomUpd = ! empty($data["seg_nom"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $data["seg_nom"])) : null;
+            $priApeUpd = ! empty($data["pri_ape"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $data["pri_ape"])) : null;
+            $segApeUpd = ! empty($data["seg_ape"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $data["seg_ape"])) : null;
+            $priNomRawUpd = (string) ($data["pri_nom"] ?? $data["nombres"] ?? "");
+
             $paciente->update([
                 "tipo_documento_id" => $data["tipo_documento_id"] ?? null,
                 "num_docu" => $numDocu,
-                "nombres" => strtoupper(trim((string) $data["nombres"])),
-                "seg_nom" => ! empty($data["seg_nom"]) ? strtoupper(trim((string) $data["seg_nom"])) : null,
-                "pri_ape" => ! empty($data["pri_ape"]) ? strtoupper(trim((string) $data["pri_ape"])) : null,
-                "seg_ape" => ! empty($data["seg_ape"]) ? strtoupper(trim((string) $data["seg_ape"])) : null,
+                "pri_nom" => strtoupper(Paciente::sanearPrimerNombre($priNomRawUpd, $segNomUpd, $priApeUpd, $segApeUpd)),
+                "seg_nom" => $segNomUpd,
+                "pri_ape" => $priApeUpd,
+                "seg_ape" => $segApeUpd,
                 "direccion" => $data["direccion"] ?? null,
                 "email" => $data["email"] ?? null,
                 "sexo" => strtoupper(trim((string) ($data["sexo"] ?? "M"))),
@@ -451,7 +463,7 @@ class PacienteService extends BaseService
             DB::commit();
 
             $paciente->load("tipoDocumento:id,codigo,tipo_documento");
-            $paciente->nombre_completo = trim("{$paciente->pri_ape} {$paciente->seg_ape} {$paciente->nombres} {$paciente->seg_nom}");
+            $paciente->nombre_completo = Paciente::formatearNombreCompleto($paciente->pri_nom, $paciente->seg_nom, $paciente->pri_ape, $paciente->seg_ape, true);
 
             return $this->success($paciente, "Paciente actualizado exitosamente.");
         } catch (Exception $e) {

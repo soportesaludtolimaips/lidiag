@@ -44,7 +44,7 @@ class OftalmologiaAdmisionService extends BaseService
             $query = OftalmologiaAtencion::query()
                 ->with([
                     'sede:id,nom_sede',
-                    'paciente:id,num_docu,nombres,pri_ape,seg_ape,fec_naci,sexo,cel,tel',
+                    'paciente:id,num_docu,pri_nom,seg_nom,pri_ape,seg_ape,fec_naci,sexo,cel,tel',
                     'medico:id,name',
                     'usuarioRegistrador:id,name',
                     'adminSalud:id,nom_admin',
@@ -73,7 +73,8 @@ class OftalmologiaAdmisionService extends BaseService
                     $q->where('atencion_id', 'LIKE', "%{$termino}%")
                         ->orWhereHas('paciente', function (Builder $qp) use ($termino) {
                             $qp->where('num_docu', 'LIKE', "%{$termino}%")
-                                ->orWhere('nombres', 'LIKE', "%{$termino}%")
+                                ->orWhere('pri_nom', 'LIKE', "%{$termino}%")
+                                ->orWhere('seg_nom', 'LIKE', "%{$termino}%")
                                 ->orWhere('pri_ape', 'LIKE', "%{$termino}%")
                                 ->orWhere('seg_ape', 'LIKE', "%{$termino}%");
                         });
@@ -244,20 +245,23 @@ class OftalmologiaAdmisionService extends BaseService
             return $paciente->id;
         }
 
-        $nombresPartes = array_filter([
-            trim((string) ($data['nombres'] ?? '')),
-            trim((string) ($data['seg_nom'] ?? '')),
-        ]);
-        $nomUnido = implode(' ', $nombresPartes);
-        $nomCompleto = trim((string) ($data['paciente_nombre'] ?? $nomUnido));
-        $nombres = $nomCompleto !== '' ? $nomCompleto : 'PACIENTE SIN NOMBRE';
+        $priNom = Paciente::limpiarTextoNombre((string) ($data['pri_nom'] ?? $data['nombres'] ?? ''));
+        $segNom = Paciente::limpiarTextoNombre((string) ($data['seg_nom'] ?? ''));
+        $priApe = Paciente::limpiarTextoNombre((string) ($data['pri_ape'] ?? ''));
+        $segApe = Paciente::limpiarTextoNombre((string) ($data['seg_ape'] ?? ''));
+
+        if ($priNom === '' && ! empty($data['paciente_nombre'])) {
+            $priNom = Paciente::sanearPrimerNombre((string) $data['paciente_nombre'], $segNom, $priApe, $segApe);
+        }
+        $priNomFinal = $priNom !== '' ? $priNom : 'PACIENTE SIN NOMBRE';
 
         $nuevo = Paciente::create([
             'num_docu' => $documento,
-            'id_tipo_documento' => ! empty($data['tipo_documento_id']) ? (int) $data['tipo_documento_id'] : null,
-            'nombres' => $nombres,
-            'pri_ape' => ! empty($data['pri_ape']) ? trim((string) $data['pri_ape']) : null,
-            'seg_ape' => ! empty($data['seg_ape']) ? trim((string) $data['seg_ape']) : null,
+            'tipo_documento_id' => ! empty($data['tipo_documento_id']) ? (int) $data['tipo_documento_id'] : null,
+            'pri_nom' => $priNomFinal,
+            'seg_nom' => $segNom !== '' ? $segNom : null,
+            'pri_ape' => $priApe !== '' ? $priApe : null,
+            'seg_ape' => $segApe !== '' ? $segApe : null,
             'sexo' => in_array($data['sexo'] ?? '', ['M', 'F', 'O'], true) ? $data['sexo'] : 'O',
             'fec_naci' => ! empty($data['fecha_nacimiento'] ?? $data['fec_naci'] ?? null) ? Carbon::parse($data['fecha_nacimiento'] ?? $data['fec_naci'])->toDateString() : null,
             'cel' => ! empty($data['telefono'] ?? $data['cel'] ?? $data['tel'] ?? null) ? substr(trim((string) ($data['telefono'] ?? $data['cel'] ?? $data['tel'])), 0, 50) : null,

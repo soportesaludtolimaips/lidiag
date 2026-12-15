@@ -883,7 +883,7 @@ const registro = ref({
     sede_id: "",
     quien_registro_id: props.usuarioactual.id,
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     sexo: "",
     fec_naci: "",
     email: "",
@@ -1209,7 +1209,10 @@ async function mostrarRegistro(data = {}) {
     registro.value.email_reportar =
         sessionStorage.getItem("ST-email_repor") || localStorage.getItem("ST-email_repor") || "";
     registro.value.num_docu = data.pat_id;
-    registro.value.nombres = data.pat_name;
+    registro.value.pri_nom = String(data.pat_name || "")
+        .replace(/\^/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     registro.value.sexo = data.pat_sex;
     registro.value.fec_naci = normalizarFecha(data.pat_birthdate) ?? "";
 

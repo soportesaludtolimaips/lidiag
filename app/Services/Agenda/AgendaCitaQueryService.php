@@ -63,7 +63,8 @@ class AgendaCitaQueryService extends BaseService
             $busqueda = $this->sanitizeLike($filters["busqueda"]);
             $query->whereHas("paciente", function ($q) use ($busqueda) {
                 $q->where("num_docu", "like", "%".$busqueda."%")
-                    ->orWhere("nombres", "like", "%".$busqueda."%")
+                    ->orWhere("pri_nom", "like", "%".$busqueda."%")
+                    ->orWhere("seg_nom", "like", "%".$busqueda."%")
                     ->orWhere("pri_ape", "like", "%".$busqueda."%");
             });
         }
@@ -107,7 +108,8 @@ class AgendaCitaQueryService extends BaseService
             $busqueda = $this->sanitizeLike($filters["busqueda"]);
             $query->whereHas("paciente", function ($q) use ($busqueda) {
                 $q->where("num_docu", "like", "%".$busqueda."%")
-                    ->orWhere("nombres", "like", "%".$busqueda."%")
+                    ->orWhere("pri_nom", "like", "%".$busqueda."%")
+                    ->orWhere("seg_nom", "like", "%".$busqueda."%")
                     ->orWhere("pri_ape", "like", "%".$busqueda."%");
             });
         }

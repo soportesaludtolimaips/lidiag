@@ -111,7 +111,7 @@ class ImportarDicomService extends BaseService
             ['num_docu' => $pacienteDicomRow->pat_id],
             [
                 'num_docu' => $pacienteDicomRow->pat_id,
-                'nombres' => str_replace('^^^', '', $pacienteDicomRow->pat_name),
+                'pri_nom' => Paciente::limpiarTextoNombre((string) $pacienteDicomRow->pat_name),
             ]
         );
 

@@ -100,7 +100,7 @@ class ReporteTeleRadiologiaExport implements WithMultipleSheets
                 "estudios.accession_no",
                 "estudios.mods_in_study as modalidad",
                 "pacientes.num_docu",
-                "pacientes.nombres as paciente",
+                "pacientes.pri_nom as paciente",
                 "estudios_productos.cod_cups",
                 "estudios_productos.nom_produc",
                 "medico.name as medico_lector",

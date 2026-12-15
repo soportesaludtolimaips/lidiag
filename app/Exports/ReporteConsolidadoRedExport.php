@@ -89,7 +89,7 @@ class ReporteConsolidadoRedExport implements WithMultipleSheets
                 "estudios_productos.cod_cups",
                 "estudios_productos.nom_produc as nombre_procedimiento",
                 "pacientes.num_docu as documento",
-                "pacientes.nombres as paciente_nombre",
+                "pacientes.pri_nom as paciente_nombre",
                 "estudios.atencion",
                 "config_prioridades.nom_priori as prioridad",
                 DB::raw("COALESCE(estudios.destino_estudio, 'Salud Tolima') as enviado_a"),

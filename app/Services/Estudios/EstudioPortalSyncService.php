@@ -116,7 +116,7 @@ class EstudioPortalSyncService extends BaseService
                 'estudios.contrato',
                 'estudios.sede_id',
                 'pacientes.num_docu',
-                'pacientes.nombres as nom_pacien',
+                'pacientes.pri_nom as nom_pacien',
                 'pacientes.direccion',
                 'pacientes.email',
                 'pacientes.tel',

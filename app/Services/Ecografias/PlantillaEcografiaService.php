@@ -7,6 +7,7 @@ use App\Helpers\PdfConverterHelper;
 use App\Models\Configuracion\ConfigSede;
 use App\Models\Ecografias\Ecografia;
 use App\Models\Ecografias\EcografiaProducto;
+use App\Models\General\Paciente;
 use App\Models\User;
 use App\Models\Worklist\WorklistOrden;
 use App\Services\BaseService;
@@ -143,22 +144,23 @@ class PlantillaEcografiaService extends BaseService
             }
         }
 
-        $nombrePaciente = str_replace(['^^^', ' ^', '^'], ['', '', ' '], $data['nom_pacien'] ?? '');
+        $nombrePaciente = Paciente::limpiarTextoNombre((string) ($data['nom_pacien'] ?? ''));
 
-        if ((empty(trim($nombrePaciente)) || trim($nombrePaciente) === 'Paciente') && ! empty($data['ecografia_id'])) {
-            $ecografiaBd = $ecografiaBd ?? Ecografia::find($data['ecografia_id']);
+        if (! empty($data['ecografia_id'])) {
+            $ecografiaBd = $ecografiaBd ?? Ecografia::with('paciente')->find($data['ecografia_id']);
             if ($ecografiaBd && $ecografiaBd->paciente) {
                 $p = $ecografiaBd->paciente;
-                $nom = trim((string) $p->nombres);
-                $ap1 = trim((string) $p->pri_ape);
-                if ($nom !== '' && $ap1 !== '' && str_contains($nom, ' ') && preg_match('/(?:^|\s)'.preg_quote($ap1, '/').'(?:\s|$)/iu', $nom)) {
-                    $nombrePaciente = $nom;
-                } else {
-                    $nombrePaciente = trim("{$p->nombres} {$p->seg_nom} {$p->pri_ape} {$p->seg_ape}");
+                $nombreDesdeBd = Paciente::formatearNombreCompleto(
+                    $p->pri_nom,
+                    $p->seg_nom,
+                    $p->pri_ape,
+                    $p->seg_ape
+                );
+                if ($nombreDesdeBd !== '') {
+                    $nombrePaciente = $nombreDesdeBd;
                 }
             }
         }
-        $nombrePaciente = preg_replace('/\s+/', ' ', trim($nombrePaciente));
 
         $rawName = 'ECOGRAFIA-'.($data['tipo_estudio'] ?? 'ECO').'-'.($data['num_docu'] ?? 'SIN_DOC').'-'.$nombrePaciente;
         $nomArchivo = Str::of($rawName)->replaceMatches('/[\\\\\\/\\:\\*\\?\\"\\<\\>\\|\\s]+/', '-')->limit(150, '')->toString();

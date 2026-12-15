@@ -23,7 +23,7 @@ class PacienteStoreRequest extends FormRequest
         return [
             'tipo_documento_id' => 'nullable|integer|exists:config_tipos_documentos,id',
             'num_docu' => 'required|string|max:15|unique:pacientes,num_docu',
-            'nombres' => 'required|string|max:150',
+            'pri_nom' => 'required|string|max:150',
             'seg_nom' => 'nullable|string|max:70',
             'pri_ape' => 'nullable|string|max:70',
             'seg_ape' => 'nullable|string|max:70',
@@ -43,7 +43,7 @@ class PacienteStoreRequest extends FormRequest
             'tipo_documento_id.exists' => 'El tipo de documento no es válido.',
             'num_docu.required' => 'El número de documento es obligatorio.',
             'num_docu.unique' => 'Este número de documento ya se encuentra registrado.',
-            'nombres.required' => 'El primer nombre es obligatorio.',
+            'pri_nom.required' => 'El primer nombre es obligatorio.',
             'pri_ape.required' => 'El primer apellido es obligatorio.',
             'sexo.required' => 'El sexo es obligatorio.',
             'sexo.in' => 'El sexo debe ser M (Masculino) o F (Femenino).',

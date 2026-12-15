@@ -480,7 +480,7 @@ const registros = ref([]);
 const tituloModal = ref("Notificar estudio");
 const registro = ref({
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     sexo: "",
     fec_naci: "",
     email: "",
@@ -770,7 +770,7 @@ function mostrarRegistro(data = {}) {
     tituloModal.value = `Notificar al paciente: ${data.nom_pacien} ${data.num_docu ? `(${data.num_docu})` : ""}`;
 
     registro.value.num_docu = data.num_docu;
-    registro.value.nombres = data.nom_pacien;
+    registro.value.pri_nom = data.nom_pacien;
     registro.value.sexo = data.sexo;
     registro.value.fec_naci = data.fec_naci;
     registro.value.tel = data.tel;
@@ -797,7 +797,7 @@ function setarDatosPortalPacientes(data = {}) {
     tituloModal.value = `Notificar al paciente: ${data.nom_pacien} ${data.num_docu ? `(${data.num_docu})` : ""}`;
 
     registro.value.num_docu = data.num_docu;
-    registro.value.nombres = data.nom_pacien;
+    registro.value.pri_nom = data.nom_pacien;
     registro.value.sexo = data.sexo;
     registro.value.fec_naci = data.fec_naci;
     registro.value.tel = data.tel;
@@ -815,7 +815,7 @@ function setarDatosPortalPacientes(data = {}) {
  */
 function limpiar() {
     registro.value.num_docu = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
     registro.value.sexo = "";
     registro.value.fec_naci = "";
     registro.value.tel = "";

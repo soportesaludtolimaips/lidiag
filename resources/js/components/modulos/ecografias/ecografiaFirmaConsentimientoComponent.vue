@@ -133,6 +133,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import DOMPurify from "dompurify";
 import axios from "axios";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 
 const props = defineProps({
     token: { type: String, required: true },
@@ -165,7 +166,7 @@ const nowTs = ref(Date.now());
 const pacienteLabel = computed(() => {
     const p = info.value?.paciente;
     const prod = info.value?.producto;
-    const nom = p?.nombres || "Paciente";
+    const nom = formatearNombrePaciente(p, "Paciente");
     const doc = p?.num_docu ? ` (${p.num_docu})` : "";
     const ex = prod?.nombre ? ` · ${prod.nombre}` : "";
     return `${nom}${doc}${ex}`;

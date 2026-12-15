@@ -397,6 +397,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, getCurrentInstance } from "vue";
 
 import usePermissions from "@/helpers/permissions.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import { toastMessage } from "@/helpers/alerts";
 import { useKeyboardShortcuts } from "@/composables/useKeyboardShortcuts.js";
 import axios from "axios";
@@ -470,8 +471,7 @@ const allSelectableSelected = computed(() => {
  */
 function pacienteNombre(c) {
     const p = c?.ecografia_producto?.ecografia?.paciente;
-    if (!p) return "—";
-    return String(p.nombres || "").trim();
+    return formatearNombrePaciente(p, "—");
 }
 
 /**

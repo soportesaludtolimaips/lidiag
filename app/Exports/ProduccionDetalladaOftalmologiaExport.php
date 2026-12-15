@@ -133,7 +133,7 @@ class ProduccionDetalladaOftalmologiaExport implements WithMultipleSheets
                         "registro.name as quien_registro",
                         "medico.name as medico",
                         "pacientes.num_docu as documento_paciente",
-                        "pacientes.nombres as nombre_paciente",
+                        "pacientes.pri_nom as nombre_paciente",
                         "estudios_productos.cod_cups",
                         "estudios_productos.nom_produc",
                         "estudios.eps",

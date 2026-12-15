@@ -512,14 +512,14 @@
                                             <div class="form-group">
                                                 <label
                                                     class="control-label font-weight-bold"
-                                                    for="nombres"
+                                                    for="pri_nom"
                                                 >
                                                     Primer Nombre <span class="text-danger">*</span>
                                                 </label>
                                                 <input
                                                     type="text"
-                                                    id="nombres"
-                                                    v-model="registro.nombres"
+                                                    id="pri_nom"
+                                                    v-model="registro.pri_nom"
                                                     class="form-control"
                                                     placeholder="Primer nombre"
                                                 />
@@ -823,6 +823,7 @@ const { appContext } = getCurrentInstance();
 const emitter = appContext?.config?.globalProperties?.emitter;
 
 import usePermissions from "@/helpers/permissions.js";
+import { limpiarTextoNombrePaciente, sanearPrimerNombrePaciente } from "@/helpers/funciones.js";
 import { toastMessage } from "@/helpers/alerts.js";
 import { useSede } from "@/composables/useSede.js";
 import axios from "axios";
@@ -862,7 +863,7 @@ const registro = ref({
     paciente_id: "",
     tipo_documento_id: "",
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     seg_nom: "",
     pri_ape: "",
     seg_ape: "",
@@ -995,7 +996,7 @@ function limpiarFormulario() {
         paciente_id: "",
         tipo_documento_id: tipoDocumentos.value[0]?.id || "",
         num_docu: "",
-        nombres: "",
+        pri_nom: "",
         seg_nom: "",
         pri_ape: "",
         seg_ape: "",
@@ -1052,13 +1053,13 @@ async function abrirAdmisionDirecta(tipoCodigo = "PARTICULAR") {
 }
 
 function mostrarRegistro(data = {}) {
-    tituloModal.value = `Admisionar Paciente: ${data.PrimerNombre || data.nombres || ""} ${data.PrimerApellido || data.pri_ape || ""}`;
+    tituloModal.value = `Admisionar Paciente: ${data.PrimerNombre || data.pri_nom || ""} ${data.PrimerApellido || data.pri_ape || ""}`;
     registro.value.paciente_id = data.paciente_id || "";
     registro.value.num_docu = data.NumDocumento || data.num_docu || "";
-    registro.value.nombres = data.PrimerNombre || data.nombres || "";
-    registro.value.seg_nom = data.SegundoNombre || data.seg_nom || "";
-    registro.value.pri_ape = data.PrimerApellido || data.pri_ape || "";
-    registro.value.seg_ape = data.SegundoApellido || data.seg_ape || "";
+    registro.value.pri_nom = limpiarTextoNombrePaciente(data.PrimerNombre || data.pri_nom || "");
+    registro.value.seg_nom = limpiarTextoNombrePaciente(data.SegundoNombre || data.seg_nom || "");
+    registro.value.pri_ape = limpiarTextoNombrePaciente(data.PrimerApellido || data.pri_ape || "");
+    registro.value.seg_ape = limpiarTextoNombrePaciente(data.SegundoApellido || data.seg_ape || "");
 
     const rawSexo = String(data.IdSexo ?? data.sexo ?? "")
         .trim()
@@ -1136,15 +1137,31 @@ async function buscarPacientePorDocumento() {
 
         if (encontrado) {
             registro.value.paciente_id = encontrado.id;
-            registro.value.nombres = encontrado.nombres || "";
-            registro.value.pri_ape = encontrado.pri_ape || "";
-            registro.value.seg_ape = encontrado.seg_ape || "";
-            registro.value.sexo = encontrado.sexo || "O";
-            registro.value.fec_naci = encontrado.fec_naci || "";
-            registro.value.tel = encontrado.cel || encontrado.tel || "";
-            registro.value.direccion = encontrado.direccion || "";
-            if (encontrado.id_tipo_documento) {
-                registro.value.tipo_documento_id = encontrado.id_tipo_documento;
+            const vieneDeSahi =
+                Boolean(registro.value.atencion_id) &&
+                !esParticular.value &&
+                !esCortesia.value &&
+                Boolean(String(registro.value.pri_nom || "").trim());
+            if (!vieneDeSahi) {
+                const segL = limpiarTextoNombrePaciente(encontrado.seg_nom);
+                const ap1L = limpiarTextoNombrePaciente(encontrado.pri_ape);
+                const ap2L = limpiarTextoNombrePaciente(encontrado.seg_ape);
+                registro.value.pri_nom = sanearPrimerNombrePaciente(
+                    encontrado.pri_nom,
+                    segL,
+                    ap1L,
+                    ap2L
+                );
+                registro.value.seg_nom = segL;
+                registro.value.pri_ape = ap1L;
+                registro.value.seg_ape = ap2L;
+                registro.value.sexo = encontrado.sexo || "O";
+                registro.value.fec_naci = encontrado.fec_naci || "";
+            }
+            registro.value.tel = registro.value.tel || encontrado.cel || encontrado.tel || "";
+            registro.value.direccion = registro.value.direccion || encontrado.direccion || "";
+            if (!registro.value.tipo_documento_id && encontrado.tipo_documento_id) {
+                registro.value.tipo_documento_id = encontrado.tipo_documento_id;
                 selTipoDoc.value?.rebuild?.();
             }
         }
@@ -1172,7 +1189,7 @@ async function guardarRegistro() {
         return;
     }
 
-    if (!registro.value.num_docu || !registro.value.nombres) {
+    if (!registro.value.num_docu || !registro.value.pri_nom) {
         toastMessage({
             heading: "¡Atención!",
             text: "El documento y los nombres del paciente son obligatorios.",

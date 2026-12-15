@@ -90,7 +90,7 @@ class ReporteRepresadosOportunidadExport implements WithMultipleSheets
                 "estudios.mods_in_study",
                 "estudios_productos.nom_produc as nombre_procedimiento",
                 "pacientes.num_docu as documento",
-                "pacientes.nombres as paciente_nombre",
+                "pacientes.pri_nom as paciente_nombre",
                 "medico.name as medico_nombre",
                 DB::raw("COALESCE(estudios.fec_estudio, estudios.created_at) as fecha_estudio"),
                 "estudios.created_at as fecha_ingreso",

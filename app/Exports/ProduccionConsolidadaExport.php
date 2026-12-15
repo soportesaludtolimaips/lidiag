@@ -201,7 +201,7 @@ class ProduccionConsolidadaExport implements WithMultipleSheets
                     "estudios.study_desc",
                     "estudios.mods_in_study",
                     "pacientes.num_docu as pat_id",
-                    "pacientes.nombres as pat_name",
+                    "pacientes.pri_nom as pat_name",
                     "config_sedes.id as sede_id",
                     "config_sedes.nom_sede",
                 ]);

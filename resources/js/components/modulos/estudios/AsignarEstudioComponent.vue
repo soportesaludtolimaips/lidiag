@@ -1221,7 +1221,7 @@ const registro = ref({
     sede_id: sedeActual.value,
     quien_registro_id: props.usuarioactual.id,
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     sexo: "",
     fec_naci: "",
     email: "",
@@ -1885,7 +1885,10 @@ async function mostrarRegistro(data = {}, index) {
         sessionStorage.getItem("ST-email_repor") || localStorage.getItem("ST-email_repor") || "";
     registro.value.email_reportar = emailRepor;
     registro.value.num_docu = data.pat_id;
-    registro.value.nombres = data.pat_name;
+    registro.value.pri_nom = String(data.pat_name || "")
+        .replace(/\^/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     registro.value.sexo = data.pat_sex;
     registro.value.fec_naci = normalizarFecha(data.pat_birthdate) || data.pat_birthdate || "";
     idRow.value = index;
@@ -2145,7 +2148,7 @@ function limpiarFormulario() {
     registro.value.mods_in_study = "";
     registro.value.email_reportar = "";
     registro.value.num_docu = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
     registro.value.sexo = "";
     registro.value.email = "";
     registro.value.fec_naci = "";

@@ -53,21 +53,21 @@
             </div>
             <div class="col-md-8">
                 <div class="form-group">
-                    <label class="control-label" for="nombres">
+                    <label class="control-label" for="pri_nom">
                         Nombres <span class="text-danger">*</span>
                     </label>
                     <input
                         type="text"
-                        id="nombres"
-                        name="nombres"
-                        v-model="registro.nombres"
+                        id="pri_nom"
+                        name="pri_nom"
+                        v-model="registro.pri_nom"
                         class="form-control"
-                        :class="getInputClass(statusNombres)"
+                        :class="getInputClass(statusPriNom)"
                         placeholder="Nombres completos"
-                        @blur="touch('nombres')"
+                        @blur="touch('pri_nom')"
                     />
-                    <div class="invalid-feedback d-block" v-if="statusNombres.isInvalid">
-                        {{ statusNombres.message }}
+                    <div class="invalid-feedback d-block" v-if="statusPriNom.isInvalid">
+                        {{ statusPriNom.message }}
                     </div>
                 </div>
             </div>
@@ -197,6 +197,7 @@ import Select2 from "@/components/shared/Select2.vue";
 import { useFormValidation } from "@/composables/useFormValidation";
 import { toastMessage } from "@/helpers/alerts.js";
 import { normalizarFecha, calcularEdad } from "@/helpers/dateUtils.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 
 const props = defineProps({
     registro: {
@@ -263,12 +264,12 @@ const statusNumDocu = computed(() =>
 );
 
 /**
- * Estado reactivo del campo nombres del paciente.
+ * Estado reactivo del campo primer nombre / nombres del paciente (`pri_nom`).
  */
-const statusNombres = computed(() =>
+const statusPriNom = computed(() =>
     getFieldStatus(
-        "nombres",
-        props.registro.nombres,
+        "pri_nom",
+        props.registro.pri_nom,
         [
             validators.required,
             validators.minLength(3, "El nombre debe tener al menos 3 caracteres"),
@@ -380,10 +381,8 @@ async function buscarPacienteJerarquico() {
         if (Array.isArray(listaLocal) && listaLocal.length > 0) {
             const pac = listaLocal[0];
             props.registro.paciente_id = pac.id;
-            const nombres = `${pac.nombres || ""} ${pac.seg_nom || ""}`.trim();
-            const apellidos = `${pac.pri_ape || ""} ${pac.seg_ape || ""}`.trim();
-            props.registro.nombres =
-                pac.nombre_completo || `${nombres} ${apellidos}`.trim() || pac.nombres;
+            props.registro.pri_nom =
+                formatearNombrePaciente(pac, "") || pac.nombre_completo || pac.pri_nom || "";
             if (pac.fec_naci) {
                 props.registro.fec_naci = normalizarFecha(pac.fec_naci) || pac.fec_naci;
             }
@@ -400,7 +399,7 @@ async function buscarPacienteJerarquico() {
             ultimoDocumentoBuscado = doc;
             toastMessage({
                 heading: "Paciente encontrado",
-                text: `Datos de ${props.registro.nombres} cargados desde la base de datos local.`,
+                text: `Datos de ${props.registro.pri_nom} cargados desde la base de datos local.`,
                 icon: "info",
                 hideAfter: 3500,
             });
@@ -428,9 +427,7 @@ async function buscarPacienteJerarquico() {
                 );
                 if (resSahi.status === 200 && resSahi.data?.data) {
                     const c = resSahi.data.data;
-                    const nombres = `${c.PrimerNombre || ""} ${c.SegundoNombre || ""}`.trim();
-                    const apellidos = `${c.PrimerApellido || ""} ${c.SegundoApellido || ""}`.trim();
-                    props.registro.nombres = `${nombres} ${apellidos}`.trim();
+                    props.registro.pri_nom = formatearNombrePaciente(c, "");
                     if (c.FecNacimiento) {
                         props.registro.fec_naci =
                             normalizarFecha(c.FecNacimiento) || c.FecNacimiento;

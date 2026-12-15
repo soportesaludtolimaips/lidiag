@@ -100,7 +100,7 @@ class ReporteAusentismoCitasExport implements WithMultipleSheets
                 "config_sedes.nom_sede",
                 "citas.fecha_hora_inicio",
                 "pacientes.num_docu",
-                "pacientes.nombres as paciente",
+                "pacientes.pri_nom as paciente",
                 "pacientes.movil as telefono",
                 "config_servicios.nom_servicio",
                 "config_productos.cod_cups",

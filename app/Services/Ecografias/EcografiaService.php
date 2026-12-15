@@ -41,8 +41,10 @@ class EcografiaService extends BaseService
         if (! empty($filters['bus_nom_num_docu'])) {
             $query->whereHas('paciente', function ($q) use ($filters) {
                 $q->where('num_docu', 'like', '%'.$filters['bus_nom_num_docu'].'%')
-                    ->orWhere('nombres', 'like', '%'.$filters['bus_nom_num_docu'].'%')
-                    ->orWhere('pri_ape', 'like', '%'.$filters['bus_nom_num_docu'].'%');
+                    ->orWhere('pri_nom', 'like', '%'.$filters['bus_nom_num_docu'].'%')
+                    ->orWhere('seg_nom', 'like', '%'.$filters['bus_nom_num_docu'].'%')
+                    ->orWhere('pri_ape', 'like', '%'.$filters['bus_nom_num_docu'].'%')
+                    ->orWhere('seg_ape', 'like', '%'.$filters['bus_nom_num_docu'].'%');
             });
         }
 
@@ -126,7 +128,8 @@ class EcografiaService extends BaseService
                 $q->where('ecografias.atencion_id', 'like', "%{$valor}%")
                     ->orWhereHas('paciente', function ($p) use ($valor) {
                         $p->where('num_docu', 'like', "%{$valor}%")
-                            ->orWhere('nombres', 'like', "%{$valor}%")
+                            ->orWhere('pri_nom', 'like', "%{$valor}%")
+                            ->orWhere('seg_nom', 'like', "%{$valor}%")
                             ->orWhere('pri_ape', 'like', "%{$valor}%")
                             ->orWhere('seg_ape', 'like', "%{$valor}%");
                     });
@@ -255,15 +258,21 @@ class EcografiaService extends BaseService
     public function create(array $data): array
     {
         return DB::transaction(function () use ($data) {
+            $segNom = isset($data['seg_nom']) ? (Paciente::limpiarTextoNombre((string) $data['seg_nom']) ?: null) : null;
+            $priApe = isset($data['pri_ape']) ? (Paciente::limpiarTextoNombre((string) $data['pri_ape']) ?: null) : null;
+            $segApe = isset($data['seg_ape']) ? (Paciente::limpiarTextoNombre((string) $data['seg_ape']) ?: null) : null;
+            $priNomRaw = (string) ($data['pri_nom'] ?? $data['nombres'] ?? '');
+            $priNom = Paciente::sanearPrimerNombre($priNomRaw, $segNom, $priApe, $segApe);
+
             $paciente = Paciente::updateOrCreate(
                 ['num_docu' => $data['num_docu']],
                 [
                     'tipo_documento_id' => $data['tipo_documento_id'] ?? null,
                     'num_docu' => $data['num_docu'],
-                    'nombres' => $data['nombres'],
-                    'seg_nom' => $data['seg_nom'] ?? null,
-                    'pri_ape' => $data['pri_ape'] ?? null,
-                    'seg_ape' => $data['seg_ape'] ?? null,
+                    'pri_nom' => $priNom,
+                    'seg_nom' => $segNom,
+                    'pri_ape' => $priApe,
+                    'seg_ape' => $segApe,
                     'sexo' => $data['sexo'] ?? null,
                     'fec_naci' => $data['fec_naci'] ?? null,
                     'direccion' => $data['direccion'] ?? null,

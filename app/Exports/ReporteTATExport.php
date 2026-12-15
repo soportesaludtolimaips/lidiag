@@ -101,7 +101,7 @@ class ReporteTATExport implements WithMultipleSheets
                 "estudios.created_at as fecha_estudio",
                 "estudios.mods_in_study as modalidad",
                 "pacientes.num_docu",
-                "pacientes.nombres as paciente",
+                "pacientes.pri_nom as paciente",
                 "estudios_productos.cod_cups",
                 "estudios_productos.nom_produc",
                 "config_prioridades.nom_priori as prioridad",

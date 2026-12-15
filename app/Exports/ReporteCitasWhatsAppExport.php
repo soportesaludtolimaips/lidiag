@@ -99,7 +99,7 @@ class ReporteCitasWhatsAppExport implements WithMultipleSheets
                     "citas.fecha_hora_inicio",
                     "citas.created_at as fecha_solicitud",
                     "pacientes.num_docu as documento",
-                    "pacientes.nombres as nombre_completo",
+                    "pacientes.pri_nom as nombre_completo",
                     "pacientes.movil as telefono",
                     "config_servicios.nom_servicio",
                     "config_productos.nom_produc",

@@ -41,7 +41,7 @@ class OftalmologiaConsultaService extends BaseService
         try {
             $atencion = OftalmologiaAtencion::with([
                 'sede:id,nom_sede',
-                'paciente:id,num_docu,nombres,pri_ape,seg_ape,sexo,fec_naci,cel,tel,direccion',
+                'paciente:id,num_docu,pri_nom,seg_nom,pri_ape,seg_ape,sexo,fec_naci,cel,tel,direccion',
                 'medico:id,name',
                 'tipoRecaudo:id,nombre,codigo,envia_sahi',
                 'adminSalud:id,nom_admin',

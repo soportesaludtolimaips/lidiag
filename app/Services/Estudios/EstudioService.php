@@ -101,7 +101,7 @@ class EstudioService extends BaseService
             return $this->validationError(['productosEstudio' => ['Debe seleccionar al menos un producto.']]);
         }
 
-        $nombrePaciente = $this->sanitizePatientName($registro['nombres']);
+        $nombrePaciente = $this->sanitizePatientName((string) ($registro['pri_nom'] ?? $registro['nombres'] ?? ''));
 
         // Validación de reserva: otro usuario con el mismo estudio DICOM abierto bloquea el registro.
         $claveAsignacion = $this->lockService->resolverClave('asignacion', $registro);
@@ -447,9 +447,20 @@ class EstudioService extends BaseService
                     $existingPaciente = Paciente::where('num_docu', $data['num_docu'])->first();
                 }
 
+                $nomTransc = $this->sanitizePatientName((string) ($data['nom_pacien'] ?? ''));
+                $priNomFinal = $nomTransc;
+                if ($existingPaciente !== null && trim((string) $existingPaciente->pri_ape) !== '') {
+                    $priNomFinal = Paciente::sanearPrimerNombre(
+                        $nomTransc !== '' ? $nomTransc : $existingPaciente->pri_nom,
+                        $existingPaciente->seg_nom,
+                        $existingPaciente->pri_ape,
+                        $existingPaciente->seg_ape
+                    );
+                }
+
                 $pacienteAttrs = [
                     'num_docu' => $data['num_docu'],
-                    'nombres' => $data['nom_pacien'],
+                    'pri_nom' => $priNomFinal,
                     'direccion' => $data['direccion'] ?? ($existingPaciente->direccion ?? null),
                     'sexo' => $data['sexo'] ?? ($existingPaciente->sexo ?? null),
                     'fec_naci' => $data['fec_naci'] ?? ($existingPaciente->fec_naci ?? null),
@@ -713,7 +724,9 @@ class EstudioService extends BaseService
 
             $sede = $estudio->sede ? $estudio->sede->nom_sede : 'Sede Principal';
             $paciente = $estudio->paciente;
-            $pacienteNombre = $paciente ? $paciente->nombres : 'N/A';
+            $pacienteNombre = $paciente
+                ? Paciente::formatearNombreCompleto($paciente->pri_nom, $paciente->seg_nom, $paciente->pri_ape, $paciente->seg_ape, false, 'N/A')
+                : 'N/A';
             $doc = $paciente ? ($paciente->num_docu ?? 'N/A') : 'N/A';
             $estudioNombre = $producto->nom_produc ?: ($estudio->study_desc ?: 'Estudio Radiológico');
             $medico = $medicoNombre ?: (Auth::user()?->name ?? 'Médico Radiólogo');
@@ -1019,11 +1032,15 @@ class EstudioService extends BaseService
      */
     private function validateCreateData(array $registro): ?array
     {
+        if (empty($registro['pri_nom']) && ! empty($registro['nombres'])) {
+            $registro['pri_nom'] = $registro['nombres'];
+        }
+
         $destino = $registro['destino_estudio'] ?? '';
         $rules = [
             'prioridad_id' => 'required|integer|not_in:0',
             'num_docu' => 'required',
-            'nombres' => 'required',
+            'pri_nom' => 'required',
             'productosEstudio' => 'required|array|min:1',
         ];
 
@@ -1031,7 +1048,7 @@ class EstudioService extends BaseService
             'prioridad_id.required' => 'Te hizo falta la prioridad del estudio.',
             'prioridad_id.not_in' => 'Te hizo falta la prioridad del estudio.',
             'num_docu.required' => 'Te hizo falta el número de documento del paciente.',
-            'nombres.required' => 'Te hizo falta los nombres del paciente.',
+            'pri_nom.required' => 'Te hizo falta los nombres del paciente.',
             'productosEstudio.required' => 'Debe elegir al menos un producto.',
             'productosEstudio.min' => 'Debe elegir al menos un producto.',
         ];
@@ -1078,10 +1095,7 @@ class EstudioService extends BaseService
      */
     private function sanitizePatientName(string $name): string
     {
-        $name = str_replace('^^^', '', $name);
-        $name = str_replace(' ^', '', $name);
-
-        return str_replace('^', ' ', $name);
+        return Paciente::limpiarTextoNombre($name);
     }
 
     /**
@@ -1105,9 +1119,19 @@ class EstudioService extends BaseService
     {
         $existing = Paciente::where('num_docu', $registro['num_docu'])->first();
 
+        $priNomFinal = $nombrePaciente;
+        if ($existing !== null && trim((string) $existing->pri_ape) !== '') {
+            $priNomFinal = Paciente::sanearPrimerNombre(
+                $nombrePaciente !== '' ? $nombrePaciente : $existing->pri_nom,
+                $existing->seg_nom,
+                $existing->pri_ape,
+                $existing->seg_ape
+            );
+        }
+
         $attributes = [
             'num_docu' => $registro['num_docu'],
-            'nombres' => $nombrePaciente,
+            'pri_nom' => $priNomFinal,
             'direccion' => ! empty($registro['direccion']) ? $registro['direccion'] : ($existing->direccion ?? ''),
             'sexo' => ! empty($registro['sexo']) ? $registro['sexo'] : ($existing->sexo ?? ''),
             'fec_naci' => ! empty($registro['fec_naci']) ? $registro['fec_naci'] : ($existing->fec_naci ?? null),

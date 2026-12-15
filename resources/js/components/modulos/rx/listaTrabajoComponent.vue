@@ -614,13 +614,13 @@
                                     <div class="form-group">
                                         <label
                                             class="control-label font-weight-bold"
-                                            for="rx_nombres"
+                                            for="rx_pri_nom"
                                             >Primer Nombre <span class="text-danger">*</span></label
                                         >
                                         <input
                                             type="text"
-                                            id="rx_nombres"
-                                            v-model="registro.nombres"
+                                            id="rx_pri_nom"
+                                            v-model="registro.pri_nom"
                                             class="form-control"
                                             placeholder="Primer nombre"
                                             required
@@ -964,7 +964,13 @@
 <script setup>
 import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import WorklistDispositivoSelect from "@/components/comunes/WorklistDispositivoSelect.vue";
-import { calcularValorTotal, formatearCantidad, formatoMoneda } from "@/helpers/funciones.js";
+import {
+    calcularValorTotal,
+    formatearCantidad,
+    formatearNombrePaciente,
+    formatoMoneda,
+    limpiarTextoNombrePaciente,
+} from "@/helpers/funciones.js";
 import { alertError, confirmAction, toastMessage } from "@/helpers/alerts.js";
 import { safeDestroyDataTable, safeInitDataTable } from "@/helpers/datatables.js";
 import { useSede } from "@/composables/useSede.js";
@@ -1007,7 +1013,7 @@ const registro = ref({
     paciente_id: "",
     tipo_documento_id: "",
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     seg_nom: "",
     pri_ape: "",
     seg_ape: "",
@@ -1191,10 +1197,10 @@ function mostrarRegistro(data = {}) {
 
     registro.value.paciente_id = data.paciente_id || "";
     registro.value.num_docu = data.NumDocumento || "";
-    registro.value.nombres = data.PrimerNombre || "";
-    registro.value.seg_nom = data.SegundoNombre || "";
-    registro.value.pri_ape = data.PrimerApellido || "";
-    registro.value.seg_ape = data.SegundoApellido || "";
+    registro.value.pri_nom = limpiarTextoNombrePaciente(data.PrimerNombre || "");
+    registro.value.seg_nom = limpiarTextoNombrePaciente(data.SegundoNombre || "");
+    registro.value.pri_ape = limpiarTextoNombrePaciente(data.PrimerApellido || "");
+    registro.value.seg_ape = limpiarTextoNombrePaciente(data.SegundoApellido || "");
 
     // Homologación de género (M / F / O)
     const rawSexo = String(data.IdSexo ?? data.sexo ?? "")
@@ -1262,7 +1268,7 @@ function limpiarFormulario() {
     registro.value.paciente_id = "";
     registro.value.tipo_documento_id = "";
     registro.value.num_docu = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
     registro.value.seg_nom = "";
     registro.value.pri_ape = "";
     registro.value.seg_ape = "";
@@ -1285,7 +1291,7 @@ function limpiarFormulario() {
  * Valida los datos y abre la confirmación de despacho hacia la Modality Worklist.
  */
 async function guardarRegistro() {
-    if (!registro.value.num_docu || !registro.value.nombres || !registro.value.pri_ape) {
+    if (!registro.value.num_docu || !registro.value.pri_nom || !registro.value.pri_ape) {
         toastMessage({
             heading: "Datos Incompletos",
             text: "El número de documento, primer nombre y primer apellido son obligatorios.",
@@ -1344,8 +1350,7 @@ async function guardarRegistro() {
 async function prepararModalWorklist(data) {
     worklistData.value = {
         pacienteId: data.paciente_id || null,
-        pacienteNombre:
-            `${data.nombres} ${data.seg_nom || ""} ${data.pri_ape} ${data.seg_ape || ""}`.trim(),
+        pacienteNombre: formatearNombrePaciente(data, "Paciente"),
         numDocu: data.num_docu,
     };
 
@@ -1423,7 +1428,7 @@ async function confirmarEnvioWorklist() {
                 : {
                       tipo_documento_id: registro.value.tipo_documento_id || null,
                       num_docu: registro.value.num_docu,
-                      nombres: registro.value.nombres,
+                      pri_nom: registro.value.pri_nom,
                       seg_nom: registro.value.seg_nom,
                       pri_ape: registro.value.pri_ape,
                       seg_ape: registro.value.seg_ape,

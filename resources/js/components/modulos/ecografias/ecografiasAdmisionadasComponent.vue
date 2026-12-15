@@ -1857,7 +1857,7 @@ async function imprimirReporte(item) {
         isImprimiendoReporte.value[item.id] = true;
         const nombrePaciente = formatearNombrePaciente(
             item.paciente || {
-                nombres: item.PrimerNombre,
+                pri_nom: item.PrimerNombre,
                 seg_nom: item.SegundoNombre,
                 pri_ape: item.PrimerApellido,
                 seg_ape: item.SegundoApellido,
@@ -2125,7 +2125,7 @@ function eliminarEstudioDeSahi(item) {
 
     const nombrePaciente = formatearNombrePaciente(
         item.paciente || {
-            nombres: item.PrimerNombre,
+            pri_nom: item.PrimerNombre,
             seg_nom: item.SegundoNombre,
             pri_ape: item.PrimerApellido,
             seg_ape: item.SegundoApellido,
@@ -2487,7 +2487,7 @@ function abrirModalCambiarRecaudo(item) {
     if (!item?.id) return;
     const nombrePac = formatearNombrePaciente(
         item.paciente || {
-            nombres: item.PrimerNombre,
+            pri_nom: item.PrimerNombre,
             seg_nom: item.SegundoNombre,
             pri_ape: item.PrimerApellido,
             seg_ape: item.SegundoApellido,
@@ -2599,7 +2599,7 @@ async function abrirDrawerReasignarMedico(item) {
 
     const nombrePac = formatearNombrePaciente(
         item.paciente || {
-            nombres: item.PrimerNombre,
+            pri_nom: item.PrimerNombre,
             seg_nom: item.SegundoNombre,
             pri_ape: item.PrimerApellido,
             seg_ape: item.SegundoApellido,

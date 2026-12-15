@@ -973,7 +973,7 @@ const registro = ref({
     email_reportar: "",
     num_docu: "",
     nom_pacien: "",
-    nombres: "",
+    pri_nom: "",
     sexo: "",
     fec_naci: "",
     email: "",
@@ -1458,7 +1458,7 @@ async function mostrarRegistro(data = {}) {
         registro.value.medico_id = data.medico_id;
         registro.value.num_docu = data.num_docu;
         registro.value.nom_pacien = data.nom_pacien;
-        registro.value.nombres = data.nom_pacien;
+        registro.value.pri_nom = data.nom_pacien;
         registro.value.direccion = data.direccion;
         registro.value.email = data.email;
         // Unificar campo teléfono: el backend espera `tel`
@@ -1523,7 +1523,7 @@ function limpiar() {
     registro.value.email_reportar = "";
     registro.value.email = "";
     registro.value.nom_pacien = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
 
     btnCerrarModalForm();
     errores.value = {};

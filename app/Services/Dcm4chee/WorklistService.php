@@ -260,13 +260,18 @@ class WorklistService extends BaseService
             // Reutilizar paciente existente si ya fue creado previamente por otro usuario sin duplicar
             $paciente = Paciente::where("num_docu", $docInterfaz)->first();
             if (! $paciente) {
+                $priNomInput = $datosPacienteInterfaz["pri_nom"] ?? $datosPacienteInterfaz["nombres"] ?? "";
+                $segNomInput = ! empty($datosPacienteInterfaz["seg_nom"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $datosPacienteInterfaz["seg_nom"])) : null;
+                $priApeInput = ! empty($datosPacienteInterfaz["pri_ape"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $datosPacienteInterfaz["pri_ape"])) : null;
+                $segApeInput = ! empty($datosPacienteInterfaz["seg_ape"]) ? strtoupper(Paciente::limpiarTextoNombre((string) $datosPacienteInterfaz["seg_ape"])) : null;
+
                 $paciente = new Paciente([
                     "tipo_documento_id" => $datosPacienteInterfaz["tipo_documento_id"] ?? null,
                     "num_docu" => $docInterfaz,
-                    "nombres" => strtoupper(trim((string) ($datosPacienteInterfaz["nombres"] ?? ""))),
-                    "seg_nom" => ! empty($datosPacienteInterfaz["seg_nom"]) ? strtoupper(trim((string) $datosPacienteInterfaz["seg_nom"])) : null,
-                    "pri_ape" => ! empty($datosPacienteInterfaz["pri_ape"]) ? strtoupper(trim((string) $datosPacienteInterfaz["pri_ape"])) : null,
-                    "seg_ape" => ! empty($datosPacienteInterfaz["seg_ape"]) ? strtoupper(trim((string) $datosPacienteInterfaz["seg_ape"])) : null,
+                    "pri_nom" => strtoupper(Paciente::sanearPrimerNombre((string) $priNomInput, $segNomInput, $priApeInput, $segApeInput)),
+                    "seg_nom" => $segNomInput,
+                    "pri_ape" => $priApeInput,
+                    "seg_ape" => $segApeInput,
                     "direccion" => $datosPacienteInterfaz["direccion"] ?? null,
                     "email" => $datosPacienteInterfaz["email"] ?? null,
                     "sexo" => strtoupper(trim((string) ($datosPacienteInterfaz["sexo"] ?? "M"))),
@@ -352,12 +357,22 @@ class WorklistService extends BaseService
             }
             $stationName = $stationAet;
 
-            // Formatear nombre de paciente para DICOM: APELLIDOS^NOMBRES
-            $apellidos = trim("{$paciente->pri_ape} {$paciente->seg_ape}");
-            $nombres = trim("{$paciente->nombres} {$paciente->seg_nom}");
+            // Formatear nombre de paciente para DICOM: APELLIDOS^NOMBRES (sin arrastrar ^ previos ni duplicar apellidos)
+            $priNomDicom = Paciente::sanearPrimerNombre(
+                $paciente->pri_nom,
+                $paciente->seg_nom,
+                $paciente->pri_ape,
+                $paciente->seg_ape
+            );
+            $segNomDicom = Paciente::limpiarTextoNombre($paciente->seg_nom);
+            $priApeDicom = Paciente::limpiarTextoNombre($paciente->pri_ape);
+            $segApeDicom = Paciente::limpiarTextoNombre($paciente->seg_ape);
+
+            $apellidos = trim("{$priApeDicom} {$segApeDicom}");
+            $nombres = trim("{$priNomDicom} {$segNomDicom}");
             $patName = strtoupper(trim("{$apellidos}^{$nombres}", '^ '));
             if (empty($patName)) {
-                $patName = strtoupper(trim($paciente->nombres));
+                $patName = strtoupper(Paciente::limpiarTextoNombre($paciente->pri_nom));
             }
 
             // Fecha de nacimiento en formato YYYYMMDD

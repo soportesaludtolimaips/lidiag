@@ -415,12 +415,13 @@
                                                     class="paciente-nombre font-weight-bold text-dark"
                                                 >
                                                     {{
-                                                        item.paciente?.nombres ||
-                                                        item.paciente_nombre ||
-                                                        "-"
+                                                        item.paciente
+                                                            ? formatearNombrePaciente(
+                                                                  item.paciente,
+                                                                  "-"
+                                                              )
+                                                            : item.paciente_nombre || "-"
                                                     }}
-                                                    {{ item.paciente?.pri_ape || "" }}
-                                                    {{ item.paciente?.seg_ape || "" }}
                                                 </div>
                                                 <div
                                                     class="text-primary mt-1"
@@ -567,11 +568,13 @@
                                     <div>
                                         <h4 class="mb-1 font-weight-bold text-dark">
                                             {{
-                                                atencionSeleccionada?.paciente?.nombres ||
-                                                atencionSeleccionada?.paciente_nombre
+                                                atencionSeleccionada?.paciente
+                                                    ? formatearNombrePaciente(
+                                                          atencionSeleccionada.paciente,
+                                                          "-"
+                                                      )
+                                                    : atencionSeleccionada?.paciente_nombre || "-"
                                             }}
-                                            {{ atencionSeleccionada?.paciente?.pri_ape || "" }}
-                                            {{ atencionSeleccionada?.paciente?.seg_ape || "" }}
                                         </h4>
                                         <div class="text-muted small">
                                             <span class="mr-3">
@@ -1957,6 +1960,7 @@ import {
     confirmAction,
     toastMessage,
 } from "@/helpers/alerts.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import { useSede } from "@/composables/useSede.js";
 
 const { appContext } = getCurrentInstance();

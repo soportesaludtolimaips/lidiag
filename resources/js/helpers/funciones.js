@@ -98,52 +98,135 @@ export function formatearCantidad(cantidad) {
 }
 
 /**
+ * Limpia delimitadores DICOM (`^`) y espacios múltiples en un fragmento de nombre.
+ *
+ * @param {string|null|undefined} val Texto original.
+ * @returns {string}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-15
+ */
+export function limpiarTextoNombrePaciente(val) {
+    return String(val || "")
+        .replace(/\^/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+/**
+ * Normaliza texto a mayúsculas sin tildes para comparación tolerante a diacríticos.
+ *
+ * @param {string|null|undefined} val Texto a normalizar.
+ * @returns {string}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-15
+ */
+function normalizarComparacionNombre(val) {
+    return limpiarTextoNombrePaciente(val)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase();
+}
+
+/**
+ * Evalúa si un fragmento (apellido o segundo nombre) ya existe como palabra completa en el texto base.
+ *
+ * @param {string} baseNorm Texto base ya normalizado.
+ * @param {string|null|undefined} fragmento Fragmento a buscar.
+ * @returns {boolean}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-15
+ */
+function contieneTokenNombre(baseNorm, fragmento) {
+    const fragNorm = normalizarComparacionNombre(fragmento);
+    if (!baseNorm || !fragNorm) return false;
+    const escaped = fragNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`, "i").test(baseNorm);
+}
+
+/**
+ * Sanea el campo `pri_nom` eliminando delimitadores `^` y removiendo apellidos/segundo nombre
+ * incrustados cuando existen como campos separados (`pri_ape`, `seg_ape`, `seg_nom`).
+ *
+ * @param {string|null|undefined} priNom Primer nombre o nombre crudo de PACS.
+ * @param {string|null|undefined} segNom Segundo nombre separado.
+ * @param {string|null|undefined} priApe Primer apellido separado.
+ * @param {string|null|undefined} segApe Segundo apellido separado.
+ * @returns {string}
+ *
+ * @author Jhon Javer Lozano Arce
+ * @date 2026-12-15
+ */
+export function sanearPrimerNombrePaciente(priNom, segNom = "", priApe = "", segApe = "") {
+    const limpio = limpiarTextoNombrePaciente(priNom);
+    if (!limpio || !limpio.includes(" ")) return limpio;
+
+    const baseNorm = normalizarComparacionNombre(limpio);
+    if (!priApe || !contieneTokenNombre(baseNorm, priApe)) {
+        return limpio;
+    }
+
+    let palabras = limpio.split(" ");
+    for (const token of [priApe, segApe, segNom]) {
+        const tokNorm = normalizarComparacionNombre(token);
+        if (!tokNorm) continue;
+        const tokPartes = tokNorm.split(" ");
+        for (let i = 0; i <= palabras.length - tokPartes.length; i++) {
+            const segmento = palabras
+                .slice(i, i + tokPartes.length)
+                .map((w) => normalizarComparacionNombre(w));
+            if (segmento.every((w, idx) => w === tokPartes[idx])) {
+                palabras.splice(i, tokPartes.length);
+                break;
+            }
+        }
+    }
+
+    const resultado = palabras.join(" ").trim();
+    return resultado || limpio;
+}
+
+/**
  * Formatea y normaliza el nombre completo de un paciente tolerando registros separados
- * (nombres, seg_nom, pri_ape, seg_ape) y registros legados/DICOM o sincronizaciones
- * donde el campo `nombres` ya incluye los apellidos completos o separadores '^'.
+ * (`pri_nom`, `seg_nom`, `pri_ape`, `seg_ape`) y registros legados/DICOM o sincronizaciones
+ * donde el campo `pri_nom` ya incluye los apellidos completos o separadores `^`.
  *
  * Flujo del proceso:
- * 1. Si no hay objeto paciente, retorna cadena vacía o fallback.
- * 2. Limpia caracteres de escape DICOM '^' y colapsa espacios múltiples en cada parte.
- * 3. Evalúa si `nombres` ya contiene el primer apellido `pri_ape`. En caso afirmativo,
- *    retorna `nombres` para evitar duplicar los apellidos en la visualización.
- * 4. Si `nombres` no contiene los apellidos, concatena de forma limpia los segmentos no vacíos.
+ * 1. Si no hay objeto paciente, retorna `fallback`.
+ * 2. Limpia caracteres de escape DICOM `^` y colapsa espacios múltiples en cada parte.
+ * 3. Evalúa (ignorando tildes) si `pri_nom` ya contiene el primer apellido `pri_ape`. En caso afirmativo,
+ *    retorna `pri_nom` limpio para evitar duplicar apellidos en la visualización.
+ * 4. Si `pri_nom` ya contiene `seg_nom`, evita duplicar el segundo nombre y concatena los segmentos no vacíos.
  *
- * @param {Object|null|undefined} pac Objeto paciente con nombres, seg_nom, pri_ape, seg_ape.
+ * @param {Object|null|undefined} pac Objeto paciente con `pri_nom`, `seg_nom`, `pri_ape`, `seg_ape`.
  * @param {string} fallback Texto por defecto si el paciente no tiene nombre.
  * @returns {string}
  *
  * @author Jhon Javer Lozano Arce
- * @date 2026-11-30
+ * @date 2026-12-15
  */
 export function formatearNombrePaciente(pac, fallback = "—") {
     if (!pac) return fallback;
 
-    const limpiar = (val) =>
-        String(val || "")
-            .replace(/\^/g, " ")
-            .replace(/\s+/g, " ")
-            .trim();
+    const nom = limpiarTextoNombrePaciente(pac.pri_nom || pac.PrimerNombre || pac.nombres);
+    let seg = limpiarTextoNombrePaciente(pac.seg_nom || pac.SegundoNombre);
+    const ap1 = limpiarTextoNombrePaciente(pac.pri_ape || pac.PrimerApellido);
+    const ap2 = limpiarTextoNombrePaciente(pac.seg_ape || pac.SegundoApellido);
 
-    const nom = limpiar(pac.nombres || pac.PrimerNombre);
-    const seg = limpiar(pac.seg_nom || pac.SegundoNombre);
-    const ap1 = limpiar(pac.pri_ape || pac.PrimerApellido);
-    const ap2 = limpiar(pac.seg_ape || pac.SegundoApellido);
+    const nomNorm = normalizarComparacionNombre(nom);
 
-    if (nom !== "" && ap1 !== "" && nom.includes(" ")) {
-        const escapedAp1 = ap1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const regexAp1 = new RegExp(`(?:^|\\s)${escapedAp1}(?:\\s|$)`, "i");
-        if (regexAp1.test(nom)) {
-            const soloApellidos = [ap1, ap2].filter(Boolean).join(" ").trim();
-            if (
-                soloApellidos !== "" &&
-                nom.toLowerCase() === soloApellidos.toLowerCase() &&
-                seg !== ""
-            ) {
-                return `${nom} ${seg}`.trim();
-            }
-            return nom;
+    if (nom !== "" && ap1 !== "" && nom.includes(" ") && contieneTokenNombre(nomNorm, ap1)) {
+        const soloApellidos = normalizarComparacionNombre([ap1, ap2].filter(Boolean).join(" "));
+        if (soloApellidos !== "" && nomNorm === soloApellidos && seg !== "") {
+            return `${nom} ${seg}`.trim();
         }
+        return nom;
+    }
+
+    if (seg !== "" && nom.includes(" ") && contieneTokenNombre(nomNorm, seg)) {
+        seg = "";
     }
 
     const partes = [nom, seg, ap1, ap2].filter(Boolean);

@@ -113,7 +113,7 @@ class CruceFinancieroService extends BaseService
                 DB::raw("COALESCE(registro.name, 'Sin Asignar') as quien_registro"),
                 "medico.name as medico",
                 "pacientes.num_docu",
-                "pacientes.nombres",
+                "pacientes.pri_nom",
                 "estudios_productos.cod_cups",
                 "estudios_productos.nom_produc",
                 "estudios.mods_in_study",

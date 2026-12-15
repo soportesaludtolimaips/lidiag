@@ -690,7 +690,7 @@ class AgendaCitaService extends BaseService
             $texto = $rec->recomendacion;
             $texto = str_replace(
                 ['${num_docu_paciente}', '${nom_paciente}', '${cod_cups}', '${nom_produc}'],
-                [$paciente->num_docu ?? '', $paciente->nombres ?? '', $cita->producto?->cod_cups ?? '', $cita->producto?->nom_produc ?? ''],
+                [$paciente->num_docu ?? '', $paciente->pri_nom ?? '', $cita->producto?->cod_cups ?? '', $cita->producto?->nom_produc ?? ''],
                 $texto
             );
             $lineas[] = '• '.$texto;
@@ -904,9 +904,10 @@ class AgendaCitaService extends BaseService
                 return Paciente::create([
                     'tipo_documento_id' => 1,
                     'num_docu' => $sahiPaciente->PA_NUMDOCU,
-                    'nombres' => $sahiPaciente->PA_NOMB1.' '.$sahiPaciente->PA_NOMB2,
-                    'pri_ape' => $sahiPaciente->PA_APELL1,
-                    'seg_ape' => $sahiPaciente->PA_APELL2,
+                    'pri_nom' => trim((string) $sahiPaciente->PA_NOMB1),
+                    'seg_nom' => trim((string) $sahiPaciente->PA_NOMB2) ?: null,
+                    'pri_ape' => trim((string) $sahiPaciente->PA_APELL1) ?: null,
+                    'seg_ape' => trim((string) $sahiPaciente->PA_APELL2) ?: null,
                     'sexo' => $sahiPaciente->PA_SEXO,
                     'fec_naci' => $sahiPaciente->PA_FENAC,
                     'direccion' => $sahiPaciente->PA_DIRECC,
@@ -917,11 +918,12 @@ class AgendaCitaService extends BaseService
             }
         }
 
-        if (! empty($data['nombres']) && ! empty($data['telefono'])) {
+        $priNom = $data['pri_nom'] ?? $data['nombres'] ?? null;
+        if (! empty($priNom) && ! empty($data['telefono'])) {
             return Paciente::create([
                 'tipo_documento_id' => 1,
                 'num_docu' => $data['num_docu'] ?? null,
-                'nombres' => $data['nombres'],
+                'pri_nom' => trim((string) $priNom),
                 'direccion' => $data['direccion'] ?? null,
                 'cel' => $data['telefono'],
                 'email' => $data['email'] ?? null,

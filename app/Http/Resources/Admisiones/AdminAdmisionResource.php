@@ -42,10 +42,10 @@ class AdminAdmisionResource extends JsonResource
         $usuarioAsig = $this->whenLoaded("usuarioAsignacion") ? $this->usuarioAsignacion : null;
 
         $nombreCompleto = $paciente
-            ? trim("{$paciente->pri_ape} {$paciente->seg_ape} {$paciente->nombres} {$paciente->seg_nom}")
+            ? trim("{$paciente->pri_ape} {$paciente->seg_ape} {$paciente->pri_nom} {$paciente->seg_nom}")
             : "";
         if ($nombreCompleto === "" && $paciente) {
-            $nombreCompleto = (string) $paciente->nombres;
+            $nombreCompleto = (string) $paciente->pri_nom;
         }
 
         $studyDesc = $this->study_desc
@@ -104,7 +104,7 @@ class AdminAdmisionResource extends JsonResource
                     "tipo_documento" => $paciente->tipoDocumento->tipo_documento,
                 ] : null,
                 "num_docu" => $paciente->num_docu,
-                "nombres" => $paciente->nombres,
+                "pri_nom" => $paciente->pri_nom,
                 "seg_nom" => $paciente->seg_nom,
                 "pri_ape" => $paciente->pri_ape,
                 "seg_ape" => $paciente->seg_ape,

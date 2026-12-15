@@ -783,7 +783,7 @@ class WhatsAppFlowService
         }
 
         $paciente = $this->buscarPaciente($documento, $conv->telefono);
-        $esRegistroIncompleto = $paciente && strcasecmp(trim((string) $paciente->nombres), 'Pendiente') === 0;
+        $esRegistroIncompleto = $paciente && strcasecmp(trim((string) $paciente->pri_nom), 'Pendiente') === 0;
 
         $datos = $conv->datos ?: [];
         $datos['num_docu'] = $documento;
@@ -791,7 +791,8 @@ class WhatsAppFlowService
         if ($paciente && ! $esRegistroIncompleto) {
             $datos['es_paciente_nuevo'] = false;
             $datos['paciente_id'] = $paciente->id;
-            $datos['nombres'] = $paciente->nombres;
+            $datos['pri_nom'] = $paciente->pri_nom;
+            $datos['seg_nom'] = $paciente->seg_nom ?? '';
             $datos['pri_ape'] = $paciente->pri_ape;
             $datos['seg_ape'] = $paciente->seg_ape;
             $datos['direccion'] = $paciente->direccion ?? '';
@@ -808,8 +809,14 @@ class WhatsAppFlowService
                 'paso' => 'confirmar_datos_completos',
             ]);
 
+            $nombreMostrar = Paciente::formatearNombreCompleto(
+                $paciente->pri_nom,
+                $paciente->seg_nom,
+                $paciente->pri_ape,
+                $paciente->seg_ape
+            );
             $body = "📄 *Documento: {$documento}*\n";
-            $body .= "👤 *{$paciente->nombres} {$paciente->pri_ape} {$paciente->seg_ape}*\n";
+            $body .= "👤 *{$nombreMostrar}*\n";
             if ($paciente->direccion) {
                 $body .= "📍 {$paciente->direccion}\n";
             }
@@ -835,14 +842,14 @@ class WhatsAppFlowService
             $paciente = Paciente::create([
                 'tipo_documento_id' => 1,
                 'num_docu' => $documento,
-                'nombres' => 'Pendiente',
+                'pri_nom' => 'Pendiente',
                 'cel' => $conv->telefono,
             ]);
         }
 
         $datos['es_paciente_nuevo'] = true;
         $datos['paciente_id'] = $paciente->id;
-        $datos['nombres'] = 'Pendiente';
+        $datos['pri_nom'] = 'Pendiente';
         $datos['pri_ape'] = '';
         $datos['seg_ape'] = '';
 
@@ -877,7 +884,8 @@ class WhatsAppFlowService
         }
 
         $datos = $conv->datos ?: [];
-        $datos['nombres'] = $nombres;
+        $datos['pri_nom'] = $nombres;
+        unset($datos['nombres']);
         $conv->update([
             'datos' => $datos,
             'paso' => 'pedir_primer_apellido',
@@ -944,8 +952,9 @@ class WhatsAppFlowService
             'paso' => 'confirmar_datos_paciente',
         ]);
 
+        $nomConfirmar = $datos['pri_nom'] ?? $datos['nombres'] ?? '';
         $body = "*Confirme sus datos:*\n\n"
-              ."• Nombres: {$datos['nombres']}\n"
+              ."• Nombres: {$nomConfirmar}\n"
               ."• Primer apellido: {$datos['pri_ape']}\n"
               ."• Segundo apellido: ".($datos['seg_ape'] ?: '—')."\n"
               ."• Documento: {$datos['num_docu']}";
@@ -982,7 +991,7 @@ class WhatsAppFlowService
 
             if ($pacienteId) {
                 Paciente::where('id', $pacienteId)->update([
-                    'nombres' => $datos['nombres'],
+                    'pri_nom' => $datos['pri_nom'] ?? $datos['nombres'] ?? 'Pendiente',
                     'pri_ape' => $datos['pri_ape'],
                     'seg_ape' => $datos['seg_ape'] ?? '',
                 ]);
@@ -994,7 +1003,7 @@ class WhatsAppFlowService
         }
 
         $datos = $conv->datos ?: [];
-        unset($datos['nombres'], $datos['pri_ape'], $datos['seg_ape']);
+        unset($datos['pri_nom'], $datos['nombres'], $datos['seg_nom'], $datos['pri_ape'], $datos['seg_ape']);
         $conv->update([
             'datos' => $datos,
             'paso' => 'corregir_telefono',
@@ -1072,7 +1081,7 @@ class WhatsAppFlowService
         }
 
         $datos = $conv->datos ?: [];
-        unset($datos['nombres'], $datos['pri_ape'], $datos['seg_ape'], $datos['direccion'], $datos['tel'], $datos['cel']);
+        unset($datos['pri_nom'], $datos['nombres'], $datos['seg_nom'], $datos['pri_ape'], $datos['seg_ape'], $datos['direccion'], $datos['tel'], $datos['cel']);
         $conv->update(['datos' => $datos, 'paso' => 'corregir_telefono']);
 
         return $this->text("Entendido. Vamos a corregir sus datos paso a paso.\n\n📱 *Escriba su número de teléfono / celular de contacto:*");
@@ -1094,7 +1103,7 @@ class WhatsAppFlowService
         $paciente = Paciente::create([
             'tipo_documento_id' => 1,
             'num_docu' => $datos['num_docu'],
-            'nombres' => $datos['nombres'],
+            'pri_nom' => $datos['pri_nom'] ?? $datos['nombres'] ?? 'Pendiente',
             'pri_ape' => $datos['pri_ape'],
             'seg_ape' => $datos['seg_ape'] ?? '',
             'cel' => $conv->telefono,
@@ -1378,7 +1387,7 @@ class WhatsAppFlowService
 
         if ($pacienteId) {
             Paciente::where('id', $pacienteId)->update([
-                'nombres' => $datos['nombres'] ?? 'Pendiente',
+                'pri_nom' => $datos['pri_nom'] ?? $datos['nombres'] ?? 'Pendiente',
                 'pri_ape' => $datos['pri_ape'] ?? '',
                 'seg_ape' => $datos['seg_ape'] ?? '',
                 'direccion' => $datos['direccion'] ?? '',
@@ -1659,7 +1668,12 @@ class WhatsAppFlowService
         $conv->update(['paso' => 'confirmar_solicitud']);
 
         $servicio = $datos['servicio_nombre'] ?? 'Estudio';
-        $nombrePaciente = trim(($datos['nombres'] ?? '').' '.($datos['pri_ape'] ?? '').' '.($datos['seg_ape'] ?? ''));
+        $nombrePaciente = Paciente::formatearNombreCompleto(
+            $datos['pri_nom'] ?? $datos['nombres'] ?? '',
+            $datos['seg_nom'] ?? null,
+            $datos['pri_ape'] ?? null,
+            $datos['seg_ape'] ?? null
+        );
         $sede = $conv->sede_id ? ConfigSede::find($conv->sede_id) : null;
         $sedeNombre = $sede?->nom_sede ?? '—';
 
@@ -1780,12 +1794,14 @@ class WhatsAppFlowService
         AuditLogger::evento(
             'whatsapp_cita_creada',
             $cita,
-            "Cita solicitada vía WhatsApp | Paciente: {$paciente->nombres} {$paciente->pri_ape} | Documento: {$datos['num_docu']} | Servicio: {$datos['servicio_nombre']}"
+            "Cita solicitada vía WhatsApp | Paciente: {$paciente->pri_nom} {$paciente->pri_ape} | Documento: {$datos['num_docu']} | Servicio: {$datos['servicio_nombre']}"
         );
+
+        $nomDatos = $datos['pri_nom'] ?? $datos['nombres'] ?? '';
 
         try {
             $users = User::permission('citas.index')->get();
-            $nombrePacienteNotif = trim(($datos['nombres'] ?? '').' '.($datos['pri_ape'] ?? ''));
+            $nombrePacienteNotif = trim($nomDatos.' '.($datos['pri_ape'] ?? ''));
             Notification::send($users, new CitaSolicitadaNotification(
                 citaId: $cita->id,
                 pacienteNombre: $nombrePacienteNotif ?: 'Paciente',
@@ -1797,7 +1813,12 @@ class WhatsAppFlowService
         }
 
         $servicio = $datos['servicio_nombre'] ?? 'Estudio';
-        $nombrePaciente = trim(($datos['nombres'] ?? '').' '.($datos['pri_ape'] ?? '').' '.($datos['seg_ape'] ?? ''));
+        $nombrePaciente = Paciente::formatearNombreCompleto(
+            $nomDatos,
+            $datos['seg_nom'] ?? null,
+            $datos['pri_ape'] ?? null,
+            $datos['seg_ape'] ?? null
+        );
         $sede = $conv->sede_id ? ConfigSede::find($conv->sede_id) : null;
         $sedeNombre = $sede?->nom_sede ?? '—';
 
@@ -1850,9 +1871,10 @@ class WhatsAppFlowService
                     ['num_docu' => $sahiPaciente->PA_NUMDOCU],
                     [
                         'tipo_documento_id' => 1,
-                        'nombres' => $sahiPaciente->PA_NOMB1.' '.$sahiPaciente->PA_NOMB2,
-                        'pri_ape' => $sahiPaciente->PA_APELL1,
-                        'seg_ape' => $sahiPaciente->PA_APELL2,
+                        'pri_nom' => trim((string) $sahiPaciente->PA_NOMB1),
+                        'seg_nom' => trim((string) $sahiPaciente->PA_NOMB2) ?: null,
+                        'pri_ape' => trim((string) $sahiPaciente->PA_APELL1) ?: null,
+                        'seg_ape' => trim((string) $sahiPaciente->PA_APELL2) ?: null,
                         'sexo' => $sahiPaciente->PA_SEXO,
                         'fec_naci' => $sahiPaciente->PA_FENAC,
                         'direccion' => $sahiPaciente->PA_DIRECC,

@@ -5,6 +5,7 @@ namespace App\Services\Ecografias;
 use App\Models\Consentimientos\ConsentimientoPlantilla;
 use App\Models\Consentimientos\EcografiaConsentimiento;
 use App\Models\Ecografias\EcografiaProducto;
+use App\Models\General\Paciente;
 use App\Services\BaseService;
 use Carbon\Carbon;
 use Dompdf\Dompdf;
@@ -46,7 +47,8 @@ class EcografiaConsentimientosService extends BaseService
             $q = str_replace(['%', '_'], ['\\%', '\\_'], $filters['q']);
             $query->whereHas('ecografiaProducto.ecografia.paciente', function ($p) use ($q) {
                 $p->where('num_docu', 'like', "%{$q}%")
-                    ->orWhere('nombres', 'like', "%{$q}%")
+                    ->orWhere('pri_nom', 'like', "%{$q}%")
+                    ->orWhere('seg_nom', 'like', "%{$q}%")
                     ->orWhere('pri_ape', 'like', "%{$q}%")
                     ->orWhere('seg_ape', 'like', "%{$q}%");
             });
@@ -111,7 +113,7 @@ class EcografiaConsentimientosService extends BaseService
             ],
             'paciente' => [
                 'num_docu' => $p?->num_docu,
-                'nombres' => trim((string) (($p?->nombres ?? '').' '.($p?->pri_ape ?? '').' '.($p?->seg_ape ?? ''))),
+                'pri_nom' => Paciente::formatearNombreCompleto($p?->pri_nom, $p?->seg_nom, $p?->pri_ape, $p?->seg_ape),
             ],
             'html' => $html,
             'expires_at' => $consent->token_expires_at,
@@ -534,7 +536,7 @@ class EcografiaConsentimientosService extends BaseService
         }
 
         $repl = [
-            '${nombre_paciente}' => trim((string) (($p?->nombres ?? '').' '.($p?->pri_ape ?? '').' '.($p?->seg_ape ?? ''))),
+            '${nombre_paciente}' => Paciente::formatearNombreCompleto($p?->pri_nom, $p?->seg_nom, $p?->pri_ape, $p?->seg_ape),
             '${num_docu}' => (string) ($p?->num_docu ?? ''),
             '${fec_naci}' => (string) ($p?->fec_naci ?? ''),
             '${sexo}' => (string) ($p?->sexo ?? ''),

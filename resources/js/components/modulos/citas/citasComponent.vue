@@ -255,8 +255,7 @@
                                         <tr v-for="item in registros" :key="item.id">
                                             <td>{{ formatFecha(item.created_at) }}</td>
                                             <td>
-                                                {{ item.paciente?.nombres }}
-                                                {{ item.paciente?.pri_ape }}
+                                                {{ formatearNombrePaciente(item.paciente) }}
                                             </td>
                                             <td class="text-nowrap align-middle">
                                                 <div
@@ -630,6 +629,7 @@ const instance = getCurrentInstance();
 const emitter = instance?.appContext?.config?.globalProperties?.emitter;
 
 import { formatFecha, getEstadoLabel, getEstadoClase } from "@/composables/useCitasUtils.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import { alertError, alertSuccess, alertWarning, confirmAction } from "@/helpers/alerts";
 import axios from "axios";
 import { useFilterPersistence } from "@/composables/useFilterPersistence";

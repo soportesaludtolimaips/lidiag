@@ -127,7 +127,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
                     "u_reg.name as quien_registro",
                     "u_med.name as medico",
                     "p.num_docu as documento_paciente",
-                    "p.nombres as paciente_nombres",
+                    "p.pri_nom as paciente_pri_nom",
                     "p.seg_nom as paciente_seg_nom",
                     "p.pri_ape as paciente_pri_ape",
                     "p.seg_ape as paciente_seg_ape",
@@ -162,7 +162,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
 
             $ecografias = $rawRows->map(function ($row) use ($tarifas, $facturasSahi, $citasSahi) {
                 $row->nombre_paciente = $this->formatearNombrePaciente(
-                    $row->paciente_nombres ?? null,
+                    $row->paciente_pri_nom ?? null,
                     $row->paciente_seg_nom ?? null,
                     $row->paciente_pri_ape ?? null,
                     $row->paciente_seg_ape ?? null
@@ -244,16 +244,16 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
     }
 
     /**
-     * Formatea el nombre completo del paciente tolerando registros separados (nombres, seg_nom, pri_ape, seg_ape)
-     * y registros legados/DICOM que ya incluyen apellidos y separadores '^' dentro de `nombres`.
+     * Formatea el nombre completo del paciente tolerando registros separados (pri_nom, seg_nom, pri_ape, seg_ape)
+     * y registros legados/DICOM que ya incluyen apellidos y separadores '^' dentro de `pri_nom`.
      *
      * Flujo del proceso:
      * 1. Normaliza cada segmento reemplazando '^' por espacio y colapsando espacios múltiples.
-     * 2. Detecta si `nombres` ya es compuesto e incluye el primer apellido para evitar duplicaciones.
-     * 3. Si `nombres` coincide exactamente con los apellidos y existe segundo nombre, lo concatena al final.
+     * 2. Detecta si `pri_nom` ya es compuesto e incluye el primer apellido para evitar duplicaciones.
+     * 3. Si `pri_nom` coincide exactamente con los apellidos y existe segundo nombre, lo concatena al final.
      * 4. Para el formato estándar separado, concatena las partes no vacías en orden natural.
      *
-     * @param  string|null  $nombres  Primer nombre o cadena completa heredada.
+     * @param  string|null  $priNom  Primer nombre o cadena completa heredada.
      * @param  string|null  $segNom  Segundo nombre.
      * @param  string|null  $priApe  Primer apellido.
      * @param  string|null  $segApe  Segundo apellido.
@@ -264,7 +264,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
      *
      * @date 2026-11-30
      */
-    protected function formatearNombrePaciente(?string $nombres, ?string $segNom, ?string $priApe, ?string $segApe): string
+    protected function formatearNombrePaciente(?string $priNom, ?string $segNom, ?string $priApe, ?string $segApe): string
     {
         $limpiar = static function (?string $valor): string {
             $texto = str_replace("^", " ", (string) $valor);
@@ -272,7 +272,7 @@ class ProduccionDetalladaEcografiasExport implements WithMultipleSheets
             return trim((string) preg_replace('/\s+/', " ", $texto));
         };
 
-        $nom = $limpiar($nombres);
+        $nom = $limpiar($priNom);
         $seg = $limpiar($segNom);
         $ap1 = $limpiar($priApe);
         $ap2 = $limpiar($segApe);

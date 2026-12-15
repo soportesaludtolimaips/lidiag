@@ -110,7 +110,7 @@
                                     <tr>
                                         <td class="sm-px-24" style="--bg-opacity: 1; background-color: #ffffff; background-color: rgba(255, 255, 255, var(--bg-opacity)); border-radius: 4px; font-family: Montserrat, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 24px; padding: 48px; text-align: left; --text-opacity: 1; color: #626262; color: rgba(98, 98, 98, var(--text-opacity));" bgcolor="rgba(255, 255, 255, var(--bg-opacity))" align="left">
                                             <p class="sm-leading-32" style="font-weight: 600; font-size: 20px; margin: 0 0 24px; --text-opacity: 1; color: #263238; color: rgba(38, 50, 56, var(--text-opacity));">
-                                                Reporte de lectura del paciente: {{ $estudio->nombres }}!
+                                                Reporte de lectura del paciente: {{ $estudio->pri_nom ?? $estudio->nom_pacien ?? '' }}!
                                             </p>
                                             <p style="margin: 0 0 24px;">
                                                 Es un gusto para nosotros notificarte que ya esta listo el reporte de la lectura del estudio <span style="font-weight: 600;">{{ $estudio->nom_produc }}</span>,

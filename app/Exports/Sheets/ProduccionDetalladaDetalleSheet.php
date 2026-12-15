@@ -138,7 +138,7 @@ class ProduccionDetalladaDetalleSheet implements FromCollection, WithColumnWidth
             $estudio->quien_registro ?? "N/A",
             $estudio->medico ?? "N/A",
             $estudio->num_docu ?? "N/A",
-            $estudio->nombres ?? "N/A",
+            $estudio->pri_nom ?? "N/A",
             $estudio->cod_cups ?? "N/A",
             $estudio->nom_produc ?? "N/A",
             $estudio->diagnosticos ?? "N/A",

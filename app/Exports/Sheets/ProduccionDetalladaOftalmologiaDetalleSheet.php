@@ -122,7 +122,7 @@ class ProduccionDetalladaOftalmologiaDetalleSheet implements FromCollection, Wit
             $examen->quien_registro ?? "N/A",
             $examen->medico ?? "N/A",
             $examen->documento_paciente ?? ($examen->num_docu ?? "N/A"),
-            $examen->nombre_paciente ?? ($examen->nombres ?? "N/A"),
+            $examen->nombre_paciente ?? ($examen->pri_nom ?? "N/A"),
             $examen->cod_cups ?? "N/A",
             $examen->nom_produc ?? "N/A",
             $examen->eps ?? "N/A",

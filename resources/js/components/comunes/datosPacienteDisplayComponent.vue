@@ -12,7 +12,7 @@
             <div class="col-md-4">
                 <dl>
                     <dt>Nombres</dt>
-                    <dd>{{ registro.nom_pacien || registro.nombres || "" }}</dd>
+                    <dd>{{ registro.nom_pacien || registro.pri_nom || "" }}</dd>
                 </dl>
             </div>
             <div class="col-md-2">

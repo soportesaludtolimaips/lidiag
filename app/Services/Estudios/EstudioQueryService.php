@@ -71,7 +71,7 @@ class EstudioQueryService extends BaseService
             DB::raw("DATE_FORMAT(estudios.created_at, '%Y-%m-%d %H:%i:%s') AS created_at"),
             DB::raw("DATE_FORMAT(estudios.created_at, '%Y-%m-%d %H:%i:%s') AS fecha_envio"),
             'pacien.num_docu',
-            'pacien.nombres as nom_pacien',
+            'pacien.pri_nom as nom_pacien',
             'pacien.fec_naci',
             'pacien.sexo',
             'estu_produc.id as estudio_producto_id',
@@ -162,7 +162,7 @@ class EstudioQueryService extends BaseService
             DB::raw("DATE_FORMAT(estudios.created_at, '%Y-%m-%d %H:%i:%s') AS created_at"),
             DB::raw("DATE_FORMAT(estudios.created_at, '%Y-%m-%d %H:%i:%s') AS fecha_envio"),
             'pacien.num_docu',
-            'pacien.nombres as nom_pacien',
+            'pacien.pri_nom as nom_pacien',
             'pacien.fec_naci',
             'pacien.direccion',
             'pacien.email',
@@ -217,7 +217,7 @@ class EstudioQueryService extends BaseService
         $query = Estudio::select(
             'estudios.*',
             'pacien.num_docu',
-            'pacien.nombres as nom_pacien',
+            'pacien.pri_nom as nom_pacien',
             'pacien.fec_naci',
             'pacien.sexo',
             'pacien.direccion',
@@ -281,7 +281,7 @@ class EstudioQueryService extends BaseService
         $results = Estudio::select(
             'estudios.*',
             'pacien.num_docu',
-            'pacien.nombres as nom_pacien',
+            'pacien.pri_nom as nom_pacien',
             'pacien.fec_naci',
             'pacien.sexo',
             'produc.id as estudio_producto_id',
@@ -390,7 +390,10 @@ class EstudioQueryService extends BaseService
             $search = trim($filters['bus_nom_num_docu']);
             $query->where(function ($q) use ($search) {
                 $q->where('pacien.num_docu', 'LIKE', "%{$search}%")
-                    ->orWhere('pacien.nombres', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.pri_nom', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.seg_nom', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.pri_ape', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.seg_ape', 'LIKE', "%{$search}%")
                     ->orWhere('estudios.accession_no', 'LIKE', "%{$search}%")
                     ->orWhere('estudios.atencion', 'LIKE', "%{$search}%");
             });
@@ -448,7 +451,10 @@ class EstudioQueryService extends BaseService
             $search = trim($filters['bus_nom_num_docu']);
             $query->where(function ($q) use ($search) {
                 $q->where('pacien.num_docu', 'LIKE', "%{$search}%")
-                    ->orWhere('pacien.nombres', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.pri_nom', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.seg_nom', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.pri_ape', 'LIKE', "%{$search}%")
+                    ->orWhere('pacien.seg_ape', 'LIKE', "%{$search}%")
                     ->orWhere('estudios.accession_no', 'LIKE', "%{$search}%")
                     ->orWhere('estudios.atencion', 'LIKE', "%{$search}%");
             });

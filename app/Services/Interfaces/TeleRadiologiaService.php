@@ -241,11 +241,22 @@ class TeleRadiologiaService extends BaseService
             }
 
             $sexo = strtoupper(substr((string) ($d['paciente']['sexo'] ?? 'M'), 0, 1));
+            $pacienteExistente = Paciente::where('num_docu', $d['paciente']['num_docu'])->first();
+            $nomTele = Paciente::limpiarTextoNombre((string) ($d['paciente']['nom_pacien'] ?? ''));
+            if ($pacienteExistente !== null && trim((string) $pacienteExistente->pri_ape) !== '') {
+                $nomTele = Paciente::sanearPrimerNombre(
+                    $nomTele !== '' ? $nomTele : $pacienteExistente->pri_nom,
+                    $pacienteExistente->seg_nom,
+                    $pacienteExistente->pri_ape,
+                    $pacienteExistente->seg_ape
+                );
+            }
+
             Paciente::updateOrCreate(
                 ['num_docu' => $d['paciente']['num_docu']],
                 [
-                    'tipo_documento_id' => 1,
-                    'nombres' => $d['paciente']['nom_pacien'] ?? null,
+                    'tipo_documento_id' => $pacienteExistente?->tipo_documento_id ?? 1,
+                    'pri_nom' => $nomTele ?: ($pacienteExistente?->pri_nom ?? 'Paciente'),
                     'sexo' => in_array($sexo, ['M', 'F']) ? $sexo : 'M',
                 ]
             );

@@ -81,8 +81,8 @@ class VerificacionInformeController extends Controller
 
         // Anonimización del nombre (Ej: "JHON JAVER LOZANO" -> "J*** J*** L***")
         $nombreEnmascarado = 'PACIENTE PROTEGIDO';
-        if ($paciente && ! empty($paciente->nombres)) {
-            $partes = preg_split('/\s+/', trim($paciente->nombres));
+        if ($paciente && ! empty($paciente->pri_nom)) {
+            $partes = preg_split('/\s+/', trim($paciente->pri_nom));
             $enmascaradas = array_map(function ($p) {
                 return mb_strlen($p) > 1 ? mb_substr($p, 0, 1).'***' : $p;
             }, $partes ?: []);

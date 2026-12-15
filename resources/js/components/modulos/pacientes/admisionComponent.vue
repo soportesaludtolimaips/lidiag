@@ -227,7 +227,7 @@
                                             </div>
                                         </td>
                                         <td>
-                                            {{ item.nombre_completo || item.nombres }}
+                                            {{ item.nombre_completo || item.pri_nom }}
                                             <span
                                                 v-if="item.es_paciente_interfaz"
                                                 class="label label-info ml-1"
@@ -563,7 +563,7 @@
                                 <i class="fa fa-user"></i>
                                 {{
                                     pacienteSeleccionado?.nombre_completo ||
-                                    pacienteSeleccionado?.nombres
+                                    pacienteSeleccionado?.pri_nom
                                 }}
                             </h5>
                             <div class="text-muted small">
@@ -751,7 +751,7 @@
                                         <i class="fa fa-user-circle text-info m-r-5"></i>
                                         <strong>{{
                                             pacienteInterface?.nombre_completo ||
-                                            pacienteInterface?.nombres
+                                            pacienteInterface?.pri_nom
                                         }}</strong>
                                     </h5>
                                     <div class="text-muted small">
@@ -1103,7 +1103,7 @@ const errores = ref({});
 const registro = ref({
     tipo_documento_id: null,
     num_docu: "",
-    nombres: "",
+    pri_nom: "",
     sexo: "M",
     fec_naci: "",
     tel: "",
@@ -1346,7 +1346,7 @@ function nuevoRegistro() {
     registro.value = {
         tipo_documento_id: tiposDocumento.value[0]?.id || null,
         num_docu: busqueda.value.bus_documento || "",
-        nombres: "",
+        pri_nom: "",
         sexo: "M",
         fec_naci: "",
         tel: "",
@@ -1366,14 +1366,14 @@ function mostrarRegistro(item) {
     isEditing.value = esLocal;
     pacienteEditId.value = esLocal ? item.id : null;
     tituloModal.value = esLocal
-        ? `Editar Paciente: ${item.nombres || item.nombre_completo || ""} ${item.num_docu ? `(${item.num_docu})` : ""}`
-        : `Registrar Paciente de Interfaz: ${item.nombre_completo || item.nombres || ""}`;
+        ? `Editar Paciente: ${item.pri_nom || item.nombre_completo || ""} ${item.num_docu ? `(${item.num_docu})` : ""}`
+        : `Registrar Paciente de Interfaz: ${item.nombre_completo || item.pri_nom || ""}`;
     errores.value = {};
 
     registro.value = {
         tipo_documento_id: item.tipo_documento_id || tiposDocumento.value[0]?.id || null,
         num_docu: item.num_docu,
-        nombres: item.nombre_completo || item.nombres,
+        pri_nom: item.pri_nom || item.nombre_completo || "",
         seg_nom: item.seg_nom || "",
         pri_ape: item.pri_ape || "",
         seg_ape: item.seg_ape || "",
@@ -1447,7 +1447,7 @@ async function abrirModalWorklist(item) {
             : {
                   tipo_documento_id: item.tipo_documento_id || tiposDocumento.value[0]?.id || null,
                   num_docu: item.num_docu,
-                  nombres: item.nombres || item.nombre_completo || "",
+                  pri_nom: item.pri_nom || item.nombre_completo || "",
                   seg_nom: item.seg_nom || null,
                   pri_ape: item.pri_ape || null,
                   seg_ape: item.seg_ape || null,

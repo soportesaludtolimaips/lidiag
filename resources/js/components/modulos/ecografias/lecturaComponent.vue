@@ -855,7 +855,7 @@
                                         v-for="row in pendientesDiaAnterior"
                                         :key="row.consentimiento_id"
                                     >
-                                        <td>{{ row.paciente?.nombres || "—" }}</td>
+                                        <td>{{ formatearNombrePaciente(row.paciente) }}</td>
                                         <td>{{ row.paciente?.num_docu || "—" }}</td>
                                         <td>{{ row.nom_produc }}</td>
                                         <td>{{ row.consentimiento_firma_paciente_at || "—" }}</td>
@@ -2049,8 +2049,9 @@ function mostrarRegistro(data = {}) {
         .filter(Boolean)
         .join(" / ");
 
+    const nombrePacienteLimpio = formatearNombrePaciente(data.paciente, "Paciente");
     tituloAtencion.value = `Atención N°: ${data.atencion_id}${ubicacionInfo}${camaInfo}`;
-    tituloModal.value = `Paciente: ${data.paciente.num_docu} - Nombres: ${data.paciente.nombres} ${data.paciente.seg_nom} ${data.paciente.pri_ape} ${data.paciente.seg_ape} `;
+    tituloModal.value = `Paciente: ${data.paciente.num_docu} - Nombres: ${nombrePacienteLimpio}`;
     subTituloModal.value =
         listaProductos.length > 1
             ? `Exámenes (${listaProductos.length}): ${resumenExamen}`
@@ -2062,8 +2063,8 @@ function mostrarRegistro(data = {}) {
     registro.value.atencion_id = data.atencion_id;
     registro.value.paciente_id = data.paciente_id;
     registro.value.num_docu = data.paciente.num_docu;
-    registro.value.nom_pacien =
-        `${data.paciente.nombres || ""} ${data.paciente.seg_nom || ""} ${data.paciente.pri_ape || ""} ${data.paciente.seg_ape || ""}`.trim();
+    registro.value.nom_pacien = nombrePacienteLimpio;
+    registro.value.pri_nom = data.paciente.pri_nom;
     registro.value.seg_nom = data.paciente.seg_nom;
     registro.value.pri_ape = data.paciente.pri_ape;
     registro.value.seg_ape = data.paciente.seg_ape;
@@ -2159,7 +2160,7 @@ function limpiarFormulario() {
 
     registro.value.paciente_id = "";
     registro.value.num_docu = "";
-    registro.value.nombres = "";
+    registro.value.pri_nom = "";
     registro.value.seg_nom = "";
     registro.value.pri_ape = "";
     registro.value.seg_ape = "";

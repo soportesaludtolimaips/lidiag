@@ -67,7 +67,7 @@ class LiquidacionService extends BaseService
             ->select("estudios_productos.*", "e.medico_id as lector_id", "e.prioridad_id")
             ->with([
                 "producto:id,cod_cups,nom_produc",
-                "estudio.paciente:id,num_docu,nombres,pri_ape",
+                "estudio.paciente:id,num_docu,pri_nom,seg_nom,pri_ape,seg_ape",
                 "estudio.medico:id,name",
             ])
             ->get();
@@ -98,7 +98,9 @@ class LiquidacionService extends BaseService
 
         $armarExclusion = function ($l, string $fecha, string $motivo): array {
             $paciente = $l->estudio->paciente ?? null;
-            $pacienteNom = trim(($paciente->nombres ?? "")." ".($paciente->pri_ape ?? ""));
+            $pacienteNom = $paciente
+                ? Paciente::formatearNombreCompleto($paciente->pri_nom, $paciente->seg_nom, $paciente->pri_ape, $paciente->seg_ape)
+                : "";
 
             return [
                 "id" => (int) $l->id,

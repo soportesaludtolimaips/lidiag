@@ -64,7 +64,7 @@ class EcografiaStoreRequest extends FormRequest
 
         return [
             "num_docu" => "required|string",
-            "nombres" => "required|string",
+            "pri_nom" => "required|string",
             "seg_nom" => "sometimes|nullable|string",
             "pri_ape" => "nullable|string",
             "seg_ape" => "sometimes|nullable|string",
@@ -100,8 +100,8 @@ class EcografiaStoreRequest extends FormRequest
         return [
             "num_docu.required" => "El número de documento es obligatorio.",
             "num_docu.string" => "El número de documento debe ser una cadena de texto válida.",
-            "nombres.required" => "El primer nombre del paciente es obligatorio.",
-            "nombres.string" => "El primer nombre debe ser una cadena de texto válida.",
+            "pri_nom.required" => "El primer nombre del paciente es obligatorio.",
+            "pri_nom.string" => "El primer nombre debe ser una cadena de texto válida.",
             "seg_nom.string" => "El segundo nombre debe ser una cadena de texto válida.",
             "pri_ape.string" => "El primer apellido debe ser una cadena de texto válida.",
             "seg_ape.string" => "El segundo apellido debe ser una cadena de texto válida.",
@@ -146,7 +146,7 @@ class EcografiaStoreRequest extends FormRequest
     {
         return [
             "num_docu" => "número de documento",
-            "nombres" => "primer nombre",
+            "pri_nom" => "primer nombre",
             "seg_nom" => "segundo nombre",
             "pri_ape" => "primer apellido",
             "seg_ape" => "segundo apellido",

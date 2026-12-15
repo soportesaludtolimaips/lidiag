@@ -660,7 +660,7 @@ class AdminAdmisionService extends BaseService
                     ->orWhere("study_id", "like", "%{$safeTerm}%")
                     ->orWhereHas("paciente", function ($pq) use ($safeTerm) {
                         $pq->where("num_docu", "like", "%{$safeTerm}%")
-                            ->orWhere("nombres", "like", "%{$safeTerm}%")
+                            ->orWhere("pri_nom", "like", "%{$safeTerm}%")
                             ->orWhere("seg_nom", "like", "%{$safeTerm}%")
                             ->orWhere("pri_ape", "like", "%{$safeTerm}%")
                             ->orWhere("seg_ape", "like", "%{$safeTerm}%");

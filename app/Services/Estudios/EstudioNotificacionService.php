@@ -29,7 +29,7 @@ class EstudioNotificacionService extends BaseService
         $query = Estudio::query()->select(
             'estudios.id', 'estudios.study_iuid', 'estudios.atencion', 'estudios.fec_estudio',
             'estudios_productos.fechor_lectura',
-            'pacientes.num_docu', 'pacientes.nombres as nom_pacien',
+            'pacientes.num_docu', 'pacientes.pri_nom as nom_pacien',
             'pacientes.direccion', 'pacientes.email', 'pacientes.tel',
             'pacientes.sexo', 'pacientes.fec_naci',
             'estudios_productos.id AS estudio_producto_id',
@@ -52,7 +52,7 @@ class EstudioNotificacionService extends BaseService
         }
 
         if (! empty($filters['bus_nom'])) {
-            $query->where('pacientes.nombres', 'like', "%{$filters['bus_nom']}%");
+            $query->where('pacientes.pri_nom', 'like', "%{$filters['bus_nom']}%");
         }
 
         if (! empty($filters['bus_fech_ini']) && ! empty($filters['bus_fecha_fin'])) {

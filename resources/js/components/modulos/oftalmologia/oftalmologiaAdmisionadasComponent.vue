@@ -262,9 +262,7 @@
                                         <!-- 2. Paciente -->
                                         <td class="align-middle">
                                             <div class="paciente-nombre font-weight-bold text-dark">
-                                                {{ item.paciente?.nombres || "-" }}
-                                                {{ item.paciente?.pri_ape || "" }}
-                                                {{ item.paciente?.seg_ape || "" }}
+                                                {{ formatearNombrePaciente(item.paciente, "-") }}
                                             </div>
                                             <div
                                                 class="text-primary mt-1"
@@ -482,6 +480,7 @@ const { appContext } = getCurrentInstance();
 const emitter = appContext?.config?.globalProperties?.emitter;
 
 import usePermissions from "@/helpers/permissions.js";
+import { formatearNombrePaciente } from "@/helpers/funciones.js";
 import { toastMessage } from "@/helpers/alerts.js";
 import { useSede } from "@/composables/useSede.js";
 import axios from "axios";

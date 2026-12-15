@@ -38,7 +38,7 @@ class NotificacionAsignacionDeLectura extends Mailable
             subject: 'Notificacion: Asignación De Lectura',
             metadata: [
                 'num_docu' => $this->paciente->num_docu,
-                'nombres' => $this->paciente->nombres,
+                'pri_nom' => $this->paciente->pri_nom,
                 'study_id' => $this->estudio->id,
                 'fec_estudio' => $this->estudio->fec_estudio,
             ],
