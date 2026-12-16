@@ -37,6 +37,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-16 — Registro del seeder de permisos de tokens:** Agregado `PermisionSeguridadTokensSeeder` a `DatabaseSeeder` inmediatamente después de `UserSeeder`, con `RoleSeeder` previamente ejecutado. El registro principal incluye ahora 50 de los 56 seeders; los restantes son dos vacíos, tres delegadores del catálogo de recomendaciones ya incluido y la sincronización explícita de productos Espinal. Cambio limitado al registro; no se ejecutaron seeders ni se modificó la base de datos.
 - [x] **2026-12-16 — Blindaje e Idempotencia de Migraciones para Ejecución Completa (`agenda_disponibilidad`, `config_plantillas_tipos`, `ecografias`, `ecografias_productos`):**
   - **Diagnóstico y Causa Raíz:**
     * [`2026_06_05_000001_add_servicio_cita_id_to_agenda_disponibilidad.php`](file:///c:/laragon/www/lidiag/database/migrations/2026_06_05_000001_add_servicio_cita_id_to_agenda_disponibilidad.php) intentaba agregar `servicio_id` cuando [`2026_01_22_115857_agenda_disponibilidad.php`](file:///c:/laragon/www/lidiag/database/migrations/2026_01_22_115857_agenda_disponibilidad.php) ya la había creado hacia `config_modulos` (`1060 Duplicate column name 'servicio_id'`).
