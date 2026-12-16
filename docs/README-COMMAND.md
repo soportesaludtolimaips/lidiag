@@ -501,7 +501,7 @@ Este manual consolida **todos los comandos personalizados** (`php artisan`, scri
 
 ## 7. ⏱️ Programador de Tareas Automáticas (Laravel Scheduler)
 
-Todas las tareas periódicas están centralizadas en [`routes/console.php`](file:///c:/laragon/www/lidiag/routes/console.php) y protegidas con `->withoutOverlapping()` para evitar ejecuciones concurrentes colisionadas.
+Todas las tareas periódicas están centralizadas en [`routes/console.php`](../routes/console.php) y protegidas con `->withoutOverlapping()` para evitar ejecuciones concurrentes colisionadas.
 
 ### 📅 Matriz de Tareas Programadas
 
@@ -535,7 +535,7 @@ php artisan schedule:work
 ## 8. 🖥️ Agentes Periféricos y Scripts de Sedes Hospitalarias (Edge Python & Batch)
 
 Ubicación principal en el repositorio:
-[`storage/app_lidiag/agente_backups_dcm/`](file:///c:/laragon/www/lidiag/storage/app_lidiag/agente_backups_dcm/)
+[`storage/app_lidiag/agente_backups_dcm/`](../storage/app_lidiag/agente_backups_dcm/)
 
 Estos componentes corren de forma autónoma en el servidor local de cada una de las 7 sedes hospitalarias bajo la cuenta `SYSTEM` de Windows.
 
@@ -567,15 +567,15 @@ Estos componentes corren de forma autónoma en el servidor local de cada una de 
    - Función: Descarga priorizada cronológica descendente ($2026 \to 2025 \dots$) con RTO asistencial menor a 3 horas.
 
 ### 🚀 Instaladores de Sede Automatizados
-* [`install.bat`](file:///c:/laragon/www/lidiag/storage/app_lidiag/agente_backups_dcm/install.bat): Prepara el entorno Python, instala librerías (`pydicom`, `requests`, `mysql-connector-python`, `pymysql`) y crea directorios.
-* [`instalar_tareas_sede.bat`](file:///c:/laragon/www/lidiag/storage/app_lidiag/agente_backups_dcm/instalar_tareas_sede.bat): Script 100% desatendido con auto-elevación UAC que registra las 4 tareas de Windows bajo `SYSTEM`.
+* [`install.bat`](../storage/app_lidiag/agente_backups_dcm/install.bat): Prepara el entorno Python, instala librerías (`pydicom`, `requests`, `mysql-connector-python`, `pymysql`) y crea directorios.
+* [`instalar_tareas_sede.bat`](../storage/app_lidiag/agente_backups_dcm/instalar_tareas_sede.bat): Script 100% desatendido con auto-elevación UAC que registra las 4 tareas de Windows bajo `SYSTEM`.
 
 ---
 
 ## 9. 🎙️ Microservicio de Transcripción de Voz (Whisper STT + FastAPI)
 
 Ubicación:
-[`storage/app_lidiag/transcriptor/`](file:///c:/laragon/www/lidiag/storage/app_lidiag/transcriptor/)
+[`storage/app_lidiag/transcriptor/`](../storage/app_lidiag/transcriptor/)
 
 * **Script:** `transcriptor_service.py`
 * **Lanzador por lotes:** `iniciar_transcriptor.bat`

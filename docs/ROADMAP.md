@@ -153,7 +153,7 @@ Esta matriz clasifica las iniciativas según el valor clínico y de negocio fren
 #### B. Informes Radiológicos Estructurados (Structured Reporting - RSNA Templates)
 - **Propósito Clínico:** Reducir la variabilidad de informes de texto libre y cumplir con estándares internacionales de reporte oncológico y seguimiento temporal.
 - **Implementación Técnica:**
-  - Integrar en [WysiwygEditor.vue](file:///c:/laragon/www/lidiag/resources/js/components/shared/WysiwygEditor.vue) esquemas estructurados basados en los estándares de la **RSNA (Radiological Society of North America)**:
+  - Integrar en [WysiwygEditor.vue](../resources/js/components/shared/WysiwygEditor.vue) esquemas estructurados basados en los estándares de la **RSNA (Radiological Society of North America)**:
     - *Técnica y Calidad de Imagen.*
     - *Estudios Previos de Comparación.*
     - *Hallazgos por Compartimento Anatómico.*
@@ -198,12 +198,12 @@ Esta matriz clasifica las iniciativas según el valor clínico y de negocio fren
     - `[ ✅ Confirmar Cita ]`
     - `[ ❌ Cancelar Cita ]`
     - `[ 🔄 Solicitar Reprogramación ]`
-  - Las respuestas procesadas por el webhook de WhatsApp actualizan en tiempo real el estado en [AgendaCitaService.php](file:///c:/laragon/www/lidiag/app/Services/Agenda/AgendaCitaService.php) y liberan la sala de inmediato para otros pacientes.
+  - Las respuestas procesadas por el webhook de WhatsApp actualizan en tiempo real el estado en [AgendaCitaService.php](../app/Services/Agenda/AgendaCitaService.php) y liberan la sala de inmediato para otros pacientes.
 
 #### D. HelpDesk Inteligente con Base de Conocimiento y Auto-Triage
 - **Propósito Operativo:** Descongestionar al equipo de soporte de incidencias repetitivas de hardware o software en las sedes.
 - **Implementación Técnica:**
-  - Al escribir el título o detalle de la incidencia en [helpdeskCrearTicketComponent.vue](file:///c:/laragon/www/lidiag/resources/js/components/modulos/help-desk/helpdeskCrearTicketComponent.vue), un motor de autocompletado y búsqueda semántica despliega guías de solución rápida recomendadas (ej. *"Cómo reiniciar el servicio de audio"*, *"Cómo destrabar la cola del equipo de Rayos X"*).
+  - Al escribir el título o detalle de la incidencia en [helpdeskCrearTicketComponent.vue](../resources/js/components/modulos/help-desk/helpdeskCrearTicketComponent.vue), un motor de autocompletado y búsqueda semántica despliega guías de solución rápida recomendadas (ej. *"Cómo reiniciar el servicio de audio"*, *"Cómo destrabar la cola del equipo de Rayos X"*).
   - Asignación inteligente automática del técnico de turno según la sede hospitalaria y prioridad del ticket.
 
 ---

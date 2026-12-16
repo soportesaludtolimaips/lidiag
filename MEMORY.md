@@ -1152,7 +1152,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
       13. [`README-Seguridad-Auditoria.md`](file:///c:/laragon/www/lidiag/docs/READMES/README-Seguridad-Auditoria.md): Ciclo de activación por email con URLs firmadas, reseteo de claves, monitoreo y ejecución de backups DB, y tokens para agentes edge.
       14. [`README-Configuracion.md`](file:///c:/laragon/www/lidiag/docs/READMES/README-Configuracion.md): Catálogo exhaustivo de 17 sub-módulos/maestros cubriendo todos los controladores y componentes Vue.
       15. [`README-Telegram-Notificaciones.md`](file:///c:/laragon/www/lidiag/docs/READMES/README-Telegram-Notificaciones.md): Doble modalidad de escucha (Long-Polling desatendido vía comando daemon y Webhook HTTPS), y resumen diario ejecutivo.
-  - **Sincronización:** Confirmación de que el archivo raíz [`README.md`](file:///c:/laragon/www/lidiag/README.md) se encuentra 100% alineado con el catálogo de manuales técnicos generados.
+  - **Sincronización:** Confirmación de que el archivo [`README.md`](docs/README.md) se encuentra 100% alineado con el catálogo de manuales técnicos generados.
 
 - [x] **2026-11-20 — Expansión Exhaustiva del Manual de Configuración Global (`docs/READMES/README-Configuracion.md`):**
   - **Diagnóstico y Contexto:**
@@ -1291,14 +1291,14 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * Laravel Pint (`vendor\bin\pint.bat --test`): passed sin errores de estilo.
 - [x] **2026-11-20 — Actualización Exhaustiva de Documentación en README.md y CONTROLLERS.md (Módulos de Contratación y Liquidación):**
   - **Alcance de la Documentación:**
-    * **Módulo 11 (Contratación - [`README.md`](file:///c:/laragon/www/lidiag/README.md), [`CONTROLLERS.md`](file:///c:/laragon/www/lidiag/docs/CONTROLLERS.md)):**
+    * **Módulo 11 (Contratación - [`README.md`](docs/README.md), [`CONTROLLERS.md`](file:///c:/laragon/www/lidiag/docs/CONTROLLERS.md)):**
       - Documentación completa de arquitectura y modelos (`Contrato`, `ContratoProducto`, `ContratoMedico`).
       - Estandarización de Plantilla 1 (Entidad/Hospital) y Plantilla 2 (Médicos Lectores) con sus metadatos inyectados (`A2-B4` y `A2-B5`), flujos de UI y endpoints de exportación.
       - Validación estricta anti-discrepancia en importación (inspección de celda `A4` con error HTTP 422).
       - Motor de previsualización (*Preview*) con diff no destructivo (altas, cambios, retiros con baja lógica `estado = 0` y `fecha_retiro`, prohibición absoluta de `DELETE`).
       - Auditoría de cobertura institucional contra `config_productos` exigibles.
       - Drawer lateral de detalle con selector reactivo de médicos vinculados, búsqueda instantánea, manejo adaptativo de estados vacíos y tabla estricta de 5 columnas (`CUPS`, `Producto`, `Val Contratado`, `Consulta`, `Hospitalización/Urg`).
-    * **Módulo 12 (Liquidación y Productividad Médica - [`README.md`](file:///c:/laragon/www/lidiag/README.md)):**
+    * **Módulo 12 (Liquidación y Productividad Médica - [`README.md`](docs/README.md)):**
       - Motor de liquidación asistencial (`LiquidacionService`) con ponderación tarifaria dual según prioridad médica (`valor_urgencias` para Alta/Urgencias vs `valor_consulta` para Consulta Externa).
       - Matriz visible de exclusiones en 5 categorías asistenciales auditables (`sin_asignado`, `sin_contrato`, `producto_sin_tarifa`, `medico_fuera_detalle`, `anulada`), erradicando descartes silenciosos.
       - Inmutabilidad y congelamiento atómico de líneas de corte en `liquidacion_lineas`.
@@ -2833,7 +2833,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * ESLint y Prettier 100% limpios en `teleRadiologiaTranscibirComponent.vue` ✅.
     * Vite build (`npm run build`) completado con éxito en 1.38s ✅.
 - [x] **2026-11-10 — Creación de `README-COMMAND.md` con el Catálogo Maestro de Comandos del Ecosistema:**
-  - **Alcance y Documentación Creada ([`README-COMMAND.md`](file:///c:/laragon/www/lidiag/README-COMMAND.md)):**
+  - **Alcance y Documentación Creada ([`README-COMMAND.md`](docs/README-COMMAND.md)):**
     * Se catalogaron exhaustivamente los 27 comandos `php artisan` personalizados del repositorio, organizados por áreas:
       1. *Interoperabilidad HIS / SAHI & Worklist:* `sahi:test`, `estudios:sahi-backfill`, `estudios:sahi-enviar-rango`, `estudios:sahi-reconcile`, `ecografias:sahi-reconcile`, `worklist:reconcile`.
       2. *Dosimetría Radiológica (Res. 482/2018):* `dosimetria:sync-estudios`, `dosimetria:sync-mamografias`, `dosimetria:token`.
@@ -2845,7 +2845,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
     * Se incluyeron los **5 Agentes Periféricos Edge en Python y scripts `.bat`** de las sedes (`backup_dcm_agent.py`, `sync_dcm_images.py`, `agente_dosimetria.py`, `dcm_disk_monitor.py`, `restore_dcm_images.py`, `instalar_tareas_sede.bat`, `install.bat`).
     * Se documentó el **Microservicio STT de Transcripción** (FastAPI + Whisper en puerto `8001`).
     * Se recopilaron los comandos de calidad y desarrollo (`pint.bat`, `phpstan.bat`, `eslint`, `prettier`, `npm run build`, `npm run dev`).
-    * Se vinculó el manual desde [`README.md`](file:///c:/laragon/www/lidiag/README.md).
+    * Se vinculó el manual desde [`README.md`](docs/README.md).
   - **Verificaciones:**
     * Archivos normalizados con finales de línea estrictos en LF sin BOM de UTF-8 ✅.
 - [x] **2026-11-10 — Rediseño y Desahogo Visual del Listado de Reportes con Estilos Nativos de la Aplicación (`reporteProduccionComponent.vue`):**
@@ -3747,7 +3747,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 - [x] **2026-11-09 — Actualización Integral y Estandarización de Todos los Documentos README del Repositorio:**
   - **Alcance y Archivos Actualizados:**
     * Se auditaron y actualizaron los 9 archivos `README*.md` propios del proyecto:
-      1. [`README.md`](file:///c:/laragon/www/lidiag/README.md): Documentación del orquestador raíz incorporando Sección 14 (Dosimetría con Mapa de Calor de 7 regiones, normalización NRD y autocuración en backend), Sección 19 (Centro de Reportes multi-hoja con PhpSpreadsheet), Sección 20 (Estudio Locks con heartbeat de 45s y marcaje de hallazgos críticos de urgencias), Sección 21 (Informes ejecutivos en PDF para gerencia), comandos de sincronización (`dosimetria:sync-mamografias`, `dosimetria:sync-estudios`) y scheduler.
+      1. [`README.md`](docs/README.md): Documentación del orquestador raíz incorporando Sección 14 (Dosimetría con Mapa de Calor de 7 regiones, normalización NRD y autocuración en backend), Sección 19 (Centro de Reportes multi-hoja con PhpSpreadsheet), Sección 20 (Estudio Locks con heartbeat de 45s y marcaje de hallazgos críticos de urgencias), Sección 21 (Informes ejecutivos en PDF para gerencia), comandos de sincronización (`dosimetria:sync-mamografias`, `dosimetria:sync-estudios`) y scheduler.
       2. [`storage/app_lidiag/transcriptor/README.md`](file:///c:/laragon/www/lidiag/storage/app_lidiag/transcriptor/README.md): Corrección de rutas (`storage/transcriptor/` → `storage/app_lidiag/transcriptor/`), documentación de pipeline FFmpeg a MP3 64kbps en disco temporal `audios/tmp/`, FastAPI Whisper base en CPU y variable `.env` `TRANSCRIPTOR_TIMEOUT=300`.
       3. [`storage/app_lidiag/agente_backups_dcm/README.md`](file:///c:/laragon/www/lidiag/storage/app_lidiag/agente_backups_dcm/README.md): Catálogo de las 7 sedes activas (Espinal, Purificación, Líbano, Honda, Chaparral, Lérida, Ibagué), tokens permanentes M2M (`SANCTUM_EXPIRATION=null`) vía `/seguridad-tokens` y unificación de scripts y tareas.
       4. [`storage/app_lidiag/agente_backups_dcm/README_DOSIMETRIA.md`](file:///c:/laragon/www/lidiag/storage/app_lidiag/agente_backups_dcm/README_DOSIMETRIA.md): Documentación de las 7 regiones anatómicas, umbrales ALARA, autocuración (`DosimetriaService::asegurarTelemetriaSedes`) y comandos de consola.

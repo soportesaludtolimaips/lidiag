@@ -8,7 +8,7 @@ description: Mantiene y depura roles/permisos con spatie/laravel-permission en L
 ## Contexto del repo
 
 - Guard esperado: `web` (ver `config/sanctum.php` y middlewares en rutas `permission:...,web`)
-- Hay comandos de auditoría/documentados en `README.md`:
+- Hay comandos de auditoría/documentados en `docs/README.md`:
   - `php artisan permissions:audit`
   - `php artisan permissions:cache-reset`
   - `php artisan permissions:user-check ...`
@@ -21,7 +21,7 @@ description: Mantiene y depura roles/permisos con spatie/laravel-permission en L
    - Middleware: `permission:permiso1|permiso2,web`
 3. **Persistirlo**
    - Actualizar seeders del módulo (permisos + asignación a roles).
-   - Si el seeding depende de orden (roles antes que permisos), respetarlo (ver notas en `README.md`).
+   - Si el seeding depende de orden (roles antes que permisos), respetarlo (ver notas en `docs/README.md`).
 
 ## Auditoría y cache (comandos del proyecto)
 
