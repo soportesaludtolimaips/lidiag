@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Configuracion;
 
+use App\Models\Configuracion\ConfigServicio;
 use App\Models\Configuracion\ConfigWhatsapp;
 use Illuminate\Database\Seeder;
 
@@ -35,8 +36,13 @@ class ConfigWhatsappSaludoSeeder extends Seeder
                             ",
         ];
 
+        $servicio = ConfigServicio::where('sede_id', 1)->where('nombre', 'Ecografia')->first();
+        if (! $servicio) {
+            return;
+        }
+
         ConfigWhatsapp::firstOrCreate(
-            ['sede_id' => 1, 'servicio_id' => 9],
+            ['sede_id' => $servicio->sede_id, 'servicio_id' => $servicio->id],
             [
                 'mensaje_bienvenida' => $mensajesPorServicio['Ecografia'],
                 'activo' => true,

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Configuracion\ConfigTipoRecaudo;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class ConfigTipoRecaudoSeeder extends Seeder
 {
@@ -44,12 +44,9 @@ class ConfigTipoRecaudoSeeder extends Seeder
         ];
 
         foreach ($tipos as $tipo) {
-            DB::table('config_tipos_recaudo')->updateOrInsert(
+            ConfigTipoRecaudo::firstOrCreate(
                 ['codigo' => $tipo['codigo']],
-                array_merge($tipo, [
-                    'updated_at' => now(),
-                    'created_at' => now(),
-                ])
+                $tipo
             );
         }
     }

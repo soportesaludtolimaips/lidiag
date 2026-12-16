@@ -12,41 +12,23 @@ class TipoDocumentoSeeder extends Seeder
      */
     public function run(): void
     {
-        ConfigTipoDocumento::create([
-            'codigo' => 'CC',
-            'tipo_documento' => 'Cédula de Ciudadanía',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'CE',
-            'tipo_documento' => 'Cédula de Extranjería',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'PS',
-            'tipo_documento' => 'Pasaporte',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'TI',
-            'tipo_documento' => 'Tarjeta de Identidad',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'RC',
-            'tipo_documento' => 'Registro Civil',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'AS',
-            'tipo_documento' => 'Adulto Sin Identificacion',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'MS',
-            'tipo_documento' => 'Menor Sin Identificacion',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'NU',
-            'tipo_documento' => 'Numero Unico',
-        ]);
-        ConfigTipoDocumento::create([
-            'codigo' => 'RU',
-            'tipo_documento' => 'Rut',
-        ]);
+        $tiposDocumento = [
+            'CC' => 'Cédula de Ciudadanía',
+            'CE' => 'Cédula de Extranjería',
+            'PS' => 'Pasaporte',
+            'TI' => 'Tarjeta de Identidad',
+            'RC' => 'Registro Civil',
+            'AS' => 'Adulto Sin Identificacion',
+            'MS' => 'Menor Sin Identificacion',
+            'NU' => 'Numero Unico',
+            'RU' => 'Rut',
+        ];
+
+        foreach ($tiposDocumento as $codigo => $nombre) {
+            ConfigTipoDocumento::firstOrCreate(
+                ['codigo' => $codigo],
+                ['tipo_documento' => $nombre]
+            );
+        }
     }
 }

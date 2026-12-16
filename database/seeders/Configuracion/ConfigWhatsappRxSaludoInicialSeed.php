@@ -2,15 +2,14 @@
 
 namespace Database\Seeders\Configuracion;
 
+use App\Models\Configuracion\ConfigServicio;
 use App\Models\Configuracion\ConfigWhatsapp;
-use Database\Seeders\ConfigRecomendacionProductoSeeder;
 use Illuminate\Database\Seeder;
 
 class ConfigWhatsappRxSaludoInicialSeed extends Seeder
 {
     /**
      * Run the database seeds.
-     * Centralizado e integrado en ConfigRecomendacionProductoSeeder (fuente canónica).
      *
      * @author Jhon Javer Lozano Arce
      *
@@ -22,35 +21,35 @@ class ConfigWhatsappRxSaludoInicialSeed extends Seeder
         $items = [
             [
                 'sede_id' => 1,
-                'servicio_id' => 2,
+                'servicio' => 'Tomografia',
                 'recomendacion' => "ESTIMADO USUARIO
 Para solicitar cita resonancia tomografía, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
 SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
             ],
             [
                 'sede_id' => 1,
-                'servicio_id' => 2,
+                'servicio' => 'Resonancia',
                 'recomendacion' => "ESTIMADO USUARIO
 Para solicitar cita resonancia magnética, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
 SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
             ],
             [
                 'sede_id' => 1,
-                'servicio_id' => 3,
+                'servicio' => 'Rayos X',
                 'recomendacion' => "ESTIMADO USUARIO
 Para solicitar cita de radiografía, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
 SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
             ],
             [
                 'sede_id' => 1,
-                'servicio_id' => 5,
+                'servicio' => 'Mamografia',
                 'recomendacion' => "ESTIMADO USUARIO
 Para solicitar cita de mamografía, por favor enviar foto legible de la orden y autorización del examen, escribir nombre completo. numero de documento, dirección de residencia y EPS a la que pertenece.
 SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA Y AUTORIZACIÓN, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
             ],
             [
                 'sede_id' => 1,
-                'servicio_id' => 6,
+                'servicio' => 'Particular',
                 'recomendacion' => "ESTIMADO USUARIO
 Para solicitar cita parituclar, por favor enviar foto legible de la orden del examen, escribir nombre completo. numero de documento.
 SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA, EN LAS PROXIMAS 72 HORAS HABILES DAREMOS RESPUESTA.",
@@ -58,13 +57,19 @@ SI YA ENVÍO EL MENSAJE CON FOTOS CLARAS DE ORDEN MEDICA, EN LAS PROXIMAS 72 HOR
         ];
 
         foreach ($items as $item) {
-            ConfigWhatsapp::updateOrCreate(
-                ['sede_id' => $item['sede_id'], 'servicio_id' => $item['servicio_id']],
+            $servicio = ConfigServicio::where('sede_id', $item['sede_id'])
+                ->where('nombre', $item['servicio'])
+                ->first();
+
+            if (! $servicio) {
+                continue;
+            }
+
+            ConfigWhatsapp::firstOrCreate(
+                ['sede_id' => $servicio->sede_id, 'servicio_id' => $servicio->id],
                 [
-                    'sede_id' => $item['sede_id'],
-                    'servicio_id' => $item['servicio_id'],
-                    'recomendacion' => $item['recomendacion'],
-                    'estado' => true,
+                    'mensaje_bienvenida' => $item['recomendacion'],
+                    'activo' => true,
                 ]
             );
         }

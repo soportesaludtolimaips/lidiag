@@ -247,10 +247,16 @@ class ConfigRecomendacionProductoSeeder extends Seeder
         foreach ($items as $item) {
             $producto = null;
             if (! empty($item['cups'])) {
-                $producto = ConfigProducto::where('cod_cups', $item['cups'])->first();
+                $producto = ConfigProducto::where('cod_cups', $item['cups'])
+                    ->where('estado', true)
+                    ->orderBy('id')
+                    ->first();
             }
             if (! $producto && ! empty($item['nombre_like'])) {
-                $producto = ConfigProducto::where('nom_produc', 'like', "%{$item['nombre_like']}%")->first();
+                $producto = ConfigProducto::where('nom_produc', 'like', "%{$item['nombre_like']}%")
+                    ->where('estado', true)
+                    ->orderBy('id')
+                    ->first();
             }
 
             if (! $producto) {

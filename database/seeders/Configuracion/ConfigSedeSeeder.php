@@ -25,6 +25,8 @@ class ConfigSedeSeeder extends Seeder
         ];
 
         foreach ($sedes as $id => $data) {
+            ConfigSede::unguarded(fn () => ConfigSede::firstOrCreate(['id' => $id], $data));
+
             ConfigSede::where('id', $id)
                 ->where(function ($q) {
                     $q->whereNull('cod_sede')->orWhere('cod_sede', '');

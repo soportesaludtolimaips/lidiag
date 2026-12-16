@@ -13,8 +13,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '876802',
                 'nom_produc' => 'CA DE SENO  XEROMAMOGRAFIA O MAMOGRAFIA BILATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -24,8 +22,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '997300',
                 'nom_produc' => 'SALUD BUCAL DETARTRAJE SUPRAGINGIVAL SOD CONTROL MECANICO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -35,8 +31,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '21601-CCG',
                 'nom_produc' => 'PortAtiles sin fluoroscopia e intensificador de imAgenes practicado en habitacion  UCI RN o quirofanos al valor del estudio agregar',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -46,8 +40,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871121',
                 'nom_produc' => 'PortAtiles con fluoroscopia y o intensificador de imagen practicado en quirofanos  al valor del estudio agregar',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -57,8 +49,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => 'R03BB01',
                 'nom_produc' => 'Ioversol 320 mg iodo  x  ml Sln Iny Optiray',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -68,8 +58,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870001',
                 'nom_produc' => 'RADIOGRAFIA DE CRANEO SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -79,8 +67,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870101',
                 'nom_produc' => 'RADIOGRAFIA DE CARA [PERFILOGRAMA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -90,8 +76,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870102',
                 'nom_produc' => 'RADIOGRAFIA DE ORBITAS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -101,8 +85,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870103',
                 'nom_produc' => 'RADIOGRAFIA DE AGUJEROS OPTICOS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -112,8 +94,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870105',
                 'nom_produc' => 'RADIOGRAFIA DE ARCO CIGOMATICO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -123,8 +103,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870107',
                 'nom_produc' => 'RADIOGRAFIA DE HUESOS NASALES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -134,8 +112,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870108',
                 'nom_produc' => 'RADIOGRAFIA DE SENOS PARANASALES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -145,8 +121,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870112',
                 'nom_produc' => 'RADIOGRAFIA DE MAXILAR SUPERIOR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -156,8 +130,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870113',
                 'nom_produc' => 'RADIOGRAFIA DE MAXILAR INFERIOR',
-                'porcen' => 9.99,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -167,8 +139,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870131',
                 'nom_produc' => 'RADIOGRAFIA DE ARTICULACION TEMPOROMAXILAR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -178,8 +148,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870601',
                 'nom_produc' => 'RADIOGRAFIA DE TEJIDOS BLANDOS DE CUELLO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -189,8 +157,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870602',
                 'nom_produc' => 'RADIOGRAFIA DE CAVUM FARINGEO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -200,8 +166,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '870603',
                 'nom_produc' => 'RADIOGRAFIA DE FARINGE [FARINGOGRAFIA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -211,8 +175,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871010',
                 'nom_produc' => 'RADIOGRAFIA DE COLUMNA CERVICAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -222,8 +184,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871019',
                 'nom_produc' => 'RADIOGRAFIA DE COLUMNA UNION CERVICO DORSAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -233,8 +193,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871020',
                 'nom_produc' => 'RADIOGRAFIA DE COLUMNA TORACICA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -244,8 +202,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871030',
                 'nom_produc' => 'RADIOGRAFIA DE COLUMNA DORSOLUMBAR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -255,8 +211,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871040',
                 'nom_produc' => 'RADIOGRAFIA DE COLUMNA LUMBOSACRA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -266,8 +220,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871050',
                 'nom_produc' => 'RADIOGRAFIA DE SACRO COCCIX',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -277,8 +229,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871060',
                 'nom_produc' => 'RADIOGRAFIA DE COLUMNA VERTEBRAL TOTAL TEST DE ESCOLIOSIS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -288,8 +238,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871070',
                 'nom_produc' => 'RADIOGRAFIA DINAMICA DE COLUMNA VERTEBRAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -299,8 +247,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871091',
                 'nom_produc' => 'RADIOGRAFIA DE ARTICULACIONES SACROILIACAS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -310,8 +256,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871111',
                 'nom_produc' => 'RADIOGRAFIA DE REJA COSTAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -321,8 +265,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871112',
                 'nom_produc' => 'RADIOGRAFIA DE ESTERNON',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -332,8 +274,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871121',
                 'nom_produc' => 'RADIOGRAFIA DE TORAX P A  O A P  LATERAL DECUBITO LATERAL  OBLICUAS O LATERAL CON BARIO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -343,8 +283,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871129',
                 'nom_produc' => 'RADIOGRAFIA DE ARTICULACIONES ESTERNOCLAVICULARES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -354,8 +292,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871402',
                 'nom_produc' => 'TOMOGRAFIA DE TORAX EN DOS PROYECCIONES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -365,8 +301,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871404',
                 'nom_produc' => 'TOMOGRAFIA LINEAL DE COLUMNA CERVICAL TORACCICA O LUMBAR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -376,8 +310,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '872002',
                 'nom_produc' => 'RADIOGRAFIA DE ABDOMEN SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -387,8 +319,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '872011',
                 'nom_produc' => 'RADIOGRAFIA DE ABDOMEN SIMPLE CON PROYECCIONES  ADICIONALES SERIE DE ABDOMEN AGUDO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -398,8 +328,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873002',
                 'nom_produc' => 'RADIOGRAFIA DE HUESOS LARGOS SERIE COMPLETA   ESQUELETO AXIAL Y APENDIPULAR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -409,8 +337,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873111',
                 'nom_produc' => 'RADIOGRAFIA DE OMOPLATO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -420,8 +346,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873112',
                 'nom_produc' => 'RADIOGRAFIA DE CLAVICULA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -431,8 +355,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873121',
                 'nom_produc' => 'RADIOGRAFIA DE HUMERO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -442,8 +364,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873122',
                 'nom_produc' => 'RADIOGRAFIA DE ANTEBRAZO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -453,8 +373,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873202',
                 'nom_produc' => 'RADIOGRAFIA DE ARTICULACIONES ACROMIO CLAVICULARES COMPARATIVAS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -464,8 +382,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873204',
                 'nom_produc' => 'RADIOGRAFIA DE HOMBRO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -475,8 +391,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873205',
                 'nom_produc' => 'RADIOGRAFIA DE CODO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -486,8 +400,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873206',
                 'nom_produc' => 'RADIOGRAFIA DE MUÑECA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -497,8 +409,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873210',
                 'nom_produc' => 'RADIOGRAFIA DE MANO Y O DEDOS DE MANO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -508,8 +418,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873302',
                 'nom_produc' => 'RADIOGRAFIA PARA MEDICION DE  MIEMBROS INFERIORES [ESTUDIO DE FARILL U OSTEOMETRIA ESTUDIO DE PIE PLANO  PIES CON APOYO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -519,8 +427,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873311',
                 'nom_produc' => 'RADIOGRAFIA DE ANTEVERSION FEMORAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -530,8 +436,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873312',
                 'nom_produc' => 'RADIOGRAFIA DE FEMUR AP Y  LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -541,8 +445,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873313',
                 'nom_produc' => 'RADIOGRAFIA DE PIERNA AP Y LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -552,8 +454,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873314',
                 'nom_produc' => 'RADIOGRAFIA DE ANTEVERSION TIBIAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -563,8 +463,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873333',
                 'nom_produc' => 'RADIOGRAFIA DE PIE AP Y LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -574,8 +472,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873335',
                 'nom_produc' => 'RADIOGRAFIA DE CALCANEO AXIAL Y LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -585,8 +481,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873340',
                 'nom_produc' => 'RADIOGRAFIA DE MIEMBRO INFERIOR  AP Y LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -596,8 +490,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873411',
                 'nom_produc' => 'RADIOGRAFIA DE PELVIS O CADERA O ARTICULACION COXO FEMORAL AP LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -607,8 +499,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873412',
                 'nom_produc' => 'RADIOGRAFIA DE PELVIS CADERA COMPARATIVA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -618,8 +508,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873420',
                 'nom_produc' => 'RADIOGRAFIA DE RODILLA AP LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -629,8 +517,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873422',
                 'nom_produc' => 'RADIOGRAFIA DE RODILLAS COMPARATIVAS POSICION VERTICAL UNICAMENTE VISTA ANTEROPOSTERIOR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -640,8 +526,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873424',
                 'nom_produc' => 'RADIOGRAFIA TANGENCIAL DE ROTULA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -651,8 +535,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873431',
                 'nom_produc' => 'RADIOGRAFIA DE TOBILLO AP LATERAL Y ROTACION INTERNA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -662,8 +544,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873432',
                 'nom_produc' => 'RADIOGRAFIA DE ANTEPIE AP Y OBLICUA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -673,8 +553,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873443',
                 'nom_produc' => 'RADIOGRAFIAS COMPARATIVAS DE EXTREMIDADES INFERIORES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -684,8 +562,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873710',
                 'nom_produc' => 'TOMOGRAFIA OSTEOARTICULAR EN MIEMBRO SUPERIOR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -695,8 +571,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873720',
                 'nom_produc' => 'TOMOGRAFIA OSTEOARTICULAR EN MIEMBRO INFERIOR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -706,8 +580,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '876801',
                 'nom_produc' => 'XEROMAMOGRAFIA O MAMOGRAFIA UNILATERAL O DE PIEZA QUIRURGICA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -717,8 +589,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '876802',
                 'nom_produc' => 'XEROMAMOGRAFIA O MAMOGRAFIA  BILATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -728,8 +598,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879111',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE CRANEO SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -739,8 +607,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879112',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE CRANEO CON CONTRASTE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -750,8 +616,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879113',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE CRANEO SIMPLE Y CON CONTRASTE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -761,8 +625,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879116',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE SILLA TURCA HIPOFISIS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -772,8 +634,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879121',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE ORBITAS CORTES AXIALES Y CORONALES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -783,8 +643,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879122',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE OIDO PEÑASCO Y CONDUCTO AUDITIVO INTERNO CORTES AXIALES Y CORONALES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -794,8 +652,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879131',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE SENOS PARANASALES O CARA CORTES AXIALES Y CORONALES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -805,8 +661,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879150',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE ARTICULACION TEMPORO MANDIBULAR BILATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -816,8 +670,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879161',
                 'nom_produc' => 'TOMOGRAFIA COMPUTADA DE CUELLO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -827,8 +679,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879162',
                 'nom_produc' => 'TOMOGRAFIA  COMPUTADA DE LARINGE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -838,8 +688,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879201',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE COLUMNA SEGMENTOS CERVICAL TORACICO  LUMBAR Y O SACRO  POR CADA NIVEL TRES ESPACIOS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -849,8 +697,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879205',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE COLUMNA SEGMENTOS CERVICAL TORACICO  LUMBAR Y O SACRO  COMPLEMENTO A MIELOGRAFIA CADA SEGMENTO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -860,8 +706,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879301',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE TORAX SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -871,8 +715,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879391',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE TORAX EXTENDIDO AL ABDOMEN SUPERIOR CON SUPRARRENALES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -882,8 +724,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879410',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE ABDOMEN SUPERIOR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -893,8 +733,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879420',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE ABDOMEN Y  PELVIS ABDOMEN TOTAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -904,8 +742,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879460',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE PELVIS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -915,8 +751,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879510',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE MIEMBROS SUPERIORES Y ARTICULACIONES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -926,8 +760,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879520',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE MIEMBROS INFERIORES Y ARTICULACIONES',
-                'porcen' => 1.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -937,8 +769,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879522',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE MIEMBROS INFERIORES  ANTEVERSION FEMORAL O TORSION TIBIAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -948,8 +778,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879523',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA DE MIEMBROS INFERIORES AXIALES DE  ROTULA O LONGITUD DE MIEMBROS INFERIORES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -959,8 +787,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879910',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA EN RECONSTRUCCION TRIDIMENSIONAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -970,8 +796,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879920',
                 'nom_produc' => 'TOMOGRAFIA AXIAL COMPUTADA CON MODALIDAD DINAMICA SECUENCIA RAPIDA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -981,8 +805,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881211',
                 'nom_produc' => 'ECOGRAFIA DIAGNOSTICA DE TORAX PERICARDIO O PLEURA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -992,8 +814,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881301',
                 'nom_produc' => 'ECOGRAFIA DIAGNOSTICA DE TEJIDOS BLANDOS DE PARED ABDOMINAL Y DE PELVIS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1003,8 +823,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881302',
                 'nom_produc' => 'ECOGRAFIA DE ABDOMEN TOTAL HIGADO  PANCREAS VESICULA VIAS BILIARES RIÑONES BAZO GRANDES VASOS PELVIS Y FLANCOS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1014,8 +832,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881306',
                 'nom_produc' => 'ECOGRAFIA DE   HIGADO PANCREAS VIA BILIAR Y VESICULA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1025,8 +841,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881313',
                 'nom_produc' => 'ECOGRAFIA DE ABDOMEN PILORO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1036,8 +850,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881332',
                 'nom_produc' => 'ECOGRAFIA DE VIAS URINARIAS RIÑONES VEJIGA Y PROSTATA TRANSABDOMINAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1047,8 +859,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881401',
                 'nom_produc' => 'ECOGRAFIA PELVICA O GINECOLOGICA TRANSVAGINAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1058,8 +868,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881602',
                 'nom_produc' => 'ECOGRAFIA DE TEJIDOS BLANDOS EN LAS EXTREMIDADES INFERIORES CON TRANSDUCTOR DE 7 MHZ O MAS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1069,8 +877,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '881620',
                 'nom_produc' => 'ECOGRAFIA ARTICULAR DE RODILLA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1080,8 +886,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883101',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE CEREBRO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1091,8 +895,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883102',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE BASE DE CRANEO SILLA TURCA',
-                'porcen' => 9.99,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1102,8 +904,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883103',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE ORBITAS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1113,8 +913,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883105',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE ARTICULACION TEMPOROMANDIBULAR',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1124,8 +922,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883108',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE PARES CRANEANOS',
-                'porcen' => 1.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1135,8 +931,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883210',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE COLUMNA CERVICAL SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1146,8 +940,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883211',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE COLUMNA CERVICAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1157,8 +949,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883220',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE COLUMNA TORACICA SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1168,8 +958,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883221',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE COLUMNA TORACICA CON CONTRASTE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1179,8 +967,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883230',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE COLUMNA LUMBOSACRA SIMPLE',
-                'porcen' => 9.99,
-                'val_produc' => 10.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1190,8 +976,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883231',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE COLUMNA LUMBAR CON CONTRASTE',
-                'porcen' => 9.99,
-                'val_produc' => 10.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1201,8 +985,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883301',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE TORAX PROYECCIONES PA Y LATERAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1212,8 +994,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883401',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE ABDOMEN',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1223,8 +1003,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883430',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE VIAS BILIARES',
-                'porcen' => 9.99,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1234,8 +1012,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883434',
                 'nom_produc' => 'COLANGIOGRAFIA X RESONANCIA NUCLEAR MAGNETICA',
-                'porcen' => 1.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1245,8 +1021,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883440',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE PELVIS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1256,8 +1030,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883511',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE MIEMBRO SUPERIOR SIN INCLUIR ARTICULACIONES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1267,8 +1039,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883512',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE ARTICULACIONES DE MIEMBRO SUPERIOR CODO HOMBRO Y O PUÑO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1278,8 +1048,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883521',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE MIEMBRO INFERIOR SIN INCLUIR ARTICULACIONES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1289,8 +1057,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883522',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE ARTICULACIONES DE MIEMBRO INFERIOR PELVIS   RODILLA  PIE Y O CUELLO DE PIE',
-                'porcen' => 0.00,
-                'val_produc' => 2082700.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1300,8 +1066,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883545',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE ARTICULACIONES COMPARATIVA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1311,8 +1075,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883560',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE PLEJO BRAQUIAL',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1322,8 +1084,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883590',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE SISTEMA MUSCULO ESQUELETICO NCOC',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1333,8 +1093,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883900',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA DE SITIO NCOC',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1344,8 +1102,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883901',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA CON GADOLINIO DTPA (COD SOAT 37301 Examen para magnetico (Gadolinio DTPA)  al valor del examen  agregar',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1355,8 +1111,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883909',
                 'nom_produc' => 'RESONANCIA NUCLEAR MAGNETICA CON ANGIOGRAFIA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1366,8 +1120,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '890303BT',
                 'nom_produc' => 'SALUD BUCAL  TRATAMIENTO TERMINADOS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1377,8 +1129,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => 'V08AB04',
                 'nom_produc' => 'Iopamidol 300 mg de Yodo ml Solucion Inyectable',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1388,8 +1138,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => 'V08AA99',
                 'nom_produc' => 'Diatrizoato de Meglumina 66 xciento mas  Diatrizoato de sodio 10 porciento Gastroview Dosis Oral',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1399,8 +1147,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879201',
                 'nom_produc' => 'Tomografia Axial Computarizada de Columna Segmentos Cervical Toracico Lumbar Cada Espacio Adicional',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1410,8 +1156,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873004',
                 'nom_produc' => 'CARPOGRAMA  RADIOGRAFIA PARA DETECTAR EDAD OSEA',
-                'porcen' => 0.00,
-                'val_produc' => 5000.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1421,8 +1165,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883109',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE OIDOS',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1432,8 +1174,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883902',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE SITIO NO ESPECIFICADO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1443,8 +1183,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883111',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE CABEZA  CARA Y CUELLO',
-                'porcen' => 9.99,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1454,8 +1192,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879430',
                 'nom_produc' => 'TOMOGRAFIA COMPUTADA DE VIAS URINARIAS [UROTC]',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1465,8 +1201,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883110',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE SENOS PARANASALES O CARA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1476,8 +1210,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873123',
                 'nom_produc' => 'RADIOGRAFIAS COMPARATIVAS DE EXTREMIDADES SUPERIORES',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1487,8 +1219,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '879431',
                 'nom_produc' => 'UROGRAFIA CON TOMOGRAFIA COMPUTADA',
-                'porcen' => 9.99,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1498,8 +1228,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871410',
                 'nom_produc' => 'TOMOGRAFIA DE TORAX AP',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1509,8 +1237,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883904',
                 'nom_produc' => 'RESONANCIA MAGNETICA CON PERFUSION',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1520,8 +1246,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883443',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE PLACENTA',
-                'porcen' => 9.99,
-                'val_produc' => 111111.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1531,8 +1255,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '21601-CCG',
                 'nom_produc' => 'Portatiles sin fluoroscopia e intensificador de imAgenes practicado en habitacion  UCI RN o quirofanos al valor del estudio agregar (CRITICAL CARE GROUP)',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1542,8 +1264,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => 'V08CA02',
                 'nom_produc' => 'Acido Gadoterico 0.5mmol/mL ampolla Dotarem',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1553,8 +1273,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '883232',
                 'nom_produc' => 'RESONANCIA MAGNETICA DE COLUMNA SACROILIACA SIMPLE',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1564,8 +1282,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871040',
                 'nom_produc' => 'ST RADIOGRAFIA DE COLUMNA LUMBOSACRA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1575,8 +1291,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873112',
                 'nom_produc' => 'ST RADIOGRAFIA DE CLAVICULA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1586,8 +1300,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873204',
                 'nom_produc' => 'ST    RADIOGRAFIA DE HOMBRO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1597,8 +1309,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '8732050',
                 'nom_produc' => 'ST RADIOGRAFIA DE CODO',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1608,8 +1318,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873206',
                 'nom_produc' => 'ST RADIOGRAFIA DE PUÑO O MUÑECA',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1619,8 +1327,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873312',
                 'nom_produc' => 'ST    RADIOGRAFIA DE FEMUR (AP, LATERAL)',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1630,8 +1336,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873313',
                 'nom_produc' => 'ST RADIOGRAFIA DE PIERNA (AP LATERAL)',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1641,8 +1345,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873333',
                 'nom_produc' => 'ST RADIOGRAFIA DE PIE (AP, LATERAL Y OBLICUA)',
-                'porcen' => 9.99,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1652,8 +1354,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873420',
                 'nom_produc' => 'ST RADIOGRAFIA DE RODILLA (AP, LATERAL)',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1663,8 +1363,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '871121',
                 'nom_produc' => 'ST  RADIOGRAFIA DE TORAX (PA O AP Y LATERAL DECUBITO LATERAL OBLICUAS O LATERAL)',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1674,8 +1372,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => 'V08AB11',
                 'nom_produc' => 'IOBITRIDOL SOLUCION INYECTABLE XENETIX 300',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 0,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,
@@ -1685,8 +1381,6 @@ class ConfigProductosEcografiasSeeder extends Seeder
             [
                 'cod_cups' => '873303',
                 'nom_produc' => 'RADIOGRAFIAS COMPARATIVAS DE PIES CON APOYO ( AP Y LATERAL )',
-                'porcen' => 0.00,
-                'val_produc' => 0.00,
                 'requi_lectura' => 1,
                 'tipo_oral' => 0,
                 'tipo_venoso' => 0,

@@ -83,6 +83,7 @@ class PermisionDosimetriaSeeder extends Seeder
                     'sede_id' => null,
                     'modalidad' => $item['modalidad'],
                     'tipo_metrica' => $item['tipo_metrica'],
+                    'region_anatomica' => 'GENERAL',
                 ],
                 $item
             );

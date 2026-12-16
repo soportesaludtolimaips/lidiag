@@ -13,10 +13,10 @@ use Database\Seeders\Configuracion\ConfigProductosEcografias1Seeder;
 use Database\Seeders\Configuracion\ConfigProductosEcografias2Seeder;
 use Database\Seeders\Configuracion\ConfigProductosEcografias3Seeder;
 use Database\Seeders\Configuracion\ConfigProductosEcografias4Seeder;
+use Database\Seeders\Configuracion\ConfigProductosEcografiasSeeder as ConfigCatalogoEcografiasSeeder;
 use Database\Seeders\Configuracion\ConfigProductoSeeder;
 use Database\Seeders\Configuracion\ConfigSedeSeeder;
-use Database\Seeders\Configuracion\ConfigWhatsappEcografiasRecomendaciones;
-use Database\Seeders\Configuracion\ConfigWhatsappEcografiasRequerimientos;
+use Database\Seeders\Configuracion\ConfigWhatsappRxSaludoInicialSeed;
 use Database\Seeders\Configuracion\ConfigWhatsappSaludoSeeder;
 use Database\Seeders\Configuracion\ConfigWhatsappSedeNumberSeeder;
 use Database\Seeders\HelpDesk\HelpDeskCatalogosSeeder;
@@ -47,21 +47,29 @@ class DatabaseSeeder extends Seeder
         $this->call(ConfigPrioridadeSeeder::class);
         $this->call(ConfigProductoSeeder::class);
         $this->call(ConfigSedeSeeder::class);
+        $this->call(ConfigTipoRecaudoSeeder::class);
         $this->call(PermisionConsentimientoInformadoSeeder::class);
         $this->call(PermisionConfigTipoDocumentoSeeder::class);
         $this->call(TipoDocumentoSeeder::class);
         $this->call(RoleSeeder::class);
         $this->call(PlantillaSeeder::class);
+        $this->call(PlantillaTipoSeeder::class);
         $this->call(UserSeeder::class);
         $this->call(RoleSeederReporteLectura::class);
         $this->call(RoleSeederAgenda::class);
-        $this->call(ModulosSeeder::class);
         $this->call(PermisionEcografiasSeeder::class);
         $this->call(PermisionEcografiasNotificarSeeder::class);
         $this->call(PermisionConsentimientosEcografiasSeeder::class);
         $this->call(PermisionEstudiosSeeder::class);
+        $this->call(PermisionBackupMonitorSeeder::class);
+        $this->call(PermisionWorklistDispositivosSeeder::class);
+        $this->call(PermisionRecomendacionesSeeder::class);
+        $this->call(PermisionOftalmologiaSeeder::class);
+        $this->call(UmbralesNrdSeeder::class);
+        $this->call(PermisionDosimetriaSeeder::class);
 
         $this->call(ConfigServiciosSeeder::class);
+        $this->call(ConfigCitaRechazoMotivoSeeder::class);
 
         // HelpDesk
         $this->call(HelpDeskCatalogosSeeder::class);
@@ -74,7 +82,7 @@ class DatabaseSeeder extends Seeder
         $this->call(PermisionServicioCitasSeeder::class);
         $this->call(PermisoAuditoriaSeeder::class);
         $this->call(ConfigWhatsappSaludoSeeder::class);
-        $this->call(ConfigRecomendacionProductoSeeder::class);
+        $this->call(ConfigWhatsappRxSaludoInicialSeed::class);
 
         // Contratación
         $this->call(PermisionContratacionSeeder::class);
@@ -84,20 +92,20 @@ class DatabaseSeeder extends Seeder
 
         // Nuevos productos de ecografías
         $this->call(ConfigProductosEcografiasSeeder::class);
+        $this->call(ConfigCatalogoEcografiasSeeder::class);
         $this->call(ConfigProductosEcografias1Seeder::class);
         $this->call(ConfigProductosEcografias2Seeder::class);
         $this->call(ConfigProductosEcografias3Seeder::class);
         $this->call(ConfigProductosEcografias4Seeder::class);
+        $this->call(ModulosSeeder::class);
 
         // Bot whatsapp
         $this->call(ConfigWhatsappSedeNumberSeeder::class);
         $this->call(PermisionWhatsAppSeeder::class);
 
-        $this->call(ConfigWhatsappEcografiasRequerimientos::class);
-        $this->call(ConfigWhatsappEcografiasRecomendaciones::class);
-
         // Dedupe de CUPS repetidos (debe ir después de todos los seeders de productos)
         $this->call(ConfigProductosDedupeSeeder::class);
+        $this->call(ConfigRecomendacionProductoSeeder::class);
 
         // Plantillas Oftalmología
         $this->call(ConfigPlantillasOftalmologiaSeeder::class);
