@@ -5,82 +5,96 @@ namespace Database\Seeders\Seguridad;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Crea o sincroniza de forma idempotente los roles y permisos base del sistema.
      *
-     * @return void
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-16
      */
-    public function run()
+    public function run(): void
     {
-        $Rol1 = Role::create(['name' => 'Administrador']);
-        $Rol2 = Role::create(['name' => 'Medico']);
-        $Rol3 = Role::create(['name' => 'Administrativo']);
-        $Rol4 = Role::create(['name' => 'Transcriptor']);
-        $Rol5 = Role::create(['name' => 'Estadistico']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        /**
-         * Seguridad
-         */
-        Permission::create(['name' => 'seguridad.usuarios.index'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.usuarios.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.usuarios.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.usuarios.show'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.usuarios.destroy'])->syncRoles([$Rol1]);
+        $rol1 = Role::firstOrCreate(["name" => "Administrador", "guard_name" => "web"]);
+        $rol2 = Role::firstOrCreate(["name" => "Medico", "guard_name" => "web"]);
+        $rol3 = Role::firstOrCreate(["name" => "Administrativo", "guard_name" => "web"]);
+        $rol4 = Role::firstOrCreate(["name" => "Transcriptor", "guard_name" => "web"]);
+        $rol5 = Role::firstOrCreate(["name" => "Estadistico", "guard_name" => "web"]);
 
-        Permission::create(['name' => 'seguridad.roles.index'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.roles.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.roles.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.roles.show'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'seguridad.roles.destroy'])->syncRoles([$Rol1]);
+        $permisos = [
+            // Seguridad
+            "seguridad.usuarios.index" => [$rol1],
+            "seguridad.usuarios.create" => [$rol1],
+            "seguridad.usuarios.edit" => [$rol1],
+            "seguridad.usuarios.show" => [$rol1],
+            "seguridad.usuarios.destroy" => [$rol1],
 
-        /**
-         * Configuración
-         */
-        Permission::create(['name' => 'config.admin.salud.index'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.admin.salud.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.admin.salud.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.admin.salud.destroy'])->syncRoles([$Rol1]);
+            "seguridad.roles.index" => [$rol1],
+            "seguridad.roles.create" => [$rol1],
+            "seguridad.roles.edit" => [$rol1],
+            "seguridad.roles.show" => [$rol1],
+            "seguridad.roles.destroy" => [$rol1],
 
-        Permission::create(['name' => 'config.diagnosticos.index'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.diagnosticos.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.diagnosticos.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.diagnosticos.destroy'])->syncRoles([$Rol1]);
+            // Configuración
+            "config.admin.salud.index" => [$rol1],
+            "config.admin.salud.create" => [$rol1],
+            "config.admin.salud.edit" => [$rol1],
+            "config.admin.salud.destroy" => [$rol1],
 
-        Permission::create(['name' => 'config.prioridades.index'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.prioridades.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.prioridades.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.prioridades.destroy'])->syncRoles([$Rol1]);
+            "config.diagnosticos.index" => [$rol1],
+            "config.diagnosticos.create" => [$rol1],
+            "config.diagnosticos.edit" => [$rol1],
+            "config.diagnosticos.destroy" => [$rol1],
 
-        Permission::create(['name' => 'config.productos.index'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.productos.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.productos.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.productos.destroy'])->syncRoles([$Rol1]);
+            "config.prioridades.index" => [$rol1],
+            "config.prioridades.create" => [$rol1],
+            "config.prioridades.edit" => [$rol1],
+            "config.prioridades.destroy" => [$rol1],
 
-        Permission::create(['name' => 'config.sedes.index'])->syncRoles([$Rol1, $Rol3, $Rol4, $Rol5]);
-        Permission::create(['name' => 'config.sedes.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.sedes.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.sedes.destroy'])->syncRoles([$Rol1]);
+            "config.productos.index" => [$rol1],
+            "config.productos.create" => [$rol1],
+            "config.productos.edit" => [$rol1],
+            "config.productos.destroy" => [$rol1],
 
-        Permission::create(['name' => 'config.servicio.citas.index'])->syncRoles([$Rol1, $Rol3, $Rol4, $Rol5]);
-        Permission::create(['name' => 'config.servicio.citas.create'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.servicio.citas.edit'])->syncRoles([$Rol1]);
-        Permission::create(['name' => 'config.servicio.citas.destroy'])->syncRoles([$Rol1]);
+            "config.sedes.index" => [$rol1, $rol3, $rol4, $rol5],
+            "config.sedes.create" => [$rol1],
+            "config.sedes.edit" => [$rol1],
+            "config.sedes.destroy" => [$rol1],
 
-        /**
-         * Estudios
-         */
-        Permission::create(['name' => 'estudio.asignar'])->syncRoles([$Rol1, $Rol3, $Rol4]);
-        Permission::create(['name' => 'estudio.transcribir'])->syncRoles([$Rol1, $Rol3, $Rol4]);
-        Permission::create(['name' => 'estudio.leerestudio'])->syncRoles([$Rol2]);
-        Permission::create(['name' => 'estudios.notificar.index'])->syncRoles([$Rol3, $Rol3, $Rol4]);
+            "config.servicio.citas.index" => [$rol1, $rol3, $rol4, $rol5],
+            "config.servicio.citas.create" => [$rol1],
+            "config.servicio.citas.edit" => [$rol1],
+            "config.servicio.citas.destroy" => [$rol1],
 
-        /**
-         * Reportes
-         */
-        Permission::create(['name' => 'reportes.indicadores'])->syncRoles([$Rol1, $Rol5]);
-        Permission::create(['name' => 'reportes.detallados'])->syncRoles([$Rol1, $Rol5]);
+            // Estudios
+            "estudio.asignar" => [$rol1, $rol3, $rol4],
+            "estudio.transcribir" => [$rol1, $rol3, $rol4],
+            "estudio.leerEstudio" => [$rol2],
+            "estudios.notificar.index" => [$rol3, $rol4],
+
+            // Reportes
+            "reportes.indicadores" => [$rol1, $rol5],
+            "reportes.detallados" => [$rol1, $rol5],
+        ];
+
+        foreach ($permisos as $nombre => $roles) {
+            $perm = Permission::firstOrCreate([
+                "name" => $nombre,
+                "guard_name" => "web",
+            ]);
+
+            if ($perm->name !== $nombre) {
+                $perm->update(["name" => $nombre]);
+            }
+
+            $perm->syncRoles($roles);
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

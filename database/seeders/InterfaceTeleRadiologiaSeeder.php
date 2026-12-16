@@ -4,16 +4,33 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 
 class InterfaceTeleRadiologiaSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Registra de forma idempotente los permisos de la interfaz de teleradiología.
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-16
      */
     public function run(): void
     {
-        Permission::create(['name' => 'tele.ragiologia.index'])->assignRole(['Administrador', 'Transcriptor']); // Ver los estudios de la plataforma de teleradiologia
-        Permission::create(['name' => 'tele.ragiologia.enviar'])->assignRole(['Administrador', 'Transcriptor']); // Enviar estudios a la plataforma de teleradiologia
-        Permission::create(['name' => 'tele.ragiologia.transcribir'])->assignRole(['Administrador', 'Transcriptor']); // Transcribir estudios de la plataforma de teleradiologia
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $permisos = [
+            "tele.ragiologia.index",
+            "tele.ragiologia.enviar",
+            "tele.ragiologia.transcribir",
+        ];
+
+        foreach ($permisos as $nombre) {
+            $perm = Permission::firstOrCreate([
+                "name" => $nombre,
+                "guard_name" => "web",
+            ]);
+            $perm->assignRole(["Administrador", "Transcriptor"]);
+        }
     }
 }
