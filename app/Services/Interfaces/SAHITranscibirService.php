@@ -119,7 +119,7 @@ class SAHITranscibirService extends BaseService
                 $medico = $this->storeMedico($conseEsquemaEncavezado, $fecHorLecturaFmt, $nomMedico, $idUsuario);
 
                 $conseEsquemaEncavezado2 = $this->generarConsecutivoEsquemaEncavezado();
-                $esquemaEncabeza2 = $this->storeEsquemaEncabeza($conseEsquemaEncavezado, $conseEsquemaEncavezado2, $ubicacionActual, $idAtencion, $idUsuario, $fecHorLecturaFmt);
+                $esquemaEncabeza2 = $this->storeEsquemaEncabeza($conseEsquemaEncavezado, $conseEsquemaEncavezado2, $ubicacionActual, $idAtencion, $idUsuario, $fecHorLecturaFmt, 150);
 
                 $producto = $this->storaProducto($conseEsquemaEncavezado2, (string) $codCups, $idUsuario, $fecHorLecturaFmt);
 
@@ -213,11 +213,11 @@ class SAHITranscibirService extends BaseService
      *
      * @date 2026-10-21
      */
-    private function storeEsquemaEncabeza(int $conseEsquemaEncavezado1, int $conseEsquemaEncavezado2, int $ubucacionActual, int $idAtencion, int $idUsuario, string $fecHorLectura): hceEsquemaEncabeza
+    private function storeEsquemaEncabeza(int $conseEsquemaEncavezado1, int $conseEsquemaEncavezado2, int $ubucacionActual, int $idAtencion, int $idUsuario, string $fecHorLectura, int $idEsquema = 149): hceEsquemaEncabeza
     {
         $esquemaEncavezado = new hceEsquemaEncabeza;
         $esquemaEncavezado->IdEsquemaEncabezado = $conseEsquemaEncavezado2;
-        $esquemaEncavezado->IdEsquema = '149';
+        $esquemaEncavezado->IdEsquema = $idEsquema;
         $esquemaEncavezado->idEncabezadoPadre = $conseEsquemaEncavezado1;
         $esquemaEncavezado->ValEsquemaConsecutivo = '1';
         $esquemaEncavezado->valDetConsecutivo = '0';

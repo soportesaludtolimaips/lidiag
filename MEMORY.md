@@ -37,6 +37,7 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-18 — Corrección de tipo de encabezado en envío RX a SAHI:** Al investigar la atención 7057732 se localizó el estudio 217674 / producto 268907, CUPS 879111, con estado y esquemas SAHI nulos en la BD consultada. `SAHITranscibirService` creaba ambos encabezados con IdEsquema 149; ahora el segundo se crea explícitamente como 150, manteniendo 149 para el padre. PHP lint y Pint correctos. Consulta remota SQL Server bloqueada por error de acceso al socket; no se confirmó el contenido de la HC ni se modificaron datos o reenviaron informes. Pendiente revisar registros existentes en SAHI antes de cualquier reenvío para evitar duplicados; cambio local sin despliegue.
 - [x] **2026-12-16 — Registro del seeder de permisos de tokens:** Agregado `PermisionSeguridadTokensSeeder` a `DatabaseSeeder` inmediatamente después de `UserSeeder`, con `RoleSeeder` previamente ejecutado. El registro principal incluye ahora 50 de los 56 seeders; los restantes son dos vacíos, tres delegadores del catálogo de recomendaciones ya incluido y la sincronización explícita de productos Espinal. Cambio limitado al registro; no se ejecutaron seeders ni se modificó la base de datos.
 - [x] **2026-12-16 — Blindaje e Idempotencia de Migraciones para Ejecución Completa (`agenda_disponibilidad`, `config_plantillas_tipos`, `ecografias`, `ecografias_productos`):**
   - **Diagnóstico y Causa Raíz:**
