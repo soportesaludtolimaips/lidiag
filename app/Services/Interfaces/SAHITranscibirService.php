@@ -83,7 +83,7 @@ class SAHITranscibirService extends BaseService
             return $this->error('No se pudo obtener la ubicación actual de la atención en SAHI.', 422);
         }
 
-        $fecHorLecturaFmt = str_replace(' ', 'T', (string) $fecHorLectura);
+        $fecHorLecturaFmt = str_replace('T', ' ', (string) $fecHorLectura);
 
         // Verificación de idempotencia en SAHI: Si el estudio ya fue registrado previamente
         // para la misma atención, CUPS y dentro de la misma ventana temporal (<= 24h),
