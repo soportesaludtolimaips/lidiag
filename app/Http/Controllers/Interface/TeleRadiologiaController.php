@@ -128,12 +128,12 @@ class TeleRadiologiaController extends Controller
             $data = $request->all();
         }
 
-        Log::info('TeleRadiologiaController::recibirLectura - Payload recibido:', [
+        /* Log::info('TeleRadiologiaController::recibirLectura - Payload recibido:', [
             'raw_length' => strlen($rawContent),
             'has_lectura' => isset($data['lectura']),
             'data_keys' => array_keys($data),
             'payload' => $data,
-        ]);
+        ]); */
 
         if (empty($data)) {
             return response()->json([
