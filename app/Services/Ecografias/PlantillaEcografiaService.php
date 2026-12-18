@@ -180,12 +180,6 @@ class PlantillaEcografiaService extends BaseService
             return $this->error('Error generando plantilla DOCX: '.$e->getMessage(), 400);
         }
 
-        Log::debug('DOCX created', [
-            'outputPath' => $outputPath,
-            'exists' => file_exists($outputPath),
-            'size' => file_exists($outputPath) ? filesize($outputPath) : 0,
-        ]);
-
         $plantillaPdf = $this->convertDocxToPdf($nomArchivo);
 
         if ($plantillaPdf) {
