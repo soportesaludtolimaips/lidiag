@@ -85,21 +85,23 @@ class SAHITranscibirService extends BaseService
 
         $fecHorLecturaFmt = str_replace('T', ' ', (string) $fecHorLectura);
 
-        // Verificación de idempotencia en SAHI: Si el estudio ya fue registrado previamente
-        // para la misma atención, CUPS y dentro de la misma ventana temporal (<= 24h),
-        // se reutilizan los identificadores sin crear esquemas duplicados en SAHI.
-        if ($codCups) {
-            $existente = $this->findExistingEsquemaForAtencionCups($idAtencion, $codCups, $fecHorLectura);
-            if ($existente) {
-                return $this->success([
-                    'conseEsquemaEncavezado' => $existente['IdEsquemaEncabezado149'],
-                    'conseEsquemaEncavezado2' => $existente['IdEsquemaEncabezado150'],
-                    'already_exists' => true,
-                ], 'El estudio ya se encontraba registrado en SAHI para esta atención y fecha (no se reinsertó).');
-            }
+        if (empty($fecHorLectura) || trim((string) $reporteEstudio) === '') {
+            return $this->error('La fecha de lectura y el informe son obligatorios para verificar el envío a SAHI.', 422);
         }
 
         try {
+            // Solo reutilizar un informe con la misma fecha de lectura y contenido.
+            if ($codCups) {
+                $existente = $this->findExistingEsquemaForAtencionCups($idAtencion, $codCups, $fecHorLectura, $reporteEstudio);
+                if ($existente) {
+                    return $this->success([
+                        'conseEsquemaEncavezado' => $existente['IdEsquemaEncabezado149'],
+                        'conseEsquemaEncavezado2' => $existente['IdEsquemaEncabezado150'],
+                        'already_exists' => true,
+                    ], 'El estudio ya se encontraba registrado en SAHI para esta atención y fecha (no se reinsertó).');
+                }
+            }
+
             return DB::connection('sqlsrv')->transaction(function () use (
                 $idAtencion,
                 $ubicacionActual,
@@ -536,22 +538,26 @@ class SAHITranscibirService extends BaseService
      * Flujo del proceso:
      * 1. Consulta la tabla hceEsquemaEncabeza con join a hceEsquemaDetProc en SQL Server.
      * 2. Filtra por IdEsquema = 150, IdAtencion y código CUPS (ValVarChar3).
-     * 3. Compara que la diferencia temporal entre el estudio y el registro SAHI sea menor o igual a 24 horas,
-     *    garantizando que nuevos controles hospitalarios en días posteriores no sean bloqueados erróneamente.
-     * 4. Valida que el esquema padre 149 exista en hceEsquemaEncabeza.
+     * 3. Compara la fecha de lectura con precisión de segundos, sin ventanas de 24 horas.
+     * 4. Valida el padre 149 en la misma atención y el contenido del informe cuando se proporciona.
      * 5. Retorna los identificadores de encabezado [149, 150] si ya existe, o null si es nuevo.
      *
      * @param  int  $idAtencion  Identificador de la atención en SAHI
      * @param  string  $codCups  Código CUPS del producto
      * @param  string|null  $fecHorLectura  Fecha y hora de la lectura o estudio
+     * @param  string|null  $reporteEstudio  Informe esperado para comprobar la coincidencia
      * @return array|null Identificadores [IdEsquemaEncabezado149, IdEsquemaEncabezado150] o null
      *
      * @author Jhon Javer Lozano Arce
      *
      * @date 2026-10-30
      */
-    public function findExistingEsquemaForAtencionCups(int $idAtencion, string $codCups, ?string $fecHorLectura = null): ?array
+    public function findExistingEsquemaForAtencionCups(int $idAtencion, string $codCups, ?string $fecHorLectura = null, ?string $reporteEstudio = null): ?array
     {
+        if (empty($fecHorLectura)) {
+            throw new \InvalidArgumentException('La fecha de lectura es obligatoria para verificar un informe existente en SAHI.');
+        }
+
         try {
             $query = DB::connection('sqlsrv')
                 ->table('hceEsquemaEncabeza as e150')
@@ -564,8 +570,7 @@ class SAHITranscibirService extends BaseService
 
             if ($fecHorLectura) {
                 $fec = Carbon::parse($fecHorLectura)->format('Y-m-d\TH:i:s');
-                $query->whereRaw('ABS(DATEDIFF(hour, d.FecRegistro, ?)) <= 24', [$fec]);
-                $query->orderByRaw('ABS(DATEDIFF(hour, d.FecRegistro, ?)) ASC', [$fec]);
+                $query->whereRaw('DATEDIFF(second, d.FecRegistro, ?) = 0', [$fec]);
             } else {
                 $query->orderByDesc('e150.IdEsquemaEncabezado');
             }
@@ -590,10 +595,22 @@ class SAHITranscibirService extends BaseService
                 ->table('hceEsquemaEncabeza')
                 ->where('IdEsquemaEncabezado', $id149)
                 ->where('IdEsquema', 149)
+                ->where('idAtencion', $idAtencion)
                 ->exists();
 
             if (! $parentOk) {
                 return null;
+            }
+
+            if ($reporteEstudio !== null) {
+                $memo = DB::connection('sqlsrv')->table('hceEsquemaDetMemo')
+                    ->where('IdEsquemaEncabezado', $id149)
+                    ->where('IdMemo', 1)
+                    ->value('DesMemo');
+
+                if ($memo === null || $this->limpiarTextoPlanoSahi((string) $memo) !== $this->limpiarTextoPlanoSahi($reporteEstudio)) {
+                    throw new \RuntimeException('Existe un registro SAHI en la misma fecha con un informe diferente o ausente. Se requiere revisar la vinculación antes de reenviar.');
+                }
             }
 
             return [
@@ -606,7 +623,7 @@ class SAHITranscibirService extends BaseService
                 'codCups' => $codCups,
             ]);
 
-            return null;
+            throw $e;
         }
     }
 }
