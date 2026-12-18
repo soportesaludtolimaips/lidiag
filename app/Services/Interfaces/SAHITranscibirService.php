@@ -83,13 +83,14 @@ class SAHITranscibirService extends BaseService
             return $this->error('No se pudo obtener la ubicación actual de la atención en SAHI.', 422);
         }
 
-        $fecHorLecturaFmt = str_replace('T', ' ', (string) $fecHorLectura);
-
         if (empty($fecHorLectura) || trim((string) $reporteEstudio) === '') {
             return $this->error('La fecha de lectura y el informe son obligatorios para verificar el envío a SAHI.', 422);
         }
 
         try {
+            // ISO 8601 con T evita interpretar la fecha según DATEFORMAT de SQL Server.
+            $fecHorLecturaFmt = Carbon::parse($fecHorLectura)->format('Y-m-d\TH:i:s');
+
             // Solo reutilizar un informe con la misma fecha de lectura y contenido.
             if ($codCups) {
                 $existente = $this->findExistingEsquemaForAtencionCups($idAtencion, $codCups, $fecHorLectura, $reporteEstudio);
