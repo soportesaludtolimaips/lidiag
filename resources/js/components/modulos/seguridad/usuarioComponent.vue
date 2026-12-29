@@ -365,6 +365,27 @@
                                         }}</span>
                                     </div>
                                 </div>
+                                <div class="col-md-3">
+                                    <div class="form-group">
+                                        <label class="control-label" for="especialidad_id"
+                                            >Especialidad</label
+                                        >
+                                        <select
+                                            id="especialidad_id"
+                                            v-model="registro.especialidad_id"
+                                            class="form-control"
+                                        >
+                                            <option value="">-- Sin especialidad --</option>
+                                            <option
+                                                v-for="esp in especialidades"
+                                                :key="esp.id"
+                                                :value="esp.id"
+                                            >
+                                                {{ esp.especialidad }}
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
                                 <div class="col-md-4">
                                     <div class="form-group">
                                         <label class="control-label" for="interface_id"
@@ -1092,9 +1113,11 @@ const registros = ref([]);
 const roles = ref([]);
 const id = ref(null);
 const loadingEmailResetId = ref(null);
+const especialidades = ref([]);
 const registro = ref({
     num_docu: "",
     reg_med: "",
+    especialidad_id: "",
     name: "",
     email: "",
     password: "",
@@ -1368,6 +1391,7 @@ function mostrarRegistro(data = {}) {
         registro.value.enviar_invitacion = false;
         registro.value.num_docu = data.num_docu;
         registro.value.reg_med = data.reg_med;
+        registro.value.especialidad_id = data.especialidad_id || "";
         registro.value.name = data.name;
         registro.value.email = data.email;
         registro.value.interface_id = data.interface_id;
@@ -1444,6 +1468,7 @@ function mostrarRegistro(data = {}) {
         id.value = 0;
         registro.value.num_docu = "";
         registro.value.reg_med = "";
+        registro.value.especialidad_id = "";
         registro.value.name = "";
         registro.value.email = "";
         registro.value.password = "";
@@ -1706,6 +1731,7 @@ function limpiarFormulario() {
     avatar.value = null;
     registro.value.num_docu = "";
     registro.value.reg_med = "";
+    registro.value.especialidad_id = "";
     registro.value.name = "";
     registro.value.email = "";
     registro.value.password = "";
@@ -1716,11 +1742,21 @@ function limpiarFormulario() {
     errores.value = {};
 }
 
+async function ListarEspecialidades() {
+    try {
+        const res = await axios.get("/api/config-especialidades/activas");
+        especialidades.value = res.data?.data || res.data || [];
+    } catch {
+        especialidades.value = [];
+    }
+}
+
 onMounted(() => {
     ListarDatos();
     ListarModulos();
     ListarSedes();
     ListarServiciosCitas();
+    ListarEspecialidades();
 });
 
 onBeforeUnmount(() => {

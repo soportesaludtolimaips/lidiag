@@ -622,6 +622,7 @@ class UserService extends BaseService
     {
         $user->num_docu = $data['num_docu'] ?? $user->num_docu;
         $user->reg_med = $data['reg_med'] ?? $user->reg_med;
+        $user->especialidad_id = ! empty($data['especialidad_id']) ? (int) $data['especialidad_id'] : null;
         $user->name = $data['name'] ?? $user->name;
         $user->email = $data['email'] ?? $user->email;
         $user->tel = $data['tel'] ?? $user->tel;
