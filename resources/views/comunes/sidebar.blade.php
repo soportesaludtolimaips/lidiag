@@ -548,6 +548,15 @@
                                         </li>
                                     @endcan
 
+                                    {{-- 10b. Especialidades --}}
+                                    @can('config.especialidades.index')
+                                        <li class="{{ request()->routeIs('config.especialidades.*') ? 'active' : '' }}">
+                                            <a class="{{ request()->routeIs('config.especialidades.*') ? 'active' : '' }}" href="{{ route('config.especialidades.listar') }}">
+                                                <i class="fa fa-user-md text-info"></i> Especialidades
+                                            </a>
+                                        </li>
+                                    @endcan
+
                                     {{-- 11. Productos --}}
                                     @can('config.productos.index')
                                         <li class="{{ request()->routeIs('config.productos.*') ? 'active' : '' }}">

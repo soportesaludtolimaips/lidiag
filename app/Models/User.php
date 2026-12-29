@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use App\Models\Configuracion\ConfigEspecialidad;
 use App\Models\Configuracion\ConfigModulo;
 use App\Models\Configuracion\ConfigSede;
 use App\Models\Configuracion\ConfigServicio;
@@ -172,5 +173,19 @@ class User extends Authenticatable
     public function serviciosCita()
     {
         return $this->belongsToMany(ConfigServicio::class, 'user_servicios', 'user_id', 'servicio_id');
+    }
+
+    /**
+     * Especialidad médica opcional asignada al usuario.
+     *
+     * @returns \Illuminate\Database\Eloquent\Relations\BelongsTo
+     *
+     * @author Jhon Javer Lozano Arce
+     *
+     * @date 2026-12-29
+     */
+    public function especialidad()
+    {
+        return $this->belongsTo(ConfigEspecialidad::class, 'especialidad_id');
     }
 }

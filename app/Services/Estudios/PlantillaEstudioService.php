@@ -142,6 +142,11 @@ class PlantillaEstudioService extends BaseService
         $template->setValue('nombres_medico', $data['nombres_medico'] ?? '');
         $template->setValue('reg_medico', $data['reg_medico'] ?? '');
         $template->setValue('num_docu_medico', $data['num_docu_medico'] ?? '');
+        $especialidadMedico = $data['especialidad'] ?? '';
+        if ($especialidadMedico === '' && ! empty($data['medico_id'])) {
+            $especialidadMedico = User::with('especialidad')->find($data['medico_id'])?->especialidad?->especialidad ?? '';
+        }
+        $template->setValue('especialidad', $especialidadMedico);
         $template->setValue('url_validacion', $urlValidacion);
         $template->setValue('timestamp_firma', $timestampFirma);
         $template->setValue('token_validacion', $token);

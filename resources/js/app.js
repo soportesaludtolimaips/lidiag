@@ -415,6 +415,12 @@ app.component(
  * Configuración Helpdesk (Asíncrono)
  */
 app.component(
+    "ConfigEspecialidadComponent",
+    defineAsyncComponent(
+        () => import("./components/modulos/configuracion/configEspecialidadComponent.vue")
+    )
+);
+app.component(
     "HelpdeskConfigCategoriasComponent",
     defineAsyncComponent(
         () => import("./components/modulos/configuracion/helpdeskConfigCategoriasComponent.vue")

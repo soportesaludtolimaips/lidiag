@@ -550,6 +550,9 @@
                                                         <code>${nombres_medico}</code>,
                                                         <code>${reg_medico}</code>,
                                                         <code>${num_docu_medico}</code>,
+                                                        <code>${especialidad}</code>,
+                                                        <code>${reg_medico}</code>,
+                                                        <code>${num_docu_medico}</code>,
                                                         <code>${firma_medico}</code>
                                                     </div>
                                                 </div>

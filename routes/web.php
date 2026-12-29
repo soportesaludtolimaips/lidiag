@@ -305,6 +305,10 @@ Route::get('/config-prioridades-listar', fn () => view('layouts.app'))
     ->name('config.prioridades.listar')
     ->middleware(['auth', 'permission:config.prioridades.index']);
 
+Route::get('/config-especialidades-listar', fn () => view('layouts.app'))
+    ->name('config.especialidades.listar')
+    ->middleware(['auth', 'permission:config.especialidades.index']);
+
 Route::get('/config-productos-listar', fn () => view('layouts.app'))
     ->name('config.productos.listar')
     ->middleware(['auth', 'permission:config.productos.index']);

@@ -1073,6 +1073,17 @@
                                     <i class="fa fa-flag text-info"></i> Prioridades
                                 </router-link>
                             </li>
+                            <li
+                                v-if="can('config.especialidades.index')"
+                                :class="{ active: isRouteActive('/config-especialidades-listar') }"
+                            >
+                                <router-link
+                                    to="/config-especialidades-listar"
+                                    active-class="active"
+                                >
+                                    <i class="fa fa-user-md text-info"></i> Especialidades
+                                </router-link>
+                            </li>
 
                             <!-- 13. Productos -->
                             <li

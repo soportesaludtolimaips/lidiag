@@ -446,6 +446,17 @@ export const routes = [
         },
     },
     {
+        path: "/config-especialidades-listar",
+        name: "config.especialidades",
+        component: () =>
+            import("../components/modulos/configuracion/configEspecialidadComponent.vue"),
+        meta: {
+            title: "Configuración Especialidades",
+            permission: "config.especialidades.index",
+            auth: true,
+        },
+    },
+    {
         path: "/config-productos-listar",
         name: "config.productos",
         component: () => import("../components/modulos/configuracion/configProductoComponent.vue"),

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Configuracion\ConfigAdminSaludController;
 use App\Http\Controllers\Configuracion\ConfigDiagnosticoController;
+use App\Http\Controllers\Configuracion\ConfigEspecialidadController;
 use App\Http\Controllers\Configuracion\ConfigModulosController;
 use App\Http\Controllers\Configuracion\ConfigPlantillaController;
 use App\Http\Controllers\Configuracion\ConfigPlantillaOftalmologiaController;
@@ -49,6 +50,13 @@ Route::middleware(['auth'])->group(function () {
     // Prioridades
     Route::resource('/config-prioridades', ConfigPrioridadController::class)
         ->names('api.config.prioridades')
+        ->except(['create', 'show']);
+
+    // Especialidades
+    Route::get('/config-especialidades/activas', [ConfigEspecialidadController::class, 'activas'])
+        ->name('api.config.especialidades.activas');
+    Route::resource('/config-especialidades', ConfigEspecialidadController::class)
+        ->names('api.config.especialidades')
         ->except(['create', 'show']);
 
     // Productos
