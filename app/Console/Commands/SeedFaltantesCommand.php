@@ -32,6 +32,7 @@ use Database\Seeders\HelpDesk\HelpDeskPermisosSeeder;
 use Database\Seeders\InterfaceTeleRadiologiaSeeder;
 use Database\Seeders\ModulosSeeder;
 use Database\Seeders\PermisionBackupMonitorSeeder;
+use Database\Seeders\PermisionConfigEspecialidadesSeeder;
 use Database\Seeders\PermisionConfigTipoDocumentoSeeder;
 use Database\Seeders\PermisionConsentimientoInformadoSeeder;
 use Database\Seeders\PermisionConsentimientosEcografiasSeeder;
@@ -131,6 +132,11 @@ class SeedFaltantesCommand extends Command
                 "class" => RoleSeeder::class,
                 "descripcion" => "Roles base institucionales (Administrador, Medico, etc.)",
                 "check" => fn () => Role::where("name", "Administrador")->exists(),
+            ],
+            [
+                "class" => PermisionConfigEspecialidadesSeeder::class,
+                "descripcion" => "Permisos para gestión de especialidades médicas",
+                "check" => fn () => Permission::where("name", "config.especialidades.index")->exists(),
             ],
             [
                 "class" => UserSeeder::class,

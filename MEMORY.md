@@ -37,6 +37,10 @@ Este archivo registra el estado actual del desarrollo, las decisiones técnicas 
 ---
 
 ## 4. Próximos Pasos Técnicos e Historial Inmediato
+- [x] **2026-12-29 — Auditoría Completa de `DatabaseSeeder.php` y Registro de `PermisionConfigEspecialidadesSeeder`:**
+  - **Diagnóstico:** De los 57 seeders en `database/seeders/` (excluyendo `DatabaseSeeder.php`), 50 ya estaban registrados. De los 7 restantes: 2 están vacíos (`LecturaSeeder`, `ConfigBotWhatRequerimeintoProductoSeeder`), 3 son delegadores redundantes hacia `ConfigRecomendacionProductoSeeder` (`ConfigWhatsappEcografiasRecomendaciones`, `ConfigWhatsappEcografiasRequerimientos`, `ConfigWhatsappRxRecomendaciones`), 1 es un comando manual externo dependiente de Excel + SAHI (`ProductosEspinalSeeder`), y **faltaba registrar `PermisionConfigEspecialidadesSeeder`** (recién creado hoy para el módulo de especialidades).
+  - **Solución Implementada:** Se registró [`PermisionConfigEspecialidadesSeeder`](file:///c:/laragon/www/lidiag/database/seeders/PermisionConfigEspecialidadesSeeder.php) inmediatamente después de `RoleSeeder` tanto en [`DatabaseSeeder.php`](file:///c:/laragon/www/lidiag/database/seeders/DatabaseSeeder.php) como en [`SeedFaltantesCommand.php`](file:///c:/laragon/www/lidiag/app/Console/Commands/SeedFaltantesCommand.php) (quedando 51/57 seeders activos en `DatabaseSeeder`).
+  - **Verificado:** `php -l` y `vendor\bin\pint.bat --test` (`passed`).
 - [x] **2026-12-23 — Preparación de Migración a Linux (Ubuntu/Debian) y Cambio de IP (`lidiag` y `lidiag-reportes`):**
   - **Portabilidad Windows → Linux y Desacoplamiento de IP MPLS en `lidiag` (100% retrocompatible con Windows/Laragon):**
     * [`config/app.php`](file:///c:/laragon/www/lidiag/config/app.php) y [`config/backup.php`](file:///c:/laragon/www/lidiag/config/backup.php): defaults OS-aware (`PHP_OS_FAMILY === 'Windows'`) para `FFMPEG_BINARIES`, `FFPROBE_BINARIES`, `BACKUP_DESTINATION_PATH` (`/var/backups/lidiag`), `BACKUP_DCM_DESTINATION_PATH` (`/var/backups/lidiag/dcm_sedes`), y nueva clave `MPLS_CENTRAL_HOST` (`env('MPLS_CENTRAL_HOST', '10.35.47.4')`).

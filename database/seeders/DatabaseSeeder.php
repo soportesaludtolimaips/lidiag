@@ -52,6 +52,7 @@ class DatabaseSeeder extends Seeder
         $this->call(PermisionConfigTipoDocumentoSeeder::class);
         $this->call(TipoDocumentoSeeder::class);
         $this->call(RoleSeeder::class);
+        $this->call(PermisionConfigEspecialidadesSeeder::class);
         $this->call(PlantillaSeeder::class);
         $this->call(PlantillaTipoSeeder::class);
         $this->call(UserSeeder::class);
