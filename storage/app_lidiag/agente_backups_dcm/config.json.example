@@ -33,6 +33,9 @@
         "critico_gb_libres": 20.0
     },
 
+    "mpls_host": "10.35.47.4",
+    "usar_mpls": true,
+    "subir_zip_central": true,
     "api_url": "https://10.35.47.4/lidiag/public/api/dosis/registros",
     "api_token": "TOKEN_BEARER_LIDIAG_AQUI",
     "dosimetria_salt": "GENERADO_AUTOMATICO_64_HEX"

@@ -139,16 +139,38 @@ class BackupUploadController extends Controller
                 "purgados_retencion" => $purgados,
             ];
 
-            Cache::put("telemetria_sede_{$sedeId}_backup_db", [
+            $datosTelemetriaUpload = [
                 "servicio" => "backup_db",
                 "estado" => "OK",
                 "mensaje" => "Archivo {$nombreFinal} recibido ({$tamanoHumano})",
                 "detalles" => [
                     "archivo" => $nombreFinal,
+                    "archivo_zip" => $nombreFinal,
                     "tamano" => $tamanoHumano,
+                    "tamano_zip_bytes" => $tamanoBytes,
+                    "tamano_zip_humano" => $tamanoHumano,
+                    "central_transfer" => [
+                        "estado" => "SUCCESS",
+                        "bytes_transferidos" => $tamanoBytes,
+                    ],
                 ],
                 "fecha" => now()->toIso8601String(),
-            ], now()->addDays(30));
+            ];
+
+            Cache::put("telemetria_sede_{$sedeId}_backup_db", $datosTelemetriaUpload, now()->addDays(30));
+
+            try {
+                $dirTelemetria = storage_path("app/telemetria");
+                if (! File::isDirectory($dirTelemetria)) {
+                    File::makeDirectory($dirTelemetria, 0755, true, true);
+                }
+                File::put(
+                    "{$dirTelemetria}/telemetria_sede_{$sedeId}_backup_db.json",
+                    json_encode($datosTelemetriaUpload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+                );
+            } catch (Throwable $e) {
+                Log::channel("backups")->warning("No se pudo persistir telemetría de upload DCM: ".$e->getMessage());
+            }
 
             Log::channel("backups")->info("Backup DCM recibido y almacenado con éxito vía Webhook", $datosRespuesta);
 

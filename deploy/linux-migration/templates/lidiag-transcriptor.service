@@ -1,0 +1,22 @@
+[Unit]
+Description=LIDiag Transcriptor STT (FastAPI + OpenAI Whisper CPU)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=__APP_DIR__/storage/app_lidiag/transcriptor
+Environment="HOME=/var/www"
+Environment="PATH=/usr/local/bin:/usr/bin:/bin"
+ExecStart=__APP_DIR__/storage/app_lidiag/transcriptor/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001 --workers 1
+Restart=always
+RestartSec=5
+TimeoutStartSec=180
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lidiag-transcriptor
+
+[Install]
+WantedBy=multi-user.target

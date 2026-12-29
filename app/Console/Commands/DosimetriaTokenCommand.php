@@ -94,7 +94,8 @@ class DosimetriaTokenCommand extends Command
         $this->info(" Fragmento listo para pegar en config.json:");
         $this->info("-------------------------------------------------------------------------");
         $jsonSnippet = json_encode([
-            "api_url" => "https://10.35.47.4/lidiag-update/public/api/dosimetria/registros",
+            "mpls_host" => (string) config("app.MPLS_CENTRAL_HOST", "10.35.47.4"),
+            "api_url" => rtrim((string) config("app.url"), "/")."/api/dosimetria/registros",
             "api_token" => $plainTextToken,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 

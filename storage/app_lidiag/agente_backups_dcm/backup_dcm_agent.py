@@ -34,6 +34,7 @@ import atexit
 import datetime
 import glob
 import hashlib
+import io
 import json
 import os
 import re
@@ -42,6 +43,7 @@ import socket
 import subprocess
 import sys
 import time
+import uuid
 import zipfile
 
 try:
@@ -60,6 +62,9 @@ LOGS_DIR = os.path.join(AGENT_DIR, "logs")
 os.makedirs(LOGS_DIR, exist_ok=True)
 LOG_FILE = os.path.join(LOGS_DIR, "backup_db.log")
 LOCK_FILE = os.path.join(LOGS_DIR, "backup_db.lock")
+
+DEFAULT_MPLS_HOST = "10.35.47.4"
+_CACHED_EFFECTIVE_API_BASE = None
 
 
 def is_pid_running(pid: int) -> bool:
@@ -195,6 +200,9 @@ def parse_arguments():
     parser.add_argument("--min-free-gb", type=float, dest="min_free_space_gb", help="Espacio libre mínimo en disco en GB (por defecto: 5)")
     parser.add_argument("--qnap-ip", dest="qnap_ip", help="IP del servidor QNAP (ej. 10.35.47.21)")
     parser.add_argument("--qnap-share", dest="qnap_share_backups", help="Recurso compartido en QNAP para backups (ej. backups_espinal)")
+    parser.add_argument("--mpls-host", dest="mpls_host", help=f"IP o host MPLS de LIDiag Central (por defecto: {DEFAULT_MPLS_HOST})")
+    parser.add_argument("--no-mpls", dest="no_mpls", action="store_true", help="Desactivar enrutamiento prioritario por MPLS y usar api_url tal cual")
+    parser.add_argument("--no-upload-central", dest="no_upload_central", action="store_true", help="Omitir subida del archivo ZIP a Central y enviar solo telemetría")
     parser.add_argument("--api-url", dest="api_url", help="URL base o endpoint de API de LIDiag Central")
     parser.add_argument("--api-token", dest="api_token", help="Token de autenticación de la sede en LIDiag Central")
     parser.add_argument("--dry-run", action="store_true", help="Modo simulación: valida puertos, rutas y servicios sin generar volcado ni transferir")
@@ -289,6 +297,10 @@ def load_config(config_path, args):
         "qnap_user": loaded.get("qnap_user", "").strip(),
         "qnap_password": loaded.get("qnap_password", ""),
         "qnap_share_backups": (loaded.get("qnap_share_backups") or loaded.get("qnap_share", "")).strip(),
+        "mpls_host": str(loaded.get("mpls_host", DEFAULT_MPLS_HOST) or DEFAULT_MPLS_HOST).strip(),
+        "usar_mpls": bool(loaded.get("usar_mpls", True)),
+        "backup_api_url": str(loaded.get("backup_api_url") or loaded.get("api_url_mpls") or "").strip(),
+        "subir_zip_central": bool(loaded.get("subir_zip_central", True)),
         "api_url": loaded.get("api_url", "").strip(),
         "api_token": loaded.get("api_token", "").strip(),
     }
@@ -320,8 +332,16 @@ def load_config(config_path, args):
         config["qnap_ip"] = args.qnap_ip
     if getattr(args, "qnap_share_backups", None):
         config["qnap_share_backups"] = args.qnap_share_backups
+    if getattr(args, "mpls_host", None):
+        config["mpls_host"] = args.mpls_host.strip()
+    if getattr(args, "no_mpls", False):
+        config["usar_mpls"] = False
+    if getattr(args, "no_upload_central", False):
+        config["subir_zip_central"] = False
     if getattr(args, "api_url", None):
         config["api_url"] = args.api_url
+        if not getattr(args, "mpls_host", None):
+            config["backup_api_url"] = args.api_url.strip()
     if getattr(args, "api_token", None):
         config["api_token"] = args.api_token
 
@@ -556,6 +576,7 @@ def transfer_backup_to_qnap(config: dict, files_to_transfer: list, retention_day
             "estado": "SUCCESS",
             "qnap_destino": unc_dest,
             "segundos": upload_time,
+            "mb_s": mb_rate,
             "bytes_transferidos": total_bytes,
         }
     except Exception as e:
@@ -564,22 +585,202 @@ def transfer_backup_to_qnap(config: dict, files_to_transfer: list, retention_day
         return {"estado": "ERROR", "error": err}
 
 
-def resolve_api_endpoint(base_api_url: str, endpoint_path: str) -> str:
+def resolve_api_base(base_api_url: str) -> str:
     """
-    Dada una URL base como 'https://10.35.47.4/lidiag-update/public/api/dosimetria/registros',
-    deriva la raíz de la API ('https://10.35.47.4/lidiag-update/public/api') y concatena endpoint_path.
+    Dada una URL como 'https://10.35.47.4/lidiag/public/api/dosis/registros' o 'https://10.35.47.4/api',
+    extrae la raíz canónica de la API ('https://10.35.47.4/lidiag/public/api' o 'https://10.35.47.4/api').
     """
     if not base_api_url:
         return ""
-    clean = base_api_url.rstrip("/")
+    clean = base_api_url.strip().rstrip("/")
     idx = clean.find("/api/")
     if idx != -1:
-        base = clean[:idx + 5].rstrip("/")
-    elif clean.endswith("/api"):
-        base = clean
-    else:
-        base = clean.rsplit("/", 1)[0]
+        return clean[:idx + 5].rstrip("/")
+    if clean.endswith("/api"):
+        return clean
+    if "://" in clean and "/" not in clean.split("://", 1)[1]:
+        return f"{clean}/api"
+    return f"{clean.rsplit('/', 1)[0]}/api"
+
+
+def resolve_api_endpoint(base_api_url: str, endpoint_path: str) -> str:
+    """Concatena un endpoint relativo a la raíz de la API."""
+    base = resolve_api_base(base_api_url)
+    if not base:
+        return ""
     return f"{base}/{endpoint_path.lstrip('/')}"
+
+
+def check_tcp_port(host: str, port: int, timeout: float = 2.5) -> bool:
+    """Comprueba si un puerto TCP responde en el host indicado."""
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except (socket.timeout, socket.error, OSError):
+        return False
+
+
+def resolve_effective_api_base(config: dict) -> str:
+    """
+    Resuelve la URL base óptima hacia LIDiag Central priorizando la red MPLS interna (10.35.47.4)
+    sobre enlaces públicos por Internet (lidiag.com), auto-detectando el esquema y prefijo Apache/Laragon.
+    """
+    global _CACHED_EFFECTIVE_API_BASE
+    if _CACHED_EFFECTIVE_API_BASE is not None:
+        return _CACHED_EFFECTIVE_API_BASE
+
+    explicit_backup_url = config.get("backup_api_url", "").strip()
+    if explicit_backup_url:
+        _CACHED_EFFECTIVE_API_BASE = resolve_api_base(explicit_backup_url)
+        print(f"      [RED] Usando endpoint explícito configurado para backups: {_CACHED_EFFECTIVE_API_BASE}")
+        return _CACHED_EFFECTIVE_API_BASE
+
+    usar_mpls = config.get("usar_mpls", True)
+    mpls_host = (config.get("mpls_host") or DEFAULT_MPLS_HOST).strip()
+    fallback_api_url = config.get("api_url", "").strip()
+
+    if usar_mpls and mpls_host:
+        host_only = mpls_host.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]
+        port_443 = check_tcp_port(host_only, 443, timeout=2.5)
+        port_80 = check_tcp_port(host_only, 80, timeout=2.5)
+
+        if port_443 or port_80:
+            candidates = []
+            if fallback_api_url and host_only in fallback_api_url:
+                candidates.append(resolve_api_base(fallback_api_url))
+            if "://" in mpls_host:
+                candidates.append(resolve_api_base(mpls_host))
+            if port_443:
+                candidates.append(f"https://{host_only}/api")
+                candidates.append(f"https://{host_only}/lidiag/public/api")
+            if port_80:
+                candidates.append(f"http://{host_only}/api")
+                candidates.append(f"http://{host_only}/lidiag/public/api")
+
+            # Deduplicar preservando orden de prioridad
+            unique_candidates = []
+            for c in candidates:
+                if c and c not in unique_candidates:
+                    unique_candidates.append(c)
+
+            if requests:
+                # 1. Validar con GET /api/test (liviano, instantáneo y sin efectos secundarios)
+                for cand in unique_candidates:
+                    try:
+                        res = requests.get(
+                            f"{cand}/test",
+                            headers={"Accept": "application/json"},
+                            timeout=4,
+                            verify=False,
+                            allow_redirects=False,
+                        )
+                        ctype = res.headers.get("content-type", "").lower()
+                        if res.status_code == 200 and "application/json" in ctype:
+                            _CACHED_EFFECTIVE_API_BASE = cand
+                            print(f"      [MPLS] Enlace MPLS directo verificado hacia LIDiag Central: {cand}")
+                            return _CACHED_EFFECTIVE_API_BASE
+                    except Exception:
+                        continue
+
+                # 2. Fallback OPTIONS sobre /backups/upload-dcm por si /api/test estuviese restringido
+                for cand in unique_candidates:
+                    try:
+                        res = requests.options(
+                            f"{cand}/backups/upload-dcm",
+                            headers={"Accept": "application/json"},
+                            timeout=4,
+                            verify=False,
+                            allow_redirects=False,
+                        )
+                        allow_hdr = res.headers.get("allow", "").upper()
+                        if res.status_code in (200, 204, 401, 405) and ("POST" in allow_hdr or res.status_code in (401, 405)):
+                            _CACHED_EFFECTIVE_API_BASE = cand
+                            print(f"      [MPLS] Endpoint MPLS detectado en LIDiag Central: {cand}")
+                            return _CACHED_EFFECTIVE_API_BASE
+                    except Exception:
+                        continue
+            elif unique_candidates:
+                _CACHED_EFFECTIVE_API_BASE = unique_candidates[0]
+                return _CACHED_EFFECTIVE_API_BASE
+
+        if fallback_api_url:
+            print(f"      [AVISO MPLS] Servidor MPLS {host_only} no accesible desde esta red; usando fallback: {resolve_api_base(fallback_api_url)}")
+
+    _CACHED_EFFECTIVE_API_BASE = resolve_api_base(fallback_api_url)
+    return _CACHED_EFFECTIVE_API_BASE
+
+
+class MultipartFileStream:
+    """
+    Stream multipart/form-data de bajo consumo de memoria (< 2 MB RAM) para transmitir
+    archivos ZIP pesados por MPLS sin cargar el archivo completo en memoria RAM.
+    """
+    def __init__(self, fields: dict, file_field: str, filename: str, filepath: str, content_type: str = "application/zip"):
+        self.boundary = f"----LIDiagMplsBoundary{uuid.uuid4().hex}"
+        lines = []
+        for k, v in fields.items():
+            lines.append(f"--{self.boundary}\r\n".encode("utf-8"))
+            lines.append(f'Content-Disposition: form-data; name="{k}"\r\n\r\n'.encode("utf-8"))
+            lines.append(f"{v}\r\n".encode("utf-8"))
+
+        lines.append(f"--{self.boundary}\r\n".encode("utf-8"))
+        lines.append(f'Content-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'.encode("utf-8"))
+        lines.append(f"Content-Type: {content_type}\r\n\r\n".encode("utf-8"))
+
+        prefix_bytes = b"".join(lines)
+        suffix_bytes = f"\r\n--{self.boundary}--\r\n".encode("utf-8")
+
+        self.file_size = os.path.getsize(filepath)
+        self.total_size = len(prefix_bytes) + self.file_size + len(suffix_bytes)
+        self.len = self.total_size
+        self._fp = open(filepath, "rb")
+        self._segments = [io.BytesIO(prefix_bytes), self._fp, io.BytesIO(suffix_bytes)]
+        self._seg_idx = 0
+        self._sent_bytes = 0
+        self._next_milestone = 25
+        self._t0 = time.time()
+
+    @property
+    def content_type_header(self) -> str:
+        return f"multipart/form-data; boundary={self.boundary}"
+
+    def read(self, size: int = -1) -> bytes:
+        if self._seg_idx >= len(self._segments):
+            return b""
+        if size is None or size < 0:
+            size = 262144
+
+        out = bytearray()
+        while len(out) < size and self._seg_idx < len(self._segments):
+            chunk = self._segments[self._seg_idx].read(size - len(out))
+            if chunk:
+                out.extend(chunk)
+            else:
+                self._seg_idx += 1
+
+        data = bytes(out)
+        self._sent_bytes += len(data)
+        if self.total_size > 10 * 1024 * 1024:
+            pct = int((self._sent_bytes * 100) / self.total_size)
+            if pct >= self._next_milestone and self._next_milestone <= 100:
+                elapsed = max(0.01, time.time() - self._t0)
+                rate = (self._sent_bytes / (1024 * 1024)) / elapsed
+                print(f"      -> Progreso transmisión: {min(pct, 100)}% ({format_bytes(self._sent_bytes)} / {format_bytes(self.total_size)} @ ~{rate:.2f} MB/s)")
+                while self._next_milestone <= pct:
+                    self._next_milestone += 25
+        return data
+
+    def close(self):
+        try:
+            self._fp.close()
+        except Exception:
+            pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
 
 
 def enviar_telemetria_backup_central(api_url: str, api_token: str, sede_id: int, estado: str, mensaje: str, detalles: dict = None) -> bool:
@@ -622,12 +823,12 @@ def enviar_telemetria_backup_central(api_url: str, api_token: str, sede_id: int,
         return False
 
 
-def transmitir_backup_a_central(api_url: str, api_token: str, sede_id: int, zip_path: str, timeout: int = 600) -> dict:
-    """Transmite el archivo comprimido ZIP del backup hacia la API Central de LIDiag con autenticación multicanal."""
+def transmitir_backup_a_central(api_url: str, api_token: str, sede_id: int, zip_path: str, timeout: int = 1800, mpls_host: str = DEFAULT_MPLS_HOST) -> dict:
+    """Transmite el archivo comprimido ZIP del backup en streaming hacia LIDiag Central (priorizando MPLS 10.35.47.4)."""
     if not requests:
         return {"estado": "SKIPPED", "error": "Librería 'requests' no disponible en el entorno."}
     if not api_url or not api_token:
-        return {"estado": "SKIPPED", "error": "api_url o api_token no configurados en config.json."}
+        return {"estado": "SKIPPED", "error": "Endpoint Central o api_token no configurados en config.json."}
     if not zip_path or not os.path.isfile(zip_path):
         return {"estado": "ERROR", "error": f"Archivo no encontrado: {zip_path}"}
 
@@ -638,45 +839,56 @@ def transmitir_backup_a_central(api_url: str, api_token: str, sede_id: int, zip_
     endpoint = resolve_api_endpoint(api_url, "backups/upload-dcm")
     fname = os.path.basename(zip_path)
     fsize = os.path.getsize(zip_path)
-    print(f"      Transmitiendo '{fname}' ({format_bytes(fsize)}) hacia Central: {endpoint}...")
+    via = "MPLS" if (mpls_host and mpls_host.split("://")[-1].split("/")[0] in endpoint) else "WAN"
+    print(f"      Transmitiendo '{fname}' ({format_bytes(fsize)}) vía {via} hacia Central: {endpoint}...")
 
-    headers = {
-        "Authorization": f"Bearer {clean_token}",
-        "X-API-TOKEN": clean_token,
-        "X-Backup-Token": clean_token,
-        "Accept": "application/json",
-    }
-    data = {
-        "sede_id": sede_id,
+    fields = {
+        "sede_id": str(sede_id),
         "api_token": clean_token,
         "token": clean_token,
     }
 
     t_start = time.time()
     try:
-        with open(zip_path, "rb") as f:
-            files = {"backup_file": (fname, f, "application/zip")}
-            res = requests.post(endpoint, data=data, files=files, headers=headers, timeout=timeout, verify=False)
+        with MultipartFileStream(fields, "backup_file", fname, zip_path, "application/zip") as stream:
+            headers = {
+                "Authorization": f"Bearer {clean_token}",
+                "X-API-TOKEN": clean_token,
+                "X-Backup-Token": clean_token,
+                "Accept": "application/json",
+                "Content-Type": stream.content_type_header,
+                "Content-Length": str(stream.total_size),
+            }
+            res = requests.post(
+                endpoint,
+                data=stream,
+                headers=headers,
+                timeout=(15, timeout),
+                verify=False,
+            )
 
         duration = round(time.time() - t_start, 2)
         mb_rate = round((fsize / (1024 * 1024)) / duration, 2) if duration > 0 else 0.0
 
         if res.status_code == 200:
-            print(f"      [OK] Backup recibido y validado por LIDiag Central en {duration}s (~{mb_rate} MB/s).")
+            print(f"      [OK] Backup recibido y validado por LIDiag Central ({via}) en {duration}s (~{mb_rate} MB/s).")
             return {
                 "estado": "SUCCESS",
+                "via": via,
                 "segundos": duration,
+                "mb_s": mb_rate,
+                "bytes_transferidos": fsize,
                 "endpoint": endpoint,
                 "respuesta": res.json() if "application/json" in res.headers.get("content-type", "") else {},
             }
         else:
             err = f"Central respondió HTTP {res.status_code}: {res.text[:200]}"
             print(f"      [ERROR CENTRAL] {err}")
-            return {"estado": "ERROR", "error": err, "status_code": res.status_code}
+            return {"estado": "ERROR", "via": via, "error": err, "status_code": res.status_code}
     except Exception as e:
-        err = f"Fallo de conexión transmitiendo a Central: {e}"
+        err = f"Fallo de conexión transmitiendo a Central ({via}): {e}"
         print(f"      [ERROR CENTRAL] {err}")
-        return {"estado": "ERROR", "error": err}
+        return {"estado": "ERROR", "via": via, "error": err}
 
 
 def main():
@@ -705,24 +917,30 @@ def main():
     print(f" Carpeta Destino  : {config['destination_dir']}")
     if config.get("qnap_ip") and config.get("qnap_share_backups"):
         print(f" Destino QNAP NAS : \\\\{config['qnap_ip']}\\{config['qnap_share_backups']}")
+    if config.get("usar_mpls", True) and config.get("mpls_host"):
+        print(f" Enlace Central   : MPLS {config['mpls_host']} (prioritario)")
+    elif config.get("api_url"):
+        print(f" Enlace Central   : {config['api_url']}")
     print(f" Días Retención   : {config['retention_days']} días")
     print("=========================================================")
 
     # Modo Test Telemetría Inmediato
     if getattr(args, "test_telemetria", False):
         print(f"\n[TELEMETRÍA] Emitiendo latido y telemetría de prueba para sede #{config['sede_id']}...")
-        if not config.get("api_url") or not config.get("api_token"):
-            print("[ERROR] api_url o api_token no están configurados en config.json.")
+        effective_api_url = resolve_effective_api_base(config)
+        if not effective_api_url or not config.get("api_token"):
+            print("[ERROR] Endpoint Central o api_token no están configurados en config.json.")
             sys.exit(1)
         ok = enviar_telemetria_backup_central(
-            api_url=config["api_url"],
+            api_url=effective_api_url,
             api_token=config["api_token"],
             sede_id=config["sede_id"],
             estado="OK",
-            mensaje=f"Ping de prueba emitido exitosamente desde sede #{config['sede_id']} ({config.get('sede_nombre', '')})",
+            mensaje=f"Ping de prueba emitido exitosamente vía MPLS desde sede #{config['sede_id']} ({config.get('sede_nombre', '')})",
             detalles={
                 "modo": "TEST_TELEMETRIA",
                 "sede_nombre": config.get("sede_nombre", ""),
+                "endpoint_usado": effective_api_url,
                 "qnap_destino": f"\\\\{config.get('qnap_ip')}\\{config.get('qnap_share_backups')}" if config.get("qnap_ip") else None,
             },
         )
@@ -783,10 +1001,11 @@ def main():
         if config.get("qnap_ip"):
             qnap_ok = check_qnap_port(config["qnap_ip"], ports=(445, 139))
             print(f"[{'OK' if qnap_ok else 'OFFLINE'}] Conexión QNAP NAS   : {config['qnap_ip']} en puertos 445/139 ({'accesible' if qnap_ok else 'no responde'})")
-        if config.get("api_url") and config.get("api_token"):
-            print("\n[Telemetría] Probando emisión hacia Central...")
+        effective_api_url = resolve_effective_api_base(config)
+        if effective_api_url and config.get("api_token"):
+            print(f"\n[Telemetría] Probando emisión hacia Central ({effective_api_url})...")
             enviar_telemetria_backup_central(
-                api_url=config["api_url"],
+                api_url=effective_api_url,
                 api_token=config["api_token"],
                 sede_id=config["sede_id"],
                 estado="OK",
@@ -794,6 +1013,7 @@ def main():
                 detalles={
                     "modo": "DRY_RUN",
                     "sede_nombre": config.get("sede_nombre", ""),
+                    "endpoint_usado": effective_api_url,
                     "espacio_libre_gb": round(free_gb, 2),
                 },
             )
@@ -995,17 +1215,19 @@ def main():
         status_data["qnap_transfer"] = qnap_res
         write_status_manifest(dest_dir, config["sede_id"], status_data)
 
-    # Paso 9: Envío a Servidor Central LIDiag (Opcional: habilitado si "subir_zip_central": true en config.json)
-    subir_zip_central = config.get("subir_zip_central", False)
+    # Paso 9: Envío a Servidor Central LIDiag por red MPLS 10.35.47.4 (habilitado por defecto)
+    subir_zip_central = config.get("subir_zip_central", True)
     central_res = {"estado": "SKIPPED"}
-    if config.get("api_url") and config.get("api_token"):
+    effective_api_url = resolve_effective_api_base(config) if config.get("api_token") else ""
+    if effective_api_url and config.get("api_token"):
         if subir_zip_central:
-            print("\n[Paso 9/9] Transmitiendo archivo ZIP hacia el Servidor Central LIDiag...")
+            print(f"\n[Paso 9/9] Transmitiendo archivo ZIP hacia el Servidor Central LIDiag ({effective_api_url})...")
             central_res = transmitir_backup_a_central(
-                api_url=config["api_url"],
+                api_url=effective_api_url,
                 api_token=config["api_token"],
                 sede_id=config["sede_id"],
                 zip_path=zip_path,
+                mpls_host=config.get("mpls_host", DEFAULT_MPLS_HOST),
             )
         else:
             print("\n[Paso 9/9] Almacenamiento primario en NAS QNAP activo. Subida de archivo ZIP a Central omitida (subir_zip_central: false).")
@@ -1016,9 +1238,12 @@ def main():
 
         # Telemetría de estado hacia Central (refleja éxito en QNAP o Central)
         estado_final = "OK" if (qnap_res.get("estado") == "SUCCESS" or central_res.get("estado") == "SUCCESS") else "ADVERTENCIA"
-        msg_final = f"Backup {format_bytes(zip_size)} completado. QNAP: {qnap_res.get('estado', 'N/A')}"
+        msg_final = (
+            f"Backup {format_bytes(zip_size)} completado. "
+            f"QNAP: {qnap_res.get('estado', 'N/A')} | Central ({central_res.get('via', 'MPLS')}): {central_res.get('estado', 'N/A')}"
+        )
         enviar_telemetria_backup_central(
-            api_url=config["api_url"],
+            api_url=effective_api_url,
             api_token=config["api_token"],
             sede_id=config["sede_id"],
             estado=estado_final,
@@ -1036,7 +1261,7 @@ def main():
             },
         )
     else:
-        print("\n[Paso 9/9] Transmisión a Central omitida (api_url o api_token no presentes en config.json).")
+        print("\n[Paso 9/9] Transmisión a Central omitida (endpoint MPLS/api_url o api_token no disponibles).")
 
     # Actualizar manifiesto unificado de salud (healthcheck)
     update_unified_healthcheck(

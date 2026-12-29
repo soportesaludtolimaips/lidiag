@@ -2,6 +2,7 @@
 
 namespace App\Services\Estudios;
 
+use App\Helpers\PdfConverterHelper;
 use App\Services\BaseService;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -62,11 +63,11 @@ class EstudioPortalSyncService extends BaseService
             ];
         }
 
-        $soffice = base_path('storage/app_lidiag/LibreOfficePortable/App/libreoffice/program/soffice.com');
-        if (! file_exists($soffice)) {
+        $soffice = PdfConverterHelper::resolveSofficeBinary();
+        if ($soffice === null) {
             return [
                 'success' => false,
-                'message' => "El ejecutable de LibreOffice no fue encontrado en: {$soffice}",
+                'message' => 'No se encontró el ejecutable de LibreOffice. Configure LIBREOFFICE_PATH en .env o instale libreoffice en el servidor.',
             ];
         }
 

@@ -150,7 +150,7 @@ class TokenSedeService extends BaseService
 
         // 2. Fallbacks específicos por servicio
         if ($servicio === "backup_db") {
-            $dir = config("backup.dcm_destination_path", "C:\\Backups_Lidiag\\dcm_sedes");
+            $dir = (string) config("backup.dcm_destination_path");
             if (File::exists($dir)) {
                 $archivos = File::glob("{$dir}/backup_dcm_sede_{$sedeId}_*.zip");
                 if (! empty($archivos)) {
@@ -372,6 +372,9 @@ class TokenSedeService extends BaseService
             "sync_interval_seconds" => 180,
             "threads" => 8,
             "min_free_space_gb" => 10,
+            "mpls_host" => (string) config("app.MPLS_CENTRAL_HOST", "10.35.47.4"),
+            "usar_mpls" => true,
+            "subir_zip_central" => true,
             "api_url" => url("/api/dosimetria/registros"),
             "api_token" => $apiToken,
             "dosimetria_salt" => "6d9811e8475ff336b07329cd422069f8680a1d353295c6766a496edaff68e46b",

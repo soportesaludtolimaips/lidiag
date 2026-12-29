@@ -10,7 +10,7 @@ return [
     | Puede ser sincronizada por clientes como QNAP Qsync hacia el NAS.
     |
     */
-    "destination_path" => env("BACKUP_DESTINATION_PATH", "C:\\Backups_Lidiag"),
+    "destination_path" => env("BACKUP_DESTINATION_PATH", PHP_OS_FAMILY === "Windows" ? "C:\\Backups_Lidiag" : "/var/backups/lidiag"),
 
     /*
     |--------------------------------------------------------------------------
@@ -80,7 +80,7 @@ return [
     | Subcarpeta donde se almacenarán los archivos .zip de cada sede PACS/DCM.
     |
     */
-    "dcm_destination_path" => env("BACKUP_DCM_DESTINATION_PATH", "C:\\Backups_Lidiag\\dcm_sedes"),
+    "dcm_destination_path" => env("BACKUP_DCM_DESTINATION_PATH", PHP_OS_FAMILY === "Windows" ? "C:\\Backups_Lidiag\\dcm_sedes" : "/var/backups/lidiag/dcm_sedes"),
 
     /*
     |--------------------------------------------------------------------------

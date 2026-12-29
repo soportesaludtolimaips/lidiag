@@ -99,7 +99,7 @@ async def debug_info():
         "ffmpeg_ok": whisper_service.ffmpeg_ok,
         "model_loaded": whisper_service.model is not None,
         "cwd": os.getcwd(),
-        "path": os.environ.get("PATH", "").split(";"),
+        "path": os.environ.get("PATH", "").split(os.pathsep),
     }
 
 

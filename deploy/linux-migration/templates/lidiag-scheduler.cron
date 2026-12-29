@@ -1,0 +1,5 @@
+# Laravel Scheduler para LIDiag (ejecuta backups, reconciliacion SAHI/Worklist, notificaciones, digest Telegram)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+* * * * * www-data /usr/bin/php __APP_DIR__/artisan schedule:run >> /dev/null 2>&1

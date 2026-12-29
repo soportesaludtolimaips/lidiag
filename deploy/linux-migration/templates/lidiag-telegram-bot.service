@@ -1,0 +1,19 @@
+[Unit]
+Description=LIDiag Telegram Bot Residente (Long-Polling)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=__APP_DIR__
+Environment="HOME=/var/www"
+ExecStart=/usr/bin/php __APP_DIR__/artisan telegram:poll
+Restart=always
+RestartSec=5
+StandardOutput=append:__APP_DIR__/storage/logs/telegram_bot.log
+StandardError=append:__APP_DIR__/storage/logs/telegram_bot.log
+
+[Install]
+WantedBy=multi-user.target

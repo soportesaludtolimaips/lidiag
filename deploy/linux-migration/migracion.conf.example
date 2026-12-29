@@ -1,0 +1,71 @@
+# ==============================================================================
+# Configuracion central para migrar_ecosistema.sh / migrar_ecosistema.ps1
+# Copia este archivo a migracion.conf y completa los valores reales.
+# NO subas migracion.conf con credenciales reales al repositorio Git.
+# ==============================================================================
+
+# --- Red, IPs y Dominios ---
+OLD_LIDIAG_IP="10.35.47.4"
+NEW_LIDIAG_IP=""
+LIDIAG_DOMAIN="lidiag.com"
+
+OLD_REPORTES_IP="10.35.47.5"
+NEW_REPORTES_IP=""
+REPORTES_DOMAIN="lidiag-reportes.com"
+
+# --- Acceso SSH a los nuevos servidores Linux (Ubuntu/Debian) ---
+LIDIAG_SSH_USER="root"
+LIDIAG_SSH_PORT="22"
+LIDIAG_SSH_KEY=""
+
+REPORTES_SSH_USER="root"
+REPORTES_SSH_PORT="22"
+REPORTES_SSH_KEY=""
+
+# --- Rutas remotas Linux y repositorios Git ---
+LIDIAG_APP_DIR="/var/www/lidiag"
+LIDIAG_BACKUP_DIR="/var/backups/lidiag"
+LIDIAG_GIT_REPO=""
+LIDIAG_GIT_BRANCH="main"
+
+REPORTES_APP_DIR="/var/www/lidiag-reportes"
+REPORTES_GIT_REPO=""
+REPORTES_GIT_BRANCH="main"
+
+# --- Rutas locales de origen (Windows/estacion de administracion) ---
+# Proyecto Windows origen (usado por migrar_ecosistema.ps1 -Phase export)
+LOCAL_LIDIAG_PROJECT="C:/laragon/www/lidiag"
+LOCAL_REPORTES_PROJECT="C:/laragon/www/lidiag-reportes"
+LOCAL_EXPORT_DIR="C:/Migracion_Linux"
+
+# Dumps *_clean.sql generados por 01_exportar_windows.ps1 (dejar vacio para autodetectar el ultimo)
+LOCAL_LIDIAG_DUMP=""
+LOCAL_LIDIAG_STORAGE_APP="C:/laragon/www/lidiag/storage/app"
+LOCAL_LIDIAG_MICRODICOM="C:/laragon/www/lidiag/storage/app_lidiag/microdicom"
+LOCAL_LIDIAG_ENV="C:/laragon/www/lidiag/.env"
+
+LOCAL_REPORTES_DUMP=""
+LOCAL_REPORTES_STORAGE_APP="C:/laragon/www/lidiag-reportes/storage/app"
+LOCAL_REPORTES_ENV="C:/laragon/www/lidiag-reportes/.env"
+
+# --- Credenciales MySQL a crear en los nuevos servidores Linux ---
+LIDIAG_DB_NAME="lidiag"
+LIDIAG_DB_USER="lidiag_app"
+LIDIAG_DB_PASS=""
+
+REPORTES_DB_NAME="lidiag_reportes"
+REPORTES_DB_USER="lidiag_reportes_app"
+REPORTES_DB_PASS=""
+
+# --- Opciones de ejecucion (paridad con produccion actual) ---
+LIDIAG_PHP_VERSION="8.4"
+REPORTES_PHP_VERSION="8.2"
+LIDIAG_MYSQL_84="true"
+# false recomendado en LAN/DC 1 Gbps (evita saturar CPU recomprimiendo los 21.8 GB de PDFs); true en WAN/MPLS lento
+RSYNC_COMPRESS="false"
+SKIP_BUILD="false"
+SKIP_UFW="false"
+SKIP_WHISPER="false"
+CHECK_SAHI="true"
+CHECK_PACS="true"
+RUN_BACKUP_TEST="false"

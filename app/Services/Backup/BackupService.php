@@ -224,11 +224,11 @@ class BackupService extends BaseService
         $defaultConn = config("database.default", "mysql");
         $dbConfig = config("database.connections.{$defaultConn}", []);
 
-        $host = env("DB_HOST", $dbConfig["host"] ?? "127.0.0.1");
-        $port = env("DB_PORT", $dbConfig["port"] ?? "3306");
-        $database = env("DB_DATABASE", $dbConfig["database"] ?? "");
-        $username = env("DB_USERNAME", $dbConfig["username"] ?? "");
-        $password = env("DB_PASSWORD", $dbConfig["password"] ?? "");
+        $host = (string) ($dbConfig["host"] ?? "127.0.0.1");
+        $port = (string) ($dbConfig["port"] ?? "3306");
+        $database = (string) ($dbConfig["database"] ?? "");
+        $username = (string) ($dbConfig["username"] ?? "");
+        $password = (string) ($dbConfig["password"] ?? "");
 
         $mysqldumpBin = $this->resolverRutaMysqldump();
 
@@ -474,7 +474,14 @@ class BackupService extends BaseService
     }
 
     /**
-     * Localiza la ruta absoluta al ejecutable mysqldump.exe en el entorno de ejecución.
+     * Localiza la ruta absoluta al ejecutable mysqldump en Windows o Linux.
+     *
+     * Flujo del proceso:
+     * 1. Prioriza la ruta explícita definida en `backup.mysqldump_path` (env `MYSQLDUMP_PATH`).
+     * 2. En Windows busca en instalaciones de Laragon y en el PATH con `where mysqldump`.
+     * 3. En Linux/Unix comprueba rutas estándar (`/usr/bin/mysqldump`, `/usr/local/bin/mysqldump`,
+     *    `/usr/bin/mariadb-dump`) y luego consulta `command -v`.
+     * 4. Lanza excepción descriptiva si no se encuentra un binario disponible.
      *
      * @return string Ruta ejecutable de mysqldump
      *
@@ -482,7 +489,7 @@ class BackupService extends BaseService
      *
      * @author Jhon Javer Lozano Arce
      *
-     * @date 2026-10-19
+     * @date 2026-12-23
      */
     public function resolverRutaMysqldump(): string
     {
@@ -491,24 +498,45 @@ class BackupService extends BaseService
             return $configPath;
         }
 
-        // Búsqueda en instalaciones de Laragon
-        $laragonGlob = glob("C:/laragon/bin/mysql/*/bin/mysqldump.exe");
-        if (! empty($laragonGlob)) {
-            rsort($laragonGlob);
+        if (PHP_OS_FAMILY === "Windows") {
+            // Búsqueda en instalaciones de Laragon
+            $laragonGlob = glob("C:/laragon/bin/mysql/*/bin/mysqldump.exe");
+            if (! empty($laragonGlob)) {
+                rsort($laragonGlob);
 
-            return str_replace("/", DIRECTORY_SEPARATOR, $laragonGlob[0]);
-        }
+                return str_replace("/", DIRECTORY_SEPARATOR, $laragonGlob[0]);
+            }
 
-        // Búsqueda en PATH del sistema
-        $donde = shell_exec("where mysqldump 2>nul");
-        if ($donde) {
-            $lineas = array_filter(array_map("trim", explode("\n", $donde)));
-            if (! empty($lineas)) {
-                return $lineas[0];
+            // Búsqueda en PATH del sistema
+            $donde = shell_exec("where mysqldump 2>nul");
+            if ($donde) {
+                $lineas = array_filter(array_map("trim", explode("\n", $donde)));
+                if (! empty($lineas)) {
+                    return $lineas[0];
+                }
+            }
+        } else {
+            $candidatos = [
+                "/usr/bin/mysqldump",
+                "/usr/local/bin/mysqldump",
+                "/usr/bin/mariadb-dump",
+            ];
+            foreach ($candidatos as $candidato) {
+                if (is_file($candidato) && is_executable($candidato)) {
+                    return $candidato;
+                }
+            }
+
+            $donde = shell_exec("command -v mysqldump 2>/dev/null || command -v mariadb-dump 2>/dev/null");
+            if ($donde) {
+                $lineas = array_filter(array_map("trim", explode("\n", $donde)));
+                if (! empty($lineas)) {
+                    return $lineas[0];
+                }
             }
         }
 
-        throw new Exception("No se encontró el ejecutable mysqldump.exe en Laragon ni en el PATH del sistema. Configura MYSQLDUMP_PATH en tu archivo .env.");
+        throw new Exception("No se encontró el ejecutable mysqldump en el sistema. Configura MYSQLDUMP_PATH en tu archivo .env.");
     }
 
     /**

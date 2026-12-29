@@ -1,0 +1,18 @@
+[mysqld]
+# Configuracion recomendada para LIDiag en MySQL 8 (Ubuntu/Debian)
+max_allowed_packet = 512M
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+default-time-zone = '-05:00'
+
+# Ajustar segun RAM dedicada del servidor (~50% de la RAM disponible si es servidor dedicado)
+innodb_buffer_pool_size = 2G
+innodb_log_file_size = 256M
+innodb_flush_log_at_trx_commit = 1
+max_connections = 250
+
+# CRITICO: En MySQL 8 sobre Linux, lower_case_table_names=1 solo puede definirse
+# ANTES de inicializar por primera vez el datadir (/var/lib/mysql).
+# Si necesitas compatibilidad case-insensitive con nombres de tablas heredados de Windows,
+# descomenta la siguiente linea antes de correr mysqld --initialize (instalacion limpia):
+# lower_case_table_names = 1

@@ -44,15 +44,18 @@ El agente lee los siguientes parámetros del archivo `config.json`:
   "destination_dir": "C:\\backups_dcm",
   "retention_days": 30,
   "min_free_space_gb": 5,
-  "subir_zip_central": false,
+  "mpls_host": "10.35.47.4",
+  "usar_mpls": true,
+  "subir_zip_central": true,
 
-  "api_url": "https://lidiag.com/api",
+  "api_url": "https://10.35.47.4/api",
   "api_token": "TOKEN_BEARER_LIDIAG_AQUI"
 }
 ```
 
 ### Explicación de Parámetros Clave:
-* **`subir_zip_central`**: (Opcional, por defecto `false`). Política de custodia WAN inteligente. Cuando está en `false`, el backup completo permanece custodiado en el almacenamiento local y la NAS QNAP de la sede, emitiendo telemetría instantánea a Central. Si se establece en `true`, intentará además transmitir el archivo ZIP masivo por HTTP hacia Central LIDiag.
+* **`mpls_host`** y **`usar_mpls`**: (Por defecto `"10.35.47.4"` y `true`). Prioriza el envío de respaldos `.zip` y telemetría directamente por la red privada MPLS hacia el servidor central `10.35.47.4`, evitando el tránsito lento por Internet (`https://lidiag.com`). Auto-detecta el esquema (`https`/`http`) y prefijo Apache/Laragon (`/api` o `/lidiag/public/api`). Si la sede se encuentra fuera de la MPLS, cae automáticamente en `api_url`.
+* **`subir_zip_central`**: (Opcional, por defecto `true`). Transmite el archivo ZIP en streaming de bajo consumo de memoria hacia Central LIDiag (`/api/backups/upload-dcm`) por la red MPLS. Si se establece en `false`, omite la subida del ZIP a Central y conserva únicamente la custodia en el almacenamiento local y la NAS QNAP de la sede.
 
 ---
 
@@ -75,7 +78,10 @@ El agente lee los siguientes parámetros del archivo `config.json`:
 | `--min-free-gb` | `float` | `5.0` | Espacio libre mínimo en disco requerido para operar. |
 | `--qnap-ip` | `str` | Desde config | Dirección IP de la NAS QNAP (ej. `10.35.47.21`). |
 | `--qnap-share` | `str` | Desde config | Nombre del recurso compartido SMB en QNAP (ej. `backups_espinal`). |
-| `--api-url` | `str` | Desde config | URL base de la API Central de LIDiag. |
+| `--mpls-host` | `str` | `10.35.47.4` | IP o host MPLS del servidor LIDiag Central (evita envío lento por Internet). |
+| `--no-mpls` | `flag` | `False` | Desactiva la prioridad MPLS y fuerza el uso directo de `api_url`. |
+| `--no-upload-central` | `flag` | `False` | Omite la subida del archivo ZIP a Central y envía únicamente telemetría. |
+| `--api-url` | `str` | Desde config | URL base de respaldo de la API Central de LIDiag. |
 | `--api-token` | `str` | Desde config | Token Bearer de autenticación Sanctum de la sede. |
 
 ---
