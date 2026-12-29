@@ -144,7 +144,11 @@ class PlantillaEstudioService extends BaseService
         $template->setValue('num_docu_medico', $data['num_docu_medico'] ?? '');
         $especialidadMedico = $data['especialidad'] ?? '';
         if ($especialidadMedico === '' && ! empty($data['medico_id'])) {
-            $especialidadMedico = User::with('especialidad')->find($data['medico_id'])?->especialidad?->especialidad ?? '';
+            $especialidadMedico = User::with('especialidades')
+                ->find($data['medico_id'])
+                ?->especialidades
+                ->pluck('especialidad')
+                ->implode(', ') ?? '';
         }
         $template->setValue('especialidad', $especialidadMedico);
         $template->setValue('url_validacion', $urlValidacion);

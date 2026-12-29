@@ -265,7 +265,7 @@ class PlantillaEcografiaService extends BaseService
         $templateProcessor->setValue('nombres_medico', $data['nombres_medico']);
         $templateProcessor->setValue('reg_medico', $data['reg_medico']);
         $templateProcessor->setValue('num_docu_medico', $data['num_docu_medico']);
-        $especialidadMedico = $data['especialidad'] ?? ($medico->especialidad?->especialidad ?? '');
+        $especialidadMedico = $data['especialidad'] ?? $medico->especialidades()->pluck('especialidad')->implode(', ');
         $templateProcessor->setValue('especialidad', $especialidadMedico);
 
         // Transcriptor y Lector del estudio

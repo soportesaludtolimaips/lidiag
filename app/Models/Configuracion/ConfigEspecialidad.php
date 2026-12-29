@@ -5,7 +5,7 @@ namespace App\Models\Configuracion;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class ConfigEspecialidad extends Model
 {
@@ -29,8 +29,8 @@ class ConfigEspecialidad extends Model
      *
      * @date 2026-12-29
      */
-    public function users(): HasMany
+    public function users(): BelongsToMany
     {
-        return $this->hasMany(User::class, 'especialidad_id');
+        return $this->belongsToMany(User::class, 'user_especialidades', 'especialidad_id', 'user_id');
     }
 }

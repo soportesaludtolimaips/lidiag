@@ -176,16 +176,16 @@ class User extends Authenticatable
     }
 
     /**
-     * Especialidad médica opcional asignada al usuario.
+     * Especialidades médicas asignadas al usuario.
      *
-     * @returns \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * @returns \Illuminate\Database\Eloquent\Relations\BelongsToMany
      *
      * @author Jhon Javer Lozano Arce
      *
      * @date 2026-12-29
      */
-    public function especialidad()
+    public function especialidades()
     {
-        return $this->belongsTo(ConfigEspecialidad::class, 'especialidad_id');
+        return $this->belongsToMany(ConfigEspecialidad::class, 'user_especialidades', 'user_id', 'especialidad_id');
     }
 }

@@ -365,27 +365,6 @@
                                         }}</span>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <div class="form-group">
-                                        <label class="control-label" for="especialidad_id"
-                                            >Especialidad</label
-                                        >
-                                        <select
-                                            id="especialidad_id"
-                                            v-model="registro.especialidad_id"
-                                            class="form-control"
-                                        >
-                                            <option value="">-- Sin especialidad --</option>
-                                            <option
-                                                v-for="esp in especialidades"
-                                                :key="esp.id"
-                                                :value="esp.id"
-                                            >
-                                                {{ esp.especialidad }}
-                                            </option>
-                                        </select>
-                                    </div>
-                                </div>
                                 <div class="col-md-4">
                                     <div class="form-group">
                                         <label class="control-label" for="interface_id"
@@ -697,6 +676,41 @@
                                                                 :for="'sede_' + itemSede.id"
                                                             >
                                                                 {{ itemSede.nom_sede }}
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="text-info">
+                                        <i class="fa fa-user-md"></i> Especialidades
+                                    </p>
+                                    <div class="row">
+                                        <div class="col-md-12">
+                                            <div class="form-group">
+                                                <div
+                                                    class="controls"
+                                                    style="max-height: 200px; overflow-y: auto"
+                                                >
+                                                    <div
+                                                        v-for="itemEsp in registro.especialidades"
+                                                        :key="itemEsp.id"
+                                                    >
+                                                        <div class="custom-control custom-checkbox">
+                                                            <input
+                                                                type="checkbox"
+                                                                class="custom-control-input"
+                                                                :id="'esp_' + itemEsp.id"
+                                                                v-model="itemEsp.checked"
+                                                            />
+                                                            <label
+                                                                class="custom-control-label"
+                                                                :for="'esp_' + itemEsp.id"
+                                                            >
+                                                                {{ itemEsp.especialidad }}
                                                             </label>
                                                         </div>
                                                     </div>
@@ -1117,7 +1131,6 @@ const especialidades = ref([]);
 const registro = ref({
     num_docu: "",
     reg_med: "",
-    especialidad_id: "",
     name: "",
     email: "",
     password: "",
@@ -1130,6 +1143,7 @@ const registro = ref({
     modulos: [],
     sedes: [],
     serviciosCitas: [],
+    especialidades: [],
     interface_id: null,
     transcrip_remoto: 0,
 });
@@ -1391,7 +1405,6 @@ function mostrarRegistro(data = {}) {
         registro.value.enviar_invitacion = false;
         registro.value.num_docu = data.num_docu;
         registro.value.reg_med = data.reg_med;
-        registro.value.especialidad_id = data.especialidad_id || "";
         registro.value.name = data.name;
         registro.value.email = data.email;
         registro.value.interface_id = data.interface_id;
@@ -1413,6 +1426,13 @@ function mostrarRegistro(data = {}) {
         // Inactivar sedes y marcar las del usuario
         registro.value.sedes.forEach((sede) => {
             sede.checked = false;
+        });
+
+        const espUsuario = Array.isArray(data.especialidades)
+            ? data.especialidades.map((e) => e.id)
+            : [];
+        registro.value.especialidades.forEach((e) => {
+            e.checked = espUsuario.includes(e.id);
         });
         (data.sedes || []).forEach((sede) => {
             let idx = registro.value.sedes.findIndex((x) => x.id == sede.id);
@@ -1468,7 +1488,6 @@ function mostrarRegistro(data = {}) {
         id.value = 0;
         registro.value.num_docu = "";
         registro.value.reg_med = "";
-        registro.value.especialidad_id = "";
         registro.value.name = "";
         registro.value.email = "";
         registro.value.password = "";
@@ -1479,6 +1498,7 @@ function mostrarRegistro(data = {}) {
         // Reset sedes y servicios de cita
         registro.value.sedes.forEach((sede) => (sede.checked = false));
         registro.value.serviciosCitas.forEach((sc) => (sc.checked = false));
+        registro.value.especialidades.forEach((e) => (e.checked = false));
     }
 
     sidebarOpen.value = true;
@@ -1731,7 +1751,6 @@ function limpiarFormulario() {
     avatar.value = null;
     registro.value.num_docu = "";
     registro.value.reg_med = "";
-    registro.value.especialidad_id = "";
     registro.value.name = "";
     registro.value.email = "";
     registro.value.password = "";
@@ -1745,9 +1764,15 @@ function limpiarFormulario() {
 async function ListarEspecialidades() {
     try {
         const res = await axios.get("/api/config-especialidades/activas");
-        especialidades.value = res.data?.data || res.data || [];
+        const lista = res.data?.data || res.data || [];
+        especialidades.value = lista;
+        registro.value.especialidades = lista.map((item) => ({
+            ...item,
+            checked: false,
+        }));
     } catch {
         especialidades.value = [];
+        registro.value.especialidades = [];
     }
 }
 

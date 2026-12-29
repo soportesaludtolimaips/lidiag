@@ -42,7 +42,7 @@ class UserService extends BaseService
      */
     public function all(): array
     {
-        $users = User::with(['modulos', 'roles', 'sedes', 'serviciosCita'])->get();
+        $users = User::with(['modulos', 'roles', 'sedes', 'serviciosCita', 'especialidades'])->get();
 
         $storageLocal = Storage::disk('local');
         $storageFirmas = Storage::disk('firmas_medicos');
@@ -165,7 +165,7 @@ class UserService extends BaseService
             return $authCheck;
         }
 
-        $user->load(['sedes', 'serviciosCita']);
+        $user->load(['sedes', 'serviciosCita', 'especialidades']);
 
         return $this->success([
             'usuario' => $user,
@@ -173,6 +173,7 @@ class UserService extends BaseService
             'RolesDeUsuario' => $user->roles->pluck('id')->values()->toArray(),
             'SedesDeUsuario' => $user->sedes->pluck('id')->values()->toArray(),
             'ServiciosDeUsuario' => $user->serviciosCita->pluck('id')->values()->toArray(),
+            'EspecialidadesDeUsuario' => $user->especialidades->pluck('id')->values()->toArray(),
         ]);
     }
 
@@ -240,7 +241,7 @@ class UserService extends BaseService
                 ? 'Usuario creado y enlace de activación enviado por correo.'
                 : 'Usuario creado correctamente.');
 
-            return $this->created($user->load(['modulos', 'roles', 'sedes', 'serviciosCita']), $mensajeExito);
+            return $this->created($user->load(['modulos', 'roles', 'sedes', 'serviciosCita', 'especialidades']), $mensajeExito);
         });
     }
 
@@ -290,7 +291,7 @@ class UserService extends BaseService
 
             AuditLogger::actualizar($user, $user->getOriginal(), 'Usuario actualizado: '.$user->name);
 
-            return $this->updated($user->load(['modulos', 'roles', 'sedes', 'serviciosCita']));
+            return $this->updated($user->load(['modulos', 'roles', 'sedes', 'serviciosCita', 'especialidades']));
         });
     }
 
@@ -622,7 +623,6 @@ class UserService extends BaseService
     {
         $user->num_docu = $data['num_docu'] ?? $user->num_docu;
         $user->reg_med = $data['reg_med'] ?? $user->reg_med;
-        $user->especialidad_id = ! empty($data['especialidad_id']) ? (int) $data['especialidad_id'] : null;
         $user->name = $data['name'] ?? $user->name;
         $user->email = $data['email'] ?? $user->email;
         $user->tel = $data['tel'] ?? $user->tel;
@@ -661,6 +661,11 @@ class UserService extends BaseService
             $servicioIds = $this->extractCheckedIds($data, 'serviciosCitas');
             $user->serviciosCita()->sync($servicioIds);
         }
+
+        if (isset($data['especialidades'])) {
+            $especialidadIds = $this->extractCheckedIds($data, 'especialidades');
+            $user->especialidades()->sync($especialidadIds);
+        }
     }
 
     /**
@@ -694,7 +699,7 @@ class UserService extends BaseService
      */
     private function detachRelations(User $user): void
     {
-        collect(['roles', 'modulos', 'sedes', 'serviciosCita'])
+        collect(['roles', 'modulos', 'sedes', 'serviciosCita', 'especialidades'])
             ->each(fn ($rel) => $user->{$rel}()->detach());
     }
 
